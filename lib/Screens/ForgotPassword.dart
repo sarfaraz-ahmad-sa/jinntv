@@ -28,7 +28,7 @@ class ForgotPasswordScreen extends StatelessWidget {
               children: [
                 /// LOGO
                 Image.asset(
-                  '../lib/assets/images/jinn-tv-logo.png',
+                  'assets/images/jinn-tv-logo.png',
                   height: 80,
                 ),
 

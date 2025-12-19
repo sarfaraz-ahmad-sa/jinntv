@@ -19,7 +19,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         title: Row(
           children: [
             Image.asset(
-              '../lib/assets/images/jinn-tv-logo.png',
+              'assets/images/jinn-tv-logo.png',
               height: 26,
             ),
             const SizedBox(width: 8),

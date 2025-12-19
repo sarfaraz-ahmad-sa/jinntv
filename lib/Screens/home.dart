@@ -17,11 +17,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _timer;
 
   final List<String> banners = [
-    '../lib/assets/images/banner1.png',
-    '../lib/assets/images/banner2.png',
-    '../lib/assets/images/banner3.png',
-    '../lib/assets/images/banner4.png',
-    '../lib/assets/images/banner5.png',
+    'assets/images/banner1.png',
+    'assets/images/banner2.png',
+    'assets/images/banner3.png',
+    'assets/images/banner4.png',
+    'assets/images/banner5.png',
   ];
 
   @override
@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         title: Image.asset(
-          '../lib/assets/images/jinn-tv-logo.png',
+          'assets/images/jinn-tv-logo.png',
           height: 32,
         ),
         actions: [

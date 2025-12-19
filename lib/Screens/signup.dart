@@ -9,7 +9,7 @@ class SignupScreen extends StatelessWidget {
       body: Container(
         decoration: const BoxDecoration(
           image: DecorationImage(
-            image: AssetImage('../lib/assets/images/bg.png'),
+            image: AssetImage('assets/images/bg.png'),
             fit: BoxFit.cover,
             alignment: Alignment.bottomCenter,
           ),
@@ -25,7 +25,7 @@ class SignupScreen extends StatelessWidget {
 
                   /// LOGO
                   Image.asset(
-                    '../lib/assets/images/jinn-tv-logo.png',
+                    'assets/images/jinn-tv-logo.png',
                     height: 80,
                   ),
 
@@ -151,7 +151,7 @@ class SignupScreen extends StatelessWidget {
                         /// GOOGLE
                         _socialButton(
                           text: 'Continue with Google',
-                          icon: '../lib/assets/images/google.png',
+                          icon: 'assets/images/google.png',
                           bgColor: Colors.white,
                           textColor: Colors.black,
                         ),
@@ -161,7 +161,7 @@ class SignupScreen extends StatelessWidget {
                         /// APPLE
                         _socialButton(
                           text: 'Continue with Apple',
-                          icon: '../lib/assets/images/apple.png',
+                          icon: 'assets/images/apple.png',
                           bgColor: const Color(0xFF1C2536),
                           textColor: Colors.white,
                           border: true,
