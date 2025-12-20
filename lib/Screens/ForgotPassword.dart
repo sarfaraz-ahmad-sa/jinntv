@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-
 class ForgotPasswordScreen extends StatelessWidget {
   const ForgotPasswordScreen({super.key});
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -26,14 +24,11 @@ class ForgotPasswordScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
               children: [
-                /// LOGO
                 Image.asset(
                   'assets/images/jinn-tv-logo.png',
                   height: 80,
                 ),
-
                 const SizedBox(height: 32),
-
                 /// CARD
                 Container(
                   padding: const EdgeInsets.all(24),
@@ -53,8 +48,6 @@ class ForgotPasswordScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-
-
 
                       const SizedBox(height: 12),
 
@@ -100,7 +93,6 @@ class ForgotPasswordScreen extends StatelessWidget {
                             ),
                           ),
                           onPressed: () {
-                            // TODO: Trigger reset password API / Firebase
                           },
                           child: const Text(
                             'Submit',
@@ -111,7 +103,6 @@ class ForgotPasswordScreen extends StatelessWidget {
 
                       const SizedBox(height: 16),
 
-                      /// BACK TO LOGIN
                       Center(
                         child: TextButton(
                           onPressed: () {
