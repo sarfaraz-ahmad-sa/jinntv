@@ -1,12 +1,87 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart'; 
+import 'home.dart';
 import 'signup.dart';
 import 'ForgotPassword.dart';
-import 'home.dart';
+import '../db/db_helper.dart';
 
-class LoginScreen extends StatelessWidget {
-  final bool showSuccessMessage;
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
 
-  const LoginScreen({super.key, this.showSuccessMessage = false});
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final TextEditingController emailCtrl = TextEditingController();
+  final TextEditingController passCtrl = TextEditingController();
+
+  static const String loginUrl =
+      "https://jinntv.com/login_app.php";
+
+  @override
+  void dispose() {
+    emailCtrl.dispose();
+    passCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    final email = emailCtrl.text.trim();
+    final password = passCtrl.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Email & Password required")),
+      );
+      return;
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse(loginUrl),
+        body: {
+          'email': email,
+          'password': password,
+        },
+      );
+
+      debugPrint("STATUS CODE: ${response.statusCode}");
+      debugPrint("RESPONSE BODY: ${response.body}");
+
+      if (response.statusCode == 200 &&
+          response.body.trim() == "pass") {
+
+        if (!kIsWeb) {
+          await DBHelper.saveSession(email);
+          await DBHelper.addLog("Login success: $email");
+        }
+
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+      } else {
+        if (!kIsWeb) {
+          await DBHelper.addLog("Login failed: $email");
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Username or password is invalid"),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint("LOGIN ERROR: $e");
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Server error")),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,65 +91,60 @@ class LoginScreen extends StatelessWidget {
           image: DecorationImage(
             image: AssetImage('assets/images/bg.png'),
             fit: BoxFit.cover,
-            alignment: Alignment.bottomCenter,
           ),
         ),
         child: Container(
-          color: Colors.black.withOpacity(0.45), // overlay
+          color: Colors.black.withOpacity(0.45),
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
                   const SizedBox(height: 40),
-
-                  /// LOGO
                   Image.asset(
                     'assets/images/jinn-tv-logo.png',
                     height: 80,
                   ),
-
                   const SizedBox(height: 48),
 
-                  /// CARD
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0E1625).withOpacity(0.95),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.grey.shade800),
                     ),
                     child: Column(
                       children: [
                         const Text(
                           'Welcome Back',
                           style: TextStyle(
+                            color: Colors.white,
                             fontSize: 22,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
                           ),
                         ),
 
                         const SizedBox(height: 24),
 
-                        _label('Email'),
+                        _label("Email"),
                         _input(
-                          hint: 'Enter your email',
+                          hint: "Enter your email",
                           icon: Icons.email_outlined,
+                          controller: emailCtrl,
                         ),
 
                         const SizedBox(height: 16),
 
-                        _label('Password'),
+                        _label("Password"),
                         _input(
-                          hint: 'Enter your password',
+                          hint: "Enter your password",
                           icon: Icons.lock_outline,
                           isPassword: true,
+                          controller: passCtrl,
                         ),
 
                         const SizedBox(height: 8),
 
-                        /// FORGOT PASSWORD
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
@@ -89,38 +159,14 @@ class LoginScreen extends StatelessWidget {
                             },
                             child: const Text(
                               'Forgot Password?',
-                              style: TextStyle(color: Colors.purpleAccent),
+                              style:
+                                  TextStyle(color: Colors.purpleAccent),
                             ),
                           ),
                         ),
 
-                        /// SUCCESS MESSAGE
-                        if (showSuccessMessage)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 16),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.green),
-                            ),
-                            child: Row(
-                              children: const [
-                                Icon(Icons.check_circle,
-                                    color: Colors.green),
-                                SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    'Check your email for the confirmation link',
-                                    style: TextStyle(
-                                        color: Colors.green, fontSize: 13),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        const SizedBox(height: 16),
 
-                        /// SIGN IN
                         SizedBox(
                           width: double.infinity,
                           height: 50,
@@ -131,57 +177,13 @@ class LoginScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            onPressed: () {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const HomeScreen(),
-                                ),
-                              );
-                            },
-                            child: const Text('Sign In'),
+                            onPressed: _login,
+                            child: const Text("Sign In"),
                           ),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        /// DIVIDER
-                        Row(
-                          children: const [
-                            Expanded(child: Divider(color: Colors.grey)),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12),
-                              child: Text('OR',
-                                  style: TextStyle(color: Colors.grey)),
-                            ),
-                            Expanded(child: Divider(color: Colors.grey)),
-                          ],
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        /// GOOGLE
-                        _socialButton(
-                          text: 'Continue with Google',
-                          icon: 'assets/images/google.png',
-                          bgColor: Colors.white,
-                          textColor: Colors.black,
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        /// APPLE
-                        _socialButton(
-                          text: 'Continue with Apple',
-                          icon: 'assets/images/apple.png',
-                          bgColor: const Color(0xFF1C2536),
-                          textColor: Colors.white,
-                          border: true,
                         ),
 
                         const SizedBox(height: 20),
 
-                        /// SIGN UP
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -194,15 +196,15 @@ class LoginScreen extends StatelessWidget {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) => const SignupScreen(),
+                                    builder: (_) =>
+                                        const SignupScreen(),
                                   ),
                                 );
                               },
                               child: const Text(
-                                'Sign Up',
+                                "Sign Up",
                                 style: TextStyle(
                                   color: Colors.purpleAccent,
-                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -220,67 +222,39 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-  /// LABEL
   static Widget _label(String text) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(color: Colors.grey)),
+        child: Text(
+          text,
+          style: const TextStyle(color: Colors.grey),
+        ),
       ),
     );
   }
 
-  /// INPUT
   static Widget _input({
     required String hint,
     IconData? icon,
     bool isPassword = false,
+    TextEditingController? controller,
   }) {
     return TextField(
+      controller: controller,
       obscureText: isPassword,
       style: const TextStyle(color: Colors.white),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.grey),
-        prefixIcon: icon != null ? Icon(icon, color: Colors.grey) : null,
+        prefixIcon:
+            icon != null ? Icon(icon, color: Colors.grey) : null,
         filled: true,
         fillColor: const Color(0xFF1C2536),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
-        ),
-      ),
-    );
-  }
-
-  /// SOCIAL BUTTON
-  static Widget _socialButton({
-    required String text,
-    required String icon,
-    required Color bgColor,
-    required Color textColor,
-    bool border = false,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: bgColor,
-          side: border ? BorderSide(color: Colors.grey.shade700) : BorderSide.none,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        onPressed: () {},
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(icon, height: 20),
-            const SizedBox(width: 12),
-            Text(text, style: TextStyle(color: textColor)),
-          ],
         ),
       ),
     );
