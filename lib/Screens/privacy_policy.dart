@@ -6,11 +6,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       /// APP BAR
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -86,38 +86,23 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
             _SubTitle('Profiles:'),
             _Paragraph(
-              'Profiles allow users to have a distinct, personalized JinnTV experience, built around the movies and shows of interest to them, as well as separate watch histories. Please note that profiles are available to everyone who uses the JinnTV account. Profile users may be offered the opportunity to add an email address, phone number or other information to the profile and will be provided with notice of collection and use at the time such information is requested (the Profile Privacy Notice applies).',
+              'Profiles allow users to have a distinct, personalized JinnTV experience, built around the movies and shows of interest to them, as well as separate watch histories.',
             ),
 
             _Title('Your Choices'),
             _SubTitle('Email & Text Messages:'),
             _Paragraph(
-              'If you no longer want to receive certain communications from us via email or text message, simply click the "unsubscribe" link in the email or reply STOP (or as otherwise instructed) to the text message. Please note that you cannot unsubscribe from service-related correspondence from us, such as messages relating to your account transactions.',
+              'If you no longer want to receive certain communications from us via email or text message, simply click the "unsubscribe" link in the email or reply STOP.',
             ),
 
             _SubTitle('Push Notifications:'),
             _Paragraph(
-              "You can choose to receive mobile push notifications from JinnTV. On some device operating systems, you will be automatically enrolled in the notifications. If you subsequently decide you no longer wish to receive these notifications, you can use your mobile device's settings functionality to turn them off. We also offer push notifications on certain web browsers. If you agree to receive those notifications and subsequently decide you no longer wish to receive these notifications, you can use your browser's settings to turn them off.",
-            ),
-
-            _SubTitle('Interest-Based Ads:'),
-            _Paragraph(
-              'Interest-based ads are online ads that are tailored to your likely interests based on your use of various apps and websites across the Internet. We will make sure these ads are not contradicting our religious values and teachings. If you are using a browser, then cookies and web beacons can be used to collect information to help determine your likely interests. If you are using a mobile device, tablet, or streaming media device that includes a resettable device identifier, then that identifier can be used to help determine your likely interests. For your choices about interest-based ads from JinnTV, please see the "Cookies and Internet Advertising" section.',
-            ),
-
-            _Title('Your Information and Rights'),
-            _Paragraph(
-              'You can request access to your personal information, or correct or update out-of-date or inaccurate personal information we hold about you. You may also request that we delete personal information that we hold about you. When you visit the "Account" portion of our website, you have the ability to access and update a broad range of information about your account, including your contact information, and various related information about your account (such as the content you have viewed and rated). You must be signed in to access the "Account" section. We may reject requests that are unreasonable or not required by law, including those that would be extremely impractical, could require disproportionate technical effort, or could expose us to operational risks. We may retain information as required or permitted by applicable laws and regulations, including to honor your choices, for our billing or records purposes and to fulfill the purposes described in this Privacy Statement. We take reasonable measures to destroy or de-identify personal information in a secure manner when it is no longer required.',
+              'You can choose to receive mobile push notifications from JinnTV. You can turn them off from device settings.',
             ),
 
             _Title('Security'),
             _Paragraph(
-              'We use reasonable administrative, logical, physical and managerial measures to safeguard your personal information against loss, theft and unauthorized access, use and modification. These measures are designed to provide a level of security appropriate to the risks of processing your personal information.',
-            ),
-
-            _Title('Favorable Age Groups'),
-            _Paragraph(
-              'You should be more than 5 years of age to subscribe to the JinnTV service. In certain jurisdictions, the age of majority may be older than 12 years, in which case, you must satisfy that age in order to become a member. Due to the standard of content at Jinn TV, no content is obscene or contains indecent dialogues or discussions. We make sure anything that we produce creates value and spreads the message we intend to send out.',
+              'We use reasonable administrative, logical, physical and managerial measures to safeguard your personal information.',
             ),
           ],
         ),
@@ -138,10 +123,7 @@ class _Title extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Text(
         text,
-        style: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-        ),
+        style: Theme.of(context).textTheme.titleLarge,
       ),
     );
   }
@@ -157,10 +139,7 @@ class _SubTitle extends StatelessWidget {
       padding: const EdgeInsets.only(top: 16, bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
+        style: Theme.of(context).textTheme.titleMedium,
       ),
     );
   }
@@ -176,10 +155,10 @@ class _Paragraph extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         text,
-        style: const TextStyle(
-          color: Colors.white70,
-          height: 1.5,
-        ),
+        style: Theme.of(context)
+            .textTheme
+            .bodyMedium
+            ?.copyWith(height: 1.5),
       ),
     );
   }
@@ -196,11 +175,17 @@ class _Bullet extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('• ', style: TextStyle(fontSize: 16)),
+          Text(
+            '• ',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(color: Colors.white70, height: 1.4),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(height: 1.4),
             ),
           ),
         ],
@@ -219,8 +204,8 @@ class _Email extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         email,
-        style: const TextStyle(
-          color: Colors.purpleAccent,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.primary,
           fontWeight: FontWeight.w500,
         ),
       ),
