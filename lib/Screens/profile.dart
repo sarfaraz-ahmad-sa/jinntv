@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../controllers/theme_controller.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  bool isDarkTheme = true;
-
-  final user = {
+  final user = const {
     'name': 'Sarfaraz Ahmad',
     'email': 'sarfaraz@cartzlink.com',
     'phone': '+92 300 1234567',
@@ -20,7 +15,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     'hours': 48,
   };
 
-  void _logout() {
+  void _logout(BuildContext context) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -34,7 +29,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(context);
-              Navigator.pop(context); // back to login
+              Navigator.pop(context);
             },
             child: const Text(
               'Logout',
@@ -48,26 +43,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeController>();
+
     return Scaffold(
-      backgroundColor: isDarkTheme ? Colors.black : Colors.grey[100],
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         title: const Text('Profile'),
         centerTitle: true,
+        elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _profileHeader(),
+          _profileHeader(context),
           const SizedBox(height: 24),
-          _sectionTitle('Account Details'),
-          _accountDetails(),
+          _sectionTitle(context, 'Account Details'),
+          _accountDetails(context),
           const SizedBox(height: 24),
-          _sectionTitle('Preferences'),
-          _preferences(),
+          _sectionTitle(context, 'Preferences'),
+          _preferences(context, theme),
           const SizedBox(height: 24),
-          _logoutButton(),
+          _logoutButton(context),
           const SizedBox(height: 16),
           const Center(
             child: Text(
@@ -82,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ================= WIDGETS =================
 
-  Widget _profileHeader() {
+  Widget _profileHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -120,11 +115,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Text(
                       user['name'] as String,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -172,33 +166,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _sectionTitle(String text) {
+  Widget _sectionTitle(BuildContext context, String text) {
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: isDarkTheme ? Colors.white : Colors.black,
-      ),
+      style: Theme.of(context).textTheme.titleMedium,
     );
   }
 
-  Widget _accountDetails() {
+  Widget _accountDetails(BuildContext context) {
     return _card(
+      context,
       children: [
         _infoTile(Icons.person, 'Full Name', user['name'] as String),
-        _divider(),
+        _divider(context),
         _infoTile(Icons.email, 'Email', user['email'] as String),
-        _divider(),
+        _divider(context),
         _infoTile(Icons.phone, 'Phone', user['phone'] as String),
-        _divider(),
+        _divider(context),
         _infoTile(Icons.calendar_today, 'Member Since', user['joinDate'] as String),
       ],
     );
   }
 
-  Widget _preferences() {
+  Widget _preferences(BuildContext context, ThemeController theme) {
     return _card(
+      context,
       children: [
         ListTile(
           leading: const Icon(Icons.notifications, color: Colors.purpleAccent),
@@ -207,18 +199,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () {},
         ),
-        _divider(),
+        _divider(context),
         SwitchListTile(
-          value: isDarkTheme,
-          onChanged: (val) => setState(() => isDarkTheme = val),
+          value: theme.themeMode == ThemeMode.dark,
           title: const Text('Dark Theme'),
           subtitle: const Text('Toggle dark/light mode'),
+          onChanged: (value) {
+            value
+                ? context.read<ThemeController>().setDark()
+                : context.read<ThemeController>().setLight();
+          },
         ),
       ],
     );
   }
 
-  Widget _logoutButton() {
+  Widget _logoutButton(BuildContext context) {
     return ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.red.withOpacity(0.1),
@@ -231,14 +227,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       icon: const Icon(Icons.logout),
       label: const Text('Logout'),
-      onPressed: _logout,
+      onPressed: () => _logout(context),
     );
   }
 
-  Widget _card({required List<Widget> children}) {
+  Widget _card(BuildContext context, {required List<Widget> children}) {
     return Container(
       decoration: BoxDecoration(
-        color: isDarkTheme ? const Color(0xFF0E1625) : Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(children: children),
@@ -257,10 +253,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _divider() {
+  Widget _divider(BuildContext context) {
     return Divider(
       height: 1,
-      color: isDarkTheme ? Colors.white12 : Colors.grey[300],
+      color: Theme.of(context).dividerColor,
     );
   }
 }
