@@ -15,7 +15,7 @@ class SignupScreen extends StatelessWidget {
           ),
         ),
         child: Container(
-          color: Colors.black.withOpacity(0.45), // overlay
+          color: Colors.black.withOpacity(0.45), 
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24),
