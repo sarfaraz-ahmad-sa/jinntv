@@ -1,9 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+
 import 'privacy_policy.dart';
 import 'profile.dart';
 import 'sql_logs_screen.dart';
 import 'login.dart';
+import 'ContactUs.dart';
+import 'SupportUs.dart';
+import 'AboutUs.dart';
+import 'widgets/sidebar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -53,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _logout(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (_) => AlertDialog(
         title: const Text('Logout'),
         content: const Text('Are you sure you want to logout?'),
         actions: [
@@ -67,13 +72,11 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
+                (_) => false,
               );
             },
-            child: const Text(
-              'Logout',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Logout',
+                style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -88,8 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       appBar: AppBar(
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         leading: Builder(
           builder: (context) => IconButton(
             icon: const Icon(Icons.menu),
@@ -98,11 +101,51 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         title: Image.asset(
           'assets/images/jinn-tv-logo.png',
-          height: 32,
+          height: 42,
         ),
       ),
 
-      drawer: _buildDrawer(context),
+      /// ✅ NEW REACT-STYLE SIDEBAR
+      drawer: AppSidebar(
+        onLogout: () => _logout(context),
+        onNavigate: (route) {
+          Navigator.pop(context);
+
+          switch (route) {
+            case 'contact':
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ContactUsScreen()));
+              break;
+
+            case 'support':
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
+              break;
+
+               case 'about':
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AboutUsScreen()));
+              break;
+
+            case 'privacy':
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicyScreen()));
+              break;
+
+            case 'profile':
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              break;
+
+            case 'sql':
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => SqlLogsScreen()));
+              break;
+          }
+        },
+      ),
 
       body: ListView(
         children: [
@@ -121,21 +164,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        backgroundColor:
-            Theme.of(context).bottomNavigationBarTheme.backgroundColor,
+        onTap: (i) => setState(() => _currentIndex = i),
         selectedItemColor: Theme.of(context).colorScheme.primary,
-        unselectedItemColor: Theme.of(context)
-            .textTheme
-            .bodySmall
-            ?.color
-            ?.withOpacity(0.7),
-        onTap: (index) => setState(() => _currentIndex = index),
+        unselectedItemColor:
+            Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.6),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
           BottomNavigationBarItem(icon: Icon(Icons.info_outline), label: 'About'),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Support'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.favorite_border), label: 'Support'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline), label: 'Profile'),
         ],
       ),
     );
@@ -150,18 +190,13 @@ class _HomeScreenState extends State<HomeScreen> {
         controller: _pageController,
         onPageChanged: (i) => setState(() => _currentSlide = i),
         itemCount: banners.length,
-        itemBuilder: (_, index) {
-          return Padding(
-            padding: const EdgeInsets.all(12),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.asset(
-                banners[index],
-                fit: BoxFit.cover,
-              ),
-            ),
-          );
-        },
+        itemBuilder: (_, index) => Padding(
+          padding: const EdgeInsets.all(12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.asset(banners[index], fit: BoxFit.cover),
+          ),
+        ),
       ),
     );
   }
@@ -193,18 +228,12 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
           TextButton(
             onPressed: () {},
-            child: Text(
-              'View All',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
+            child: Text('View All',
+                style:
+                    TextStyle(color: Theme.of(context).colorScheme.primary)),
           ),
         ],
       ),
@@ -218,13 +247,11 @@ class _HomeScreenState extends State<HomeScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: 5,
-        itemBuilder: (_, index) {
-          return _videoCard(
-            image: banners[index % banners.length],
-            title: 'Islamic Video Title $index',
-            views: '${(index + 1) * 12}K views',
-          );
-        },
+        itemBuilder: (_, index) => _videoCard(
+          image: banners[index % banners.length],
+          title: 'Islamic Video Title $index',
+          views: '${(index + 1) * 12}K views',
+        ),
       ),
     );
   }
@@ -246,94 +273,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 8),
           Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          Text(
-            views,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(fontSize: 12),
-          ),
+          Text(views,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(fontSize: 12)),
         ],
       ),
-    );
-  }
-
-  // ================= DRAWER =================
-
-  Drawer _buildDrawer(BuildContext context) {
-    return Drawer(
-      backgroundColor: Theme.of(context).drawerTheme.backgroundColor,
-      child: ListView(
-        children: [
-          UserAccountsDrawerHeader(
-            decoration: BoxDecoration(
-              color: Theme.of(context).drawerTheme.backgroundColor,
-            ),
-            accountName: const Text('Ahmed Hassan'),
-            accountEmail: const Text('ahmed.hassan@example.com'),
-            currentAccountPicture: const CircleAvatar(
-              backgroundColor: Colors.purpleAccent,
-              child: Icon(Icons.person, color: Colors.white),
-            ),
-          ),
-          _drawerItem(context, Icons.home, 'Home'),
-          _drawerItem(context, Icons.search, 'Search'),
-          _drawerItem(context, Icons.storage, 'SQL Logs'),
-          _drawerItem(context, Icons.info_outline, 'About Us'),
-          _drawerItem(context, Icons.privacy_tip, 'Privacy Policy'),
-          _drawerItem(context, Icons.person, 'Profile'),
-          const Divider(),
-          _drawerItem(context, Icons.logout, 'Logout', isLogout: true),
-        ],
-      ),
-    );
-  }
-
-  ListTile _drawerItem(BuildContext context, IconData icon, String title,
-      {bool isLogout = false}) {
-    return ListTile(
-      leading: Icon(
-        icon,
-        color: isLogout
-            ? Colors.red
-            : Theme.of(context).iconTheme.color,
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: isLogout
-              ? Colors.red
-              : Theme.of(context).textTheme.bodyMedium?.color,
-        ),
-      ),
-      onTap: () {
-        Navigator.pop(context);
-
-        if (title == 'Privacy Policy') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-          );
-        }
-
-        if (title == 'Profile') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ProfileScreen()),
-          );
-        }
-
-        if (title == 'SQL Logs') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => SqlLogsScreen()),
-          );
-        }
-
-        if (title == 'Logout') {
-          _logout(context);
-        }
-      },
     );
   }
 }
