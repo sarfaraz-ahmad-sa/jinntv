@@ -207,8 +207,39 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Colors.purpleAccent,
                                 ),
                               ),
+                              
                             ),
                           ],
+                        ),
+                            Row(
+                          children: const [
+                            Expanded(child: Divider(color: Colors.grey)),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: Text('OR', style: TextStyle(color: Colors.grey)),
+                            ),
+                            Expanded(child: Divider(color: Colors.grey)),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+                              /// GOOGLE
+                        _socialButton(
+                          text: 'Continue with Google', 
+                          icon: 'assets/images/google.png',
+                          bgColor: Colors.white,
+                          textColor: Colors.black,
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        /// APPLE
+                        _socialButton(
+                          text: 'Continue with Apple',
+                          icon: 'assets/images/apple.png',
+                          bgColor: const Color(0xFF1C2536),
+                          textColor: Colors.white,
+                          border: true,
                         ),
                       ],
                     ),
@@ -255,6 +286,36 @@ class _LoginScreenState extends State<LoginScreen> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+    /// SOCIAL BUTTON
+  static Widget _socialButton({
+    required String text,
+    required String icon,
+    required Color bgColor,
+    required Color textColor,
+    bool border = false,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: bgColor,
+          side: border ? BorderSide(color: Colors.grey.shade700) : BorderSide.none,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        onPressed: () {},
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(icon, height: 20),
+            const SizedBox(width: 12),
+            Text(text, style: TextStyle(color: textColor)),
+          ],
         ),
       ),
     );
