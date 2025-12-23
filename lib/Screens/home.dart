@@ -121,6 +121,11 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
+              
+            case 'logs':
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
+              break;
 
                case 'about':
               Navigator.push(context,
