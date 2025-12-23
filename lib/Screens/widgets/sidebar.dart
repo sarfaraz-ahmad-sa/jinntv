@@ -102,6 +102,8 @@ class _AppSidebarState extends State<AppSidebar>
                   () => widget.onNavigate('about')),
               _item(Icons.email, 'Contact Us',
                   () => widget.onNavigate('contact')),
+                    _item(Icons.lock, 'Logs',
+                  () => widget.onNavigate('logs')),
               _item(Icons.favorite, 'Support Us',
                   () => widget.onNavigate('support')),
               _item(Icons.privacy_tip, 'Privacy Policy',
