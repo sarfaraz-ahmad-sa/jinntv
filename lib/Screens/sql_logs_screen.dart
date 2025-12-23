@@ -17,7 +17,7 @@ class SqlLogsScreen extends StatefulWidget {
 class _SqlLogsScreenState extends State<SqlLogsScreen> {
   Database? db;
 
-  final List<String> tables = ['logs', 'session'];
+  final List<String> tables = ['logs', 'session','users'];
 
   String selectedTable = 'logs';
   List<Map<String, dynamic>> records = [];
