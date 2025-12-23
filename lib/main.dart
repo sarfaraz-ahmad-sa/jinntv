@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
-
 import 'Screens/home.dart';
 import 'Screens/login.dart';
 import 'db/db_helper.dart';
@@ -18,7 +17,7 @@ void main() async {
 
   runApp(
     ChangeNotifierProvider(
-      create: (_) => ThemeController(), // 🔥 YAHAN
+      create: (_) => ThemeController(), 
       child: MyApp(isLoggedIn: loggedIn),
     ),
   );
@@ -37,20 +36,17 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Jinn TV',
 
-      // 🔥 AUTO + SESSION WISE
       themeMode: theme.themeMode,
 
-      // 🌞 LIGHT
       theme: ThemeData(
         brightness: Brightness.light,
       ),
 
-      // 🌙 DARK (DEFAULT)
       darkTheme: ThemeData(
         brightness: Brightness.dark,
       ),
 
-      home: isLoggedIn ? const HomeScreen() : LoginScreen(),
+      home: isLoggedIn ? const LoginScreen() : HomeScreen(),
     );
   }
 }
