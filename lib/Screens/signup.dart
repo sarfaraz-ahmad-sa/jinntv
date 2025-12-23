@@ -1,7 +1,99 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 
-class SignupScreen extends StatelessWidget {
+import '../db/db_helper.dart';
+import 'login.dart';
+
+class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
+
+  @override
+  State<SignupScreen> createState() => _SignupScreenState();
+}
+
+class _SignupScreenState extends State<SignupScreen> {
+  final TextEditingController nameCtrl = TextEditingController();
+  final TextEditingController emailCtrl = TextEditingController();
+  final TextEditingController passCtrl = TextEditingController();
+
+  String fullPhoneNumber = '';
+
+  static const String signupUrl =
+      "https://jinntv.com/php_scripts/data.php";
+
+  @override
+  void dispose() {
+    nameCtrl.dispose();
+    emailCtrl.dispose();
+    passCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createAccount() async {
+    final name = nameCtrl.text.trim();
+    final email = emailCtrl.text.trim();
+    final password = passCtrl.text.trim();
+
+    if (name.isEmpty ||
+        email.isEmpty ||
+        fullPhoneNumber.isEmpty ||
+        password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("All fields are required")),
+      );
+      return;
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse(signupUrl),
+        body: {
+          'fullname': name,
+          'uemail': email,
+          'phoneno': fullPhoneNumber, 
+          'upassword': password,
+          'isApp': '1',
+        },
+      );
+
+      if (response.statusCode == 200 &&
+          response.body.trim() == "1") {
+
+        if (!kIsWeb) {
+          await DBHelper.saveSession(email);
+          await DBHelper.addLog("Signup success: $email");
+          await DBHelper.addusers(name,email,password,fullPhoneNumber);
+        }
+
+        if (!mounted) return;
+
+         ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Success! Your account has been registered successfully")),
+        );
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => LoginScreen()),
+        );
+      } 
+       else if(response.body.trim() == "2") {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Error! This user already exists")),
+        );
+      }
+      else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Signup failed")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("no connection!")),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -11,11 +103,10 @@ class SignupScreen extends StatelessWidget {
           image: DecorationImage(
             image: AssetImage('assets/images/bg.png'),
             fit: BoxFit.cover,
-            alignment: Alignment.bottomCenter,
           ),
         ),
         child: Container(
-          color: Colors.black.withOpacity(0.45), 
+          color: Colors.black.withOpacity(0.45),
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -23,7 +114,6 @@ class SignupScreen extends StatelessWidget {
                 children: [
                   const SizedBox(height: 40),
 
-                  /// LOGO
                   Image.asset(
                     'assets/images/jinn-tv-logo.png',
                     height: 80,
@@ -31,7 +121,6 @@ class SignupScreen extends StatelessWidget {
 
                   const SizedBox(height: 32),
 
-                  /// CARD
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
@@ -54,6 +143,7 @@ class SignupScreen extends StatelessWidget {
 
                         _label('Full Name'),
                         _input(
+                          controller: nameCtrl,
                           hint: 'Enter your full name',
                           icon: Icons.person_outline,
                         ),
@@ -62,53 +152,39 @@ class SignupScreen extends StatelessWidget {
 
                         _label('Email'),
                         _input(
+                          controller: emailCtrl,
                           hint: 'Enter your email',
                           icon: Icons.email_outlined,
+                          keyboard: TextInputType.emailAddress,
                         ),
 
                         const SizedBox(height: 16),
 
                         _label('WhatsApp No'),
-                        Row(
-                          children: [
-                            Container(
-                              height: 52,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1C2536),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.grey.shade700),
-                              ),
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String>(
-                                  value: '+92',
-                                  dropdownColor: const Color(0xFF1C2536),
-                                  style: const TextStyle(color: Colors.white),
-                                  items: const [
-                                    DropdownMenuItem(value: '+1', child: Text('🇺🇸 +1')),
-                                    DropdownMenuItem(value: '+44', child: Text('🇬🇧 +44')),
-                                    DropdownMenuItem(value: '+92', child: Text('🇵🇰 +92')),
-                                    DropdownMenuItem(value: '+91', child: Text('🇮🇳 +91')),
-                                    DropdownMenuItem(value: '+971', child: Text('🇦🇪 +971')),
-                                  ],
-                                  onChanged: (_) {},
-                                ),
-                              ),
+                        IntlPhoneField(
+                          initialCountryCode: 'PK',
+                          dropdownIconPosition: IconPosition.trailing,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            hintText: 'Enter WhatsApp number',
+                            hintStyle: const TextStyle(color: Colors.grey),
+                            filled: true,
+                            fillColor: const Color(0xFF1C2536),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _input(
-                                hint: 'Enter number',
-                                keyboard: TextInputType.phone,
-                              ),
-                            ),
-                          ],
+                          ),
+                          onChanged: (phone) {
+                            fullPhoneNumber = phone.completeNumber;
+                          },
                         ),
 
                         const SizedBox(height: 16),
 
                         _label('Password'),
                         _input(
+                          controller: passCtrl,
                           hint: 'Create a password',
                           icon: Icons.lock_outline,
                           isPassword: true,
@@ -116,7 +192,6 @@ class SignupScreen extends StatelessWidget {
 
                         const SizedBox(height: 24),
 
-                        /// CREATE ACCOUNT
                         SizedBox(
                           width: double.infinity,
                           height: 50,
@@ -127,49 +202,13 @@ class SignupScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            onPressed: () {},
+                            onPressed: _createAccount,
                             child: const Text('Create Account'),
                           ),
                         ),
 
-                        const SizedBox(height: 24),
-
-                        /// DIVIDER
-                        Row(
-                          children: const [
-                            Expanded(child: Divider(color: Colors.grey)),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12),
-                              child: Text('OR', style: TextStyle(color: Colors.grey)),
-                            ),
-                            Expanded(child: Divider(color: Colors.grey)),
-                          ],
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        /// GOOGLE
-                        _socialButton(
-                          text: 'Continue with Google',
-                          icon: 'assets/images/google.png',
-                          bgColor: Colors.white,
-                          textColor: Colors.black,
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        /// APPLE
-                        _socialButton(
-                          text: 'Continue with Apple',
-                          icon: 'assets/images/apple.png',
-                          bgColor: const Color(0xFF1C2536),
-                          textColor: Colors.white,
-                          border: true,
-                        ),
-
                         const SizedBox(height: 20),
 
-                        /// LOGIN
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -201,8 +240,7 @@ class SignupScreen extends StatelessWidget {
     );
   }
 
-  /// LABEL
-  static Widget _label(String text) {
+  Widget _label(String text) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
@@ -212,14 +250,15 @@ class SignupScreen extends StatelessWidget {
     );
   }
 
-  /// INPUT
-  static Widget _input({
+  Widget _input({
+    required TextEditingController controller,
     required String hint,
     IconData? icon,
     bool isPassword = false,
     TextInputType keyboard = TextInputType.text,
   }) {
     return TextField(
+      controller: controller,
       obscureText: isPassword,
       keyboardType: keyboard,
       style: const TextStyle(color: Colors.white),
@@ -232,36 +271,6 @@ class SignupScreen extends StatelessWidget {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
-        ),
-      ),
-    );
-  }
-
-  /// SOCIAL BUTTON
-  static Widget _socialButton({
-    required String text,
-    required String icon,
-    required Color bgColor,
-    required Color textColor,
-    bool border = false,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: bgColor,
-          side: border ? BorderSide(color: Colors.grey.shade700) : BorderSide.none,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        onPressed: () {},
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(icon, height: 20),
-            const SizedBox(width: 12),
-            Text(text, style: TextStyle(color: textColor)),
-          ],
         ),
       ),
     );
