@@ -8,7 +8,6 @@ import 'controllers/theme_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   bool loggedIn = false;
 
   if (!kIsWeb) {
