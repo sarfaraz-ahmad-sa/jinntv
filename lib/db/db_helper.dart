@@ -32,6 +32,25 @@ class DBHelper {
             created_at TEXT
           )
         ''');
+
+           await db.execute('''
+          CREATE TABLE users(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            UserName TEXT,
+            UserEmail TEXT,
+            Password TEXT,
+            Phone TEXT,
+            joinDate TEXT,
+            V TEXT,
+            W TEXT,
+            S TEXT,
+            A TEXT,
+            B TEXT,
+            C TEXT,
+            created_at TEXT
+
+          )
+        ''');
       },
     );
   }
@@ -61,6 +80,18 @@ class DBHelper {
     final database = await db;
     await database.insert('logs', {
       'message': message,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+    static Future<void> addusers(String name,String email,String password,String phone) async {
+    final database = await db;
+    await database.insert('users', {
+      'UserName': name,
+      'UserEmail': email,
+      'Password': password,
+      'Phone': phone,
+      'joinDate': DateTime.now().toIso8601String(),
       'created_at': DateTime.now().toIso8601String(),
     });
   }
