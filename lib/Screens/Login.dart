@@ -87,12 +87,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/bg.png'),
-            fit: BoxFit.cover,
-          ),
-        ),
+        // decoration: const BoxDecoration(
+        //   // image: DecorationImage(
+        //   //   // image: AssetImage('assets/images/bg.png'),
+        //   //   fit: BoxFit.cover,
+        //   // ),
+        // ),
         child: Container(
           color: Colors.black.withOpacity(0.45),
           child: Center(
