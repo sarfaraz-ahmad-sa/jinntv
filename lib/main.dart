@@ -1,23 +1,32 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import 'Screens/home.dart';
 import 'Screens/login.dart';
-import 'db/db_helper.dart';
 import 'controllers/theme_controller.dart';
+import 'db/db_helper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  bool loggedIn = false;
 
+  // Desktop SQLite fix
+  if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
+  bool loggedIn = false;
   if (!kIsWeb) {
     loggedIn = await DBHelper.isLoggedIn();
   }
 
   runApp(
     ChangeNotifierProvider(
-      create: (_) => ThemeController(), 
-      child: MyApp(isLoggedIn: loggedIn),
+      create: (_) => ThemeController(),
+      child: MyApp(isLoggedIn: loggedIn), // ✅ MyApp now exists
     ),
   );
 }
@@ -29,23 +38,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<ThemeController>();
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Jinn TV',
-
-      themeMode: theme.themeMode,
-
-      theme: ThemeData(
-        brightness: Brightness.light,
-      ),
-
-      darkTheme: ThemeData(
-        brightness: Brightness.dark,
-      ),
-
-      home: isLoggedIn ? const LoginScreen() : HomeScreen(),
+      home: isLoggedIn
+          ? const HomeScreen()
+          : const LoginScreen(),
     );
   }
 }
