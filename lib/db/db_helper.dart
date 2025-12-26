@@ -179,16 +179,22 @@ await database.insert(
     );
   }
 
-  static Future<bool> fetchUser(String userid) async {
-    final database = await db;
-    final res = await database.query(
-      'users_logins',
-      where: 'userid = ?',
-      whereArgs: [userid],
-      limit: 1,
-    );
-    return res.isNotEmpty;
+
+static Future<Map<String, dynamic>?> fetchUser(String userId) async {
+      final database = await db;
+  final result = await database.query(
+    'users_logins',
+    where: 'userid = ?',
+    whereArgs: [userId],
+    limit: 1,
+  );
+
+  if (result.isNotEmpty) {
+    return result.first;
   }
+  return null;
+}
+
 
 
   static Future<bool> validateUser(String email, String password) async {

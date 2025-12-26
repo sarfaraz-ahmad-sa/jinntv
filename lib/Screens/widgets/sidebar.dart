@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../db/db_helper.dart';
 
 class AppSidebar extends StatefulWidget {
   final Function(String route) onNavigate;
@@ -20,9 +21,12 @@ class _AppSidebarState extends State<AppSidebar>
   late AnimationController _controller;
   late Animation<Offset> _slide;
 
+  Map<String, dynamic>? user;
+
   @override
   void initState() {
     super.initState();
+
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
@@ -31,12 +35,20 @@ class _AppSidebarState extends State<AppSidebar>
     _slide = Tween<Offset>(
       begin: const Offset(-1, 0),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    ));
+    ).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
 
     _controller.forward();
+    loadUser();
+  }
+
+  Future<void> loadUser() async {
+    final fetchedUser = await DBHelper.fetchUser('3559');
+    if (!mounted) return;
+    setState(() {
+      user = fetchedUser;
+    });
   }
 
   @override
@@ -55,7 +67,6 @@ class _AppSidebarState extends State<AppSidebar>
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-
               // ================= HEADER =================
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -82,13 +93,13 @@ class _AppSidebarState extends State<AppSidebar>
                   backgroundColor: Colors.purple,
                   child: Icon(Icons.person, color: Colors.white),
                 ),
-                title: const Text(
-                  'Ahmed Hassan',
-                  style: TextStyle(color: Colors.white),
+                title: Text(
+                  user?['display_name']?.toString() ?? '',
+                  style: const TextStyle(color: Colors.white),
                 ),
-                subtitle: const Text(
-                  'ahmed.hassan@example.com',
-                  style: TextStyle(color: Colors.white60),
+                subtitle: Text(
+                  user?['user_email']?.toString() ?? '',
+                  style: const TextStyle(color: Colors.white60),
                 ),
                 onTap: () => widget.onNavigate('profile'),
               ),
@@ -102,7 +113,7 @@ class _AppSidebarState extends State<AppSidebar>
                   () => widget.onNavigate('about')),
               _item(Icons.email, 'Contact Us',
                   () => widget.onNavigate('contact')),
-                    _item(Icons.lock, 'Logs',
+              _item(Icons.lock, 'Logs',
                   () => widget.onNavigate('logs')),
               _item(Icons.favorite, 'Support Us',
                   () => widget.onNavigate('support')),
@@ -163,10 +174,7 @@ class _AppSidebarState extends State<AppSidebar>
       ),
       onTap: () async {
         final uri = Uri.parse(url);
-        await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
       },
     );
   }
