@@ -73,7 +73,11 @@ await DBHelper.addUsers(
   status: user['status'].toString(),
 );
 
-          await DBHelper.saveSession(email);
+          // await DBHelper.saveSession(email,user['id'].toString());
+          await DBHelper.saveSession(
+  userid: user['id'].toString(),
+  email: user['email'].toString(),
+);
           await DBHelper.addLog("Login success: $user");
 
         ScaffoldMessenger.of(context).showSnackBar(
