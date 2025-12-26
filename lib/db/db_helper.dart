@@ -15,7 +15,7 @@ class DBHelper {
   // ================= INIT DB =================
   static Future<Database> _initDB() async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'JinnTVApp_new.db');
+    final path = join(dbPath, 'JinnTVApp_news.db');
 
     print('📂 DB PATH: $path');
 
@@ -28,6 +28,7 @@ class DBHelper {
           CREATE TABLE session(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT,
+            userid TEXT,
             login_time TEXT
           )
         ''');
@@ -60,7 +61,7 @@ class DBHelper {
 await db.execute('''
 CREATE TABLE users_logins (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  userid TEXT,
+  userid TEXT UNIQUE,
   user_login TEXT,
   user_pass TEXT,
   user_nicename TEXT,
@@ -119,14 +120,31 @@ await database.insert(
   }
 
   // ================= SESSION =================
-  static Future<void> saveSession(String email) async {
-    final database = await db;
-    await database.delete('session');
-    await database.insert('session', {
-      'email': email,
-      'login_time': DateTime.now().toIso8601String(),
-    });
-  }
+  // static Future<void> saveSession(String email) async {
+  //   final database = await db;
+  //   await database.delete('session');
+  //   await database.insert('session', {
+  //     'email': email,
+  //     'login_time': DateTime.now().toIso8601String(),
+  //   });
+  // }
+
+  static Future<void> saveSession({
+  required String userid,
+  required String email,
+}) async {
+  final database = await db;
+
+  // Sirf 1 active session
+  await database.delete('session');
+
+  await database.insert('session', {
+    'userid': userid,
+    'email': email,
+    'login_time': DateTime.now().toIso8601String(),
+  });
+}
+
 
   static Future<bool> isLoggedIn() async {
     final database = await db;
@@ -161,6 +179,16 @@ await database.insert(
     );
   }
 
+  static Future<bool> fetchUser(String userid) async {
+    final database = await db;
+    final res = await database.query(
+      'users_logins',
+      where: 'userid = ?',
+      whereArgs: [userid],
+      limit: 1,
+    );
+    return res.isNotEmpty;
+  }
 
 
   static Future<bool> validateUser(String email, String password) async {
