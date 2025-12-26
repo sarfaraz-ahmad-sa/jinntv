@@ -62,7 +62,7 @@ class _SignupScreenState extends State<SignupScreen> {
           response.body.trim() == "1") {
 
       if (!kIsWeb) {
-  await DBHelper.saveSession(email);
+  // await DBHelper.saveSession(email);
   await DBHelper.addLog("Signup success: $email");
 
   await DBHelper.addusers_signup(
