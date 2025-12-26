@@ -15,7 +15,7 @@ class DBHelper {
   // ================= INIT DB =================
   static Future<Database> _initDB() async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'JinnTVApp.db');
+    final path = join(dbPath, 'JinnTVApp_new.db');
 
     print('📂 DB PATH: $path');
 
@@ -41,9 +41,9 @@ class DBHelper {
           )
         ''');
 
-        // USERS TABLE
+        // users_signup  TABLE
         await db.execute('''
-          CREATE TABLE users(
+          CREATE TABLE users_signup(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_name TEXT,
             user_email TEXT UNIQUE,
@@ -53,9 +53,65 @@ class DBHelper {
             created_at TEXT
           )
         ''');
+
+  // users table
+// await db.execute('DROP TABLE IF EXISTS users');
+
+await db.execute('''
+CREATE TABLE users_logins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  userid TEXT,
+  user_login TEXT,
+  user_pass TEXT,
+  user_nicename TEXT,
+  user_email TEXT,
+  user_url TEXT,
+  user_registered TEXT,
+  user_activation_key TEXT,
+  user_status TEXT,
+  display_name TEXT,
+  user_role TEXT,
+  status TEXT
+)
+''');
+
+
+
+
       },
     );
   }
+
+  // ================= User =================
+ static Future<void> addUsers({
+  required String userid,
+  required String username,
+  required String password,
+  required String email,
+  required String user_registered,
+  required String displayName,
+  required String userRole,
+  required String status,
+}) async {
+  final database = await db;
+
+await database.insert(
+  'users_logins',
+  {
+    'userid': userid,
+    'user_nicename': username,
+    'user_pass': _hashPassword(password),
+    'user_email': email,
+    'display_name': displayName,
+    'user_registered': user_registered,
+    'user_role': userRole,
+    'status': status,
+    'user_status': '0',
+  },
+  conflictAlgorithm: ConflictAlgorithm.replace,
+);
+
+}
 
   // ================= PASSWORD =================
   static String _hashPassword(String password) {
@@ -83,8 +139,8 @@ class DBHelper {
     await database.delete('session');
   }
 
-  // ================= USERS =================
-  static Future<void> addUser({
+  // ================= users_signup =================
+  static Future<void> addusers_signup({
     required String name,
     required String email,
     required String password,
@@ -92,7 +148,7 @@ class DBHelper {
   }) async {
     final database = await db;
     await database.insert(
-      'users',
+      'users_signup',
       {
         'user_name': name,
         'user_email': email,
@@ -105,10 +161,12 @@ class DBHelper {
     );
   }
 
+
+
   static Future<bool> validateUser(String email, String password) async {
     final database = await db;
     final res = await database.query(
-      'users',
+      'users_signup',
       where: 'user_email = ? AND password = ?',
       whereArgs: [email, _hashPassword(password)],
       limit: 1,

@@ -5,6 +5,8 @@ import 'home.dart';
 import 'signup.dart';
 import 'ForgotPassword.dart';
 import '../db/db_helper.dart';
+import 'dart:convert';
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -50,12 +52,36 @@ class _LoginScreenState extends State<LoginScreen> {
       debugPrint("STATUS CODE: ${response.statusCode}");
       debugPrint("RESPONSE BODY: ${response.body}");
 
-      if (response.statusCode == 200 &&
-          response.body.trim() == "pass") {
+      // if (response.statusCode == 200 && response.body.trim() == "pass") {
+        final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200 && data['status'] == 'success') {
+
+      final user = data['user'];
 
         if (!kIsWeb) {
+
+
+await DBHelper.addUsers(
+  userid: user['id'].toString(),
+  username: user['name'].toString(),
+  password: password, // ← use entered password
+  email: user['email'].toString(),
+  user_registered: user['user_registered'].toString(),
+  displayName: user['display_name'].toString(),
+  userRole: user['user_role'].toString(),
+  status: user['status'].toString(),
+);
+
           await DBHelper.saveSession(email);
-          await DBHelper.addLog("Login success: $email");
+          await DBHelper.addLog("Login success: $user");
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Lgoin has been Successfully"),
+          ),
+        );
+
         }
 
         if (!mounted) return;

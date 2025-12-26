@@ -65,7 +65,7 @@ class _SignupScreenState extends State<SignupScreen> {
   await DBHelper.saveSession(email);
   await DBHelper.addLog("Signup success: $email");
 
-  await DBHelper.addUser(
+  await DBHelper.addusers_signup(
     name: name,
     email: email,
     password: password,
