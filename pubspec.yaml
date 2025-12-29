@@ -51,6 +51,9 @@ dependencies:
   video_player: ^2.9.2
   chewie: ^1.8.5
   cached_network_image: ^3.4.1
+  better_player: ^0.0.84
+  webview_flutter: ^4.8.0
+  webview_flutter_wkwebview: ^3.15.0
 
 dev_dependencies:
   flutter_test:
