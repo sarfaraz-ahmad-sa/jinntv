@@ -195,6 +195,34 @@ static Future<Map<String, dynamic>?> fetchUser(String userId) async {
   return null;
 }
 
+  // ================= API LOGS (MERGE) =================
+  static Future<void> addApiLog({
+    required String endpoint,
+    required int statusCode,
+    Map<String, dynamic>? req,
+    dynamic res,
+  }) async {
+    final payload = {
+      "type": "api",
+      "endpoint": endpoint,
+      "statusCode": statusCode,
+      "req": req,
+      "res": res,
+      "ts": DateTime.now().toIso8601String(),
+    };
+
+    // logs.message is TEXT, so store as JSON string
+    await addLog(jsonEncode(payload));
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchLogs({int limit = 200}) async {
+    final database = await db;
+    return database.query(
+      'logs',
+      orderBy: 'id DESC',
+      limit: limit,
+    );
+  }
 
 
   static Future<bool> validateUser(String email, String password) async {
