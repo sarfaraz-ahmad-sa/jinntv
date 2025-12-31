@@ -14,6 +14,7 @@ import 'home_models.dart';
 import 'widgets/sidebar.dart';
 import 'api_client.dart';
 import 'home_repo.dart';
+import '../db/db_helper.dart'; // ✅ adjust path
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,14 +32,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late final HomeRepository repo;
 
-  Future<HomeResponse>? _futureHome;                 // slider
-  Future<HomeSectionsResponse>? _futureSections;     // sections
+  Future<HomeResponse>? _futureHome; // slider future
 
   int _sliderCount = 0;
 
+  // Sections UI: cache + live refresh
+  List<HomeSection> _sectionsUi = [];
+  bool _loadingSections = true;
+  String? _sectionsError;
+
+  // Active user for likes
+  String? _activeUserId;
+
   static const String _base = "https://www.jinntv.com/";
-  // NOTE: thumb files usually live here (adjust if your real folder differs)
-  static const String _thumbBase = "https://www.jinntv.com/jinn-tv-admin/uploads/videos/thumbs/";
+  static const String _thumbBase =
+      "https://www.jinntv.com/jinn-tv-admin/uploads/videos/thumbs/";
 
   @override
   void initState() {
@@ -47,9 +55,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     repo = HomeRepository(ApiClient(baseUrl: "https://www.jinntv.com"));
 
-    _futureHome = repo.fetchHome();
-    _futureSections = repo.fetchHomeSections();
+    // ✅ slider live
+    _futureHome = repo.fetchHomeWithLog();
 
+    // ✅ load user + cache then refresh sections
+    _initUser();
+    _loadCacheThenRefresh();
+
+    // ✅ slider auto
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!_pageController.hasClients) return;
       if (_sliderCount <= 1) return;
@@ -71,11 +84,21 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _reload() {
+  Future<void> _initUser() async {
+    final uid = await DBHelper.getActiveUserId();
+    if (!mounted) return;
+    setState(() => _activeUserId = uid);
+  }
+
+  void _reloadSlider() {
     setState(() {
-      _futureHome = repo.fetchHome();
-      _futureSections = repo.fetchHomeSections();
+      _futureHome = repo.fetchHomeWithLog();
     });
+  }
+
+  Future<void> _reloadAll() async {
+    _reloadSlider();
+    await _refreshSectionsFromApi();
   }
 
   // --- helpers ---
@@ -87,17 +110,91 @@ class _HomeScreenState extends State<HomeScreen> {
     return Uri.parse(_base).resolve(s).toString();
   }
 
-  /// ✅ thumb filename/path ko background image URL banata hai
   String _thumbToBg(String thumb) {
     final t = thumb.trim();
     if (t.isEmpty) return '';
-
-    // already absolute?
     final u = Uri.tryParse(t);
     if (u != null && u.hasScheme) return t;
-
-    // if API returns path like "03/xxx.jpg" treat it as under thumbs folder
     return _thumbBase + t;
+  }
+
+  // ================= CACHE LOAD =================
+  HomeVideoItem _videoFromMap(Map<String, dynamic> m) {
+    int _toInt(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
+    String _toStr(dynamic v) => (v ?? '').toString();
+
+    return HomeVideoItem(
+      id: _toInt(m['id']),
+      slug: _toStr(m['slug']),
+      title: _toStr(m['title']),
+      thumb: _toStr(m['thumb']),
+      youtubeId: _toStr(m['youtube_id']),
+      mp4Url: _toStr(m['mp4_url']),
+      episodeHeading: _toStr(m['episode_heading']),
+      seasonHeading: _toStr(m['season_heading']),
+    );
+  }
+
+  Future<List<HomeSection>> _loadSectionsFromCache() async {
+    final secs = await DBHelper.fetchCachedSections();
+    final out = <HomeSection>[];
+
+    for (final s in secs) {
+      final key = (s['section_key'] ?? '').toString();
+      final title = (s['title'] ?? '').toString();
+      final vids = await DBHelper.fetchCachedVideosBySection(key, limit: 30);
+
+      out.add(
+        HomeSection(
+          key: key,
+          title: title,
+          items: vids.map(_videoFromMap).toList(),
+        ),
+      );
+    }
+    return out;
+  }
+
+  Future<void> _loadCacheThenRefresh() async {
+    setState(() {
+      _loadingSections = true;
+      _sectionsError = null;
+    });
+
+    // 1) cache ASAP
+    try {
+      final cached = await _loadSectionsFromCache();
+      if (mounted && cached.isNotEmpty) {
+        setState(() {
+          _sectionsUi = cached;
+          _loadingSections = false;
+        });
+      }
+    } catch (_) {
+      // ignore cache errors
+    }
+
+    // 2) live refresh ALWAYS
+    await _refreshSectionsFromApi();
+  }
+
+  Future<void> _refreshSectionsFromApi() async {
+    try {
+      final resp = await repo.fetchHomeSectionsAndCache();
+      if (!mounted) return;
+
+      setState(() {
+        _sectionsUi = resp.sections; // live
+        _loadingSections = false;
+        _sectionsError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingSections = false;
+        _sectionsError = e.toString();
+      });
+    }
   }
 
   // ================= LOGOUT =================
@@ -108,7 +205,9 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Logout'),
         content: const Text('Are you sure you want to logout?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
@@ -148,22 +247,28 @@ class _HomeScreenState extends State<HomeScreen> {
           Navigator.pop(context);
           switch (route) {
             case 'contact':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ContactUsScreen()));
               break;
             case 'support':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
             case 'logs':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
               break;
             case 'about':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
               break;
             case 'profile':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()));
               break;
           }
         },
@@ -176,138 +281,96 @@ class _HomeScreenState extends State<HomeScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (homeSnap.hasError) {
-            return _errorBlock("${homeSnap.error}");
+            return _errorBlock("${homeSnap.error}", onRetry: _reloadAll);
           }
 
           final slider = homeSnap.data?.slider ?? [];
-          if (slider.isEmpty) return _emptyBlock("Home slider empty");
+          if (slider.isEmpty) return _emptyBlock("Home slider empty", onReload: _reloadAll);
 
           _sliderCount = slider.length;
           _currentSlide = _currentSlide % slider.length;
 
-          // ✅ now sections future inside
-          return FutureBuilder<HomeSectionsResponse>(
-            future: _futureSections,
-            builder: (context, secSnap) {
-              if (secSnap.connectionState != ConnectionState.done) {
-                // slider show, sections loading...
-                return ListView(
-                  children: [
-                    _bannerSlider(slider),
-                    _dotsIndicator(context, slider.length),
-                    const SizedBox(height: 24),
-                    const Center(child: CircularProgressIndicator()),
+          // ✅ Slider + Sections (cache+live) + Pull Refresh
+          return RefreshIndicator(
+            onRefresh: _reloadAll,
+            child: ListView(
+              children: [
+                _bannerSlider(slider),
+                _dotsIndicator(context, slider.length),
+
+                if (_loadingSections) ...[
+                  const SizedBox(height: 24),
+                  const Center(child: CircularProgressIndicator()),
+                ] else if (_sectionsUi.isEmpty) ...[
+                  _section(context, "New Releases"),
+                  _emptyRow("No sections available"),
+                ] else ...[
+                  if (_sectionsError != null) ...[
+                    const SizedBox(height: 8),
+                    _errorInline(_sectionsError!),
                   ],
-                );
-              }
-
-              if (secSnap.hasError) {
-                // slider works, sections failed -> still show slider + retry
-                return ListView(
-                  children: [
-                    _bannerSlider(slider),
-                    _dotsIndicator(context, slider.length),
-                    const SizedBox(height: 16),
-                    _errorInline("${secSnap.error}"),
-                    const SizedBox(height: 16),
-                    Center(child: ElevatedButton(onPressed: _reload, child: const Text("Retry"))),
+                  for (final sec in _sectionsUi) ...[
+                    _section(context, sec.title),
+                    _videoRowFromSection(sec.items),
                   ],
-                );
-              }
-
-              final sections = secSnap.data?.sections ?? [];
-
-              return ListView(
-                children: [
-                  _bannerSlider(slider),
-                  _dotsIndicator(context, slider.length),
-
-                  // ✅ sections dynamic
-                  if (sections.isNotEmpty) ...[
-                    for (final sec in sections) ...[
-                      _section(context, sec.title),
-                      _videoRowFromSection(sec.items),
-                    ]
-                  ] else ...[
-                    _section(context, "New Releases"),
-                    _emptyRow("No sections from API"),
-                  ]
                 ],
-              );
-            },
+                const SizedBox(height: 16),
+              ],
+            ),
           );
         },
       ),
 
-      // bottomNavigationBar: BottomNavigationBar(
-      //   currentIndex: _currentIndex,
-      //   onTap: (i) => setState(() => _currentIndex = i),
-      //   selectedItemColor: Theme.of(context).colorScheme.primary,
-      //   unselectedItemColor: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.6),
-      //   items: const [
-      //     BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-      //     BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
-      //     BottomNavigationBarItem(icon: Icon(Icons.info_outline), label: 'About'),
-      //     BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Support'),
-      //     BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
-      //   ],
-      // ),
+      // ✅ Bottom navigation (your merged one)
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (i) {
+          setState(() => _currentIndex = i);
 
-      // ======= REPLACE ONLY YOUR bottomNavigationBar WITH THIS MERGED CODE =======
+          if (i == 0) return; // Home
 
-bottomNavigationBar: BottomNavigationBar(
-  currentIndex: _currentIndex,
-  onTap: (i) {
-    setState(() => _currentIndex = i);
+          Widget page;
+          switch (i) {
+            case 1:
+              page = const Scaffold(body: Center(child: Text("Search Screen")));
+              break;
+            case 2:
+              page = const AboutUsScreen();
+              break;
+            case 3:
+              page = const SupportUsScreen();
+              break;
+            case 4:
+              page = const ProfileScreen();
+              break;
+            default:
+              return;
+          }
 
-    // Home
-    if (i == 0) return;
-
-    Widget page;
-    switch (i) {
-      case 1:
-        // TODO: Replace with your actual Search screen widget
-        // page = const SearchScreen();
-        page = const Scaffold(body: Center(child: Text("Search Screen")));
-        break;
-
-      case 2:
-        page = const AboutUsScreen();
-        break;
-
-      case 3:
-        page = const SupportUsScreen();
-        break;
-
-      case 4:
-        page = const ProfileScreen();
-        break;
-
-      default:
-        return;
-    }
-
-    Navigator.push(context, MaterialPageRoute(builder: (_) => page)).then((_) {
-      if (mounted) setState(() => _currentIndex = 0); // back to Home tab highlight
-    });
-  },
-  selectedItemColor: Theme.of(context).colorScheme.primary,
-  unselectedItemColor: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.6),
-  items: const [
-    BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-    BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
-    BottomNavigationBarItem(icon: Icon(Icons.info_outline), label: 'About'),
-    BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Support'),
-    BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
-  ],
-),
-
-
+          Navigator.push(context, MaterialPageRoute(builder: (_) => page))
+              .then((_) {
+            if (mounted) setState(() => _currentIndex = 0);
+          });
+        },
+        selectedItemColor: Theme.of(context).colorScheme.primary,
+        unselectedItemColor: Theme.of(context)
+            .textTheme
+            .bodySmall
+            ?.color
+            ?.withOpacity(0.6),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
+          BottomNavigationBarItem(icon: Icon(Icons.info_outline), label: 'About'),
+          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Support'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
+        ],
+      ),
     );
   }
 
   // ---------- blocks ----------
-  Widget _errorBlock(String msg) {
+  Widget _errorBlock(String msg, {required Future<void> Function() onRetry}) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -316,7 +379,7 @@ bottomNavigationBar: BottomNavigationBar(
           children: [
             Text(msg, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            ElevatedButton(onPressed: _reload, child: const Text("Retry")),
+            ElevatedButton(onPressed: onRetry, child: const Text("Retry")),
           ],
         ),
       ),
@@ -330,14 +393,14 @@ bottomNavigationBar: BottomNavigationBar(
     );
   }
 
-  Widget _emptyBlock(String msg) {
+  Widget _emptyBlock(String msg, {required Future<void> Function() onReload}) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(msg),
           const SizedBox(height: 10),
-          ElevatedButton(onPressed: _reload, child: const Text("Reload")),
+          ElevatedButton(onPressed: onReload, child: const Text("Reload")),
         ],
       ),
     );
@@ -365,7 +428,6 @@ bottomNavigationBar: BottomNavigationBar(
               borderRadius: BorderRadius.circular(16),
               child: GestureDetector(
                 onTap: () {
-                  // ✅ IMPORTANT: slider item has videoId (actual)
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -379,7 +441,8 @@ bottomNavigationBar: BottomNavigationBar(
                 child: Image.network(
                   _absUrl(s.backgroundImage),
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(color: Colors.black12),
+                  errorBuilder: (_, __, ___) =>
+                      Container(color: Colors.black12),
                 ),
               ),
             ),
@@ -419,14 +482,14 @@ bottomNavigationBar: BottomNavigationBar(
           Text(title, style: Theme.of(context).textTheme.titleMedium),
           TextButton(
             onPressed: () {},
-            child: Text('View All', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+            child: Text('View All',
+                style: TextStyle(color: Theme.of(context).colorScheme.primary)),
           ),
         ],
       ),
     );
   }
 
-  /// ✅ sections items show as cards with BACKGROUND IMAGE (thumb)
   Widget _videoRowFromSection(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
 
@@ -438,26 +501,24 @@ bottomNavigationBar: BottomNavigationBar(
         itemCount: items.length,
         itemBuilder: (_, index) {
           final v = items[index];
-
           final bg = _thumbToBg(v.thumb);
 
           return _videoCard(
+            videoId: v.id,
             backgroundUrl: bg,
             title: v.title,
             onTap: () {
-
               Navigator.push(
-  context,
-  MaterialPageRoute(
-    builder: (_) => VideoPlayerScreen(
-      title: v.title,
-      youtubeId: v.youtubeId,   // like "snZyBAICmyU"
-      mp4Url: v.mp4Url,         // agar ho
-      videoId: v.id,            // optional
-    ),
-  ),
-);
-
+                context,
+                MaterialPageRoute(
+                  builder: (_) => VideoPlayerScreen(
+                    title: v.title,
+                    youtubeId: v.youtubeId,
+                    mp4Url: v.mp4Url,
+                    videoId: v.id,
+                  ),
+                ),
+              );
             },
           );
         },
@@ -465,12 +526,14 @@ bottomNavigationBar: BottomNavigationBar(
     );
   }
 
-  /// ✅ card is "background image" style like Netflix thumbnails
   Widget _videoCard({
+    required int videoId,
     required String backgroundUrl,
     required String title,
     required VoidCallback onTap,
   }) {
+    final uid = _activeUserId; // if null => hide like
+
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -496,7 +559,7 @@ bottomNavigationBar: BottomNavigationBar(
                         child: const Icon(Icons.image_not_supported_outlined),
                       ),
                     ),
-                    // dark gradient bottom for readability
+
                     Container(
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
@@ -506,9 +569,50 @@ bottomNavigationBar: BottomNavigationBar(
                         ),
                       ),
                     ),
-                    // play icon overlay (optional)
+
                     const Center(
-                      child: Icon(Icons.play_circle_fill, size: 44, color: Colors.white70),
+                      child: Icon(Icons.play_circle_fill,
+                          size: 44, color: Colors.white70),
+                    ),
+
+                    // ✅ Like button top-right
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: (uid == null)
+                          ? const SizedBox.shrink()
+                          : FutureBuilder<bool>(
+                              future: DBHelper.isLiked(uid, videoId),
+                              builder: (_, snap) {
+                                final liked = snap.data == true;
+                                return InkWell(
+                                  onTap: () async {
+                                    await DBHelper.setLike(
+                                      userid: uid,
+                                      videoId: videoId,
+                                      liked: !liked,
+                                    );
+                                    if (mounted) setState(() {});
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black45,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Icon(
+                                      liked
+                                          ? Icons.favorite
+                                          : Icons.favorite_border,
+                                      size: 18,
+                                      color: liked
+                                          ? Colors.redAccent
+                                          : Colors.white,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                     ),
                   ],
                 ),
