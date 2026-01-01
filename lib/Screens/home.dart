@@ -687,9 +687,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // Hero card like screenshot
   Widget _heroCard(List<HomeSliderItem> slider) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        height: 520,
+        height: 400,
         child: PageView.builder(
           controller: _pageController,
           onPageChanged: (i) => setState(() => _currentSlide = i),
@@ -701,7 +701,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Image.network(
                   _absUrl(s.backgroundImage),
-                  fit: BoxFit.cover,
+                  fit: BoxFit.fill,
                   errorBuilder: (_, __, ___) =>
                       Container(color: Colors.black12),
                 ),
@@ -715,8 +715,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Positioned(
-                  left: 14,
-                  right: 14,
+                  left: 0,
+                  right: 0,
                   bottom: 14,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -734,12 +734,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        "Dark • Suspenseful • Horror • Series",
+                        s.page_title,
                         textAlign: TextAlign.center,
                         style:
                             TextStyle(color: Colors.white.withOpacity(0.75)),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
@@ -750,7 +750,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(5),
                                 ),
                               ),
                               onPressed: () {
