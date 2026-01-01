@@ -388,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF1A2433),
         elevation: 0,
-        leadingWidth: 60,
+        leadingWidth: 120,
         leading: Builder(
           builder: (context) => IconButton(
             icon: Image.asset('assets/images/jinn-tv-logo.png', height: 28),
@@ -396,7 +396,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         title: const Text(
-          'Home',
+          '',//Home
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
@@ -511,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-                    child: _topNetflixChips(),
+                    child: _topflixChips(),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -619,7 +619,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ====================== UI PARTS ======================
 
-  Widget _topNetflixChips() {
+  Widget _topflixChips() {
     return Row(
       children: [
         _chipBtn("Series"),
@@ -685,130 +685,277 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Hero card like screenshot
+  // Widget _heroCard(List<HomeSliderItem> slider) {
+  //   return ClipRRect(
+  //     borderRadius: BorderRadius.circular(10),
+  //     child: SizedBox(
+  //       height: 400,
+  //       child: PageView.builder(
+  //         controller: _pageController,
+  //         onPageChanged: (i) => setState(() => _currentSlide = i),
+  //         itemCount: slider.length,
+  //         itemBuilder: (_, index) {
+  //           final s = slider[index];
+  //           return Stack(
+  //             fit: StackFit.expand,
+  //             children: [
+  //               Image.network(
+  //                 _absUrl(s.backgroundImage),
+  //                 fit: BoxFit.fill,
+  //                 errorBuilder: (_, __, ___) =>
+  //                     Container(color: Colors.black12),
+  //               ),
+  //               Container(
+  //                 decoration: const BoxDecoration(
+  //                   gradient: LinearGradient(
+  //                     begin: Alignment.bottomCenter,
+  //                     end: Alignment.topCenter,
+  //                     colors: [Colors.black87, Colors.transparent],
+  //                   ),
+  //                 ),
+  //               ),
+  //               Positioned(
+  //                 left: 0,
+  //                 right: 0,
+  //                 bottom: 14,
+  //                 child: Column(
+  //                   crossAxisAlignment: CrossAxisAlignment.center,
+  //                   children: [
+  //                     Text(
+  //                       s.sliderTitle,
+  //                       maxLines: 2,
+  //                       overflow: TextOverflow.ellipsis,
+  //                       textAlign: TextAlign.center,
+  //                       style: const TextStyle(
+  //                         color: Colors.white,
+  //                         fontWeight: FontWeight.w800,
+  //                         fontSize: 22,
+  //                       ),
+  //                     ),
+  //                     const SizedBox(height: 10),
+  //                     Text(
+  //                       s.page_title,
+  //                       textAlign: TextAlign.center,
+  //                       style:
+  //                           TextStyle(color: Colors.white.withOpacity(0.75)),
+  //                     ),
+  //                     const SizedBox(height: 10),
+  //                     Row(
+  //                       children: [
+  //                         Expanded(
+  //                           child: ElevatedButton.icon(
+  //                             style: ElevatedButton.styleFrom(
+  //                               backgroundColor: Colors.white,
+  //                               foregroundColor: Colors.black,
+  //                               padding:
+  //                                   const EdgeInsets.symmetric(vertical: 12),
+  //                               shape: RoundedRectangleBorder(
+  //                                 borderRadius: BorderRadius.circular(5),
+  //                               ),
+  //                             ),
+  //                             onPressed: () {
+  //                               Navigator.push(
+  //                                 context,
+  //                                 MaterialPageRoute(
+  //                                   builder: (_) => VideoPlayerScreen(
+  //                                     videoId: s.videoId,
+  //                                     title: s.sliderTitle,
+  //                                   ),
+  //                                 ),
+  //                               );
+  //                             },
+  //                             icon: const Icon(Icons.play_arrow),
+  //                             label: const Text(
+  //                               "Play",
+  //                               style: TextStyle(fontWeight: FontWeight.w800),
+  //                             ),
+  //                           ),
+  //                         ),
+  //                         const SizedBox(width: 12),
+  //                         Expanded(
+  //                           child: OutlinedButton.icon(
+  //                             style: OutlinedButton.styleFrom(
+  //                               foregroundColor: Colors.white,
+  //                               side: BorderSide(
+  //                                   color: Colors.white.withOpacity(0.25)),
+  //                               padding:
+  //                                   const EdgeInsets.symmetric(vertical: 12),
+  //                               shape: RoundedRectangleBorder(
+  //                                 borderRadius: BorderRadius.circular(10),
+  //                               ),
+  //                             ),
+  //                             onPressed: () {
+  //                               ScaffoldMessenger.of(context).showSnackBar(
+  //                                 const SnackBar(
+  //                                     content: Text("Added to My List")),
+  //                               );
+  //                             },
+  //                             icon: const Icon(Icons.add),
+  //                             label: const Text(
+  //                               "My List",
+  //                               style: TextStyle(fontWeight: FontWeight.w800),
+  //                             ),
+  //                           ),
+  //                         ),
+  //                       ],
+  //                     ),
+  //                   ],
+  //                 ),
+  //               ),
+  //             ],
+  //           );
+  //         },
+  //       ),
+  //     ),
+  //   );
+  // }
+
+  
   Widget _heroCard(List<HomeSliderItem> slider) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        height: 400,
-        child: PageView.builder(
-          controller: _pageController,
-          onPageChanged: (i) => setState(() => _currentSlide = i),
-          itemCount: slider.length,
-          itemBuilder: (_, index) {
-            final s = slider[index];
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.network(
-                  _absUrl(s.backgroundImage),
-                  fit: BoxFit.fill,
-                  errorBuilder: (_, __, ___) =>
-                      Container(color: Colors.black12),
+  final screenHeight = MediaQuery.of(context).size.height;
+
+  return ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: SizedBox(
+      height: screenHeight * 0.45, // responsive height
+      child: PageView.builder(
+        controller: _pageController,
+        onPageChanged: (i) => setState(() => _currentSlide = i),
+        itemCount: slider.length,
+        itemBuilder: (_, index) {
+          final s = slider[index];
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // Background Image
+              Image.network(
+                _absUrl(s.backgroundImage),
+                fit: BoxFit.cover, // keeps aspect ratio
+                errorBuilder: (_, __, ___) =>
+                    Container(color: Colors.black12),
+              ),
+
+              // Gradient Overlay
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Colors.black87, Colors.transparent],
+                  ),
                 ),
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Colors.black87, Colors.transparent],
+              ),
+
+              // Content
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 20,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Slider Title
+                    Text(
+                      s.sliderTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 21,
+                      ),
                     ),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 14,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        s.sliderTitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 22,
-                        ),
+                    const SizedBox(height: 8),
+
+                    // Page Subtitle
+                    Text(
+                      s.page_title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.75),
+                        fontSize: 15,
+                        // fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        s.page_title,
-                        textAlign: TextAlign.center,
-                        style:
-                            TextStyle(color: Colors.white.withOpacity(0.75)),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: Colors.black,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Buttons Row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(7),
                               ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => VideoPlayerScreen(
-                                      videoId: s.videoId,
-                                      title: s.sliderTitle,
-                                    ),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => VideoPlayerScreen(
+                                    videoId: s.videoId,
+                                    title: s.sliderTitle,
                                   ),
-                                );
-                              },
-                              icon: const Icon(Icons.play_arrow),
-                              label: const Text(
-                                "Play",
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(
-                                    color: Colors.white.withOpacity(0.25)),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                              ),
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text("Added to My List")),
-                                );
-                              },
-                              icon: const Icon(Icons.add),
-                              label: const Text(
-                                "My List",
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
+                              );
+                            },
+                             icon: const Icon(
+                            Icons.play_arrow,
+                            size: 30,
+                          ),
+                            label: const Text(
+                              "Play",
+                              style: TextStyle(fontWeight: FontWeight.w900,fontSize: 15),
                             ),
                           ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: BorderSide(
+                                  color: Colors.white.withOpacity(0.25)),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                            ),
+                            onPressed: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text("Added to My List")),
+                              );
+                            },
+                            icon: const Icon(
+                            Icons.add,
+                            size: 30,
+                          ),
+                            label: const Text(
+                              "My List",
+                              style: TextStyle(fontWeight: FontWeight.w900,fontSize: 15),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   Widget _rowHeader(String title, {required VoidCallback onSeeAll}) {
     return Padding(
