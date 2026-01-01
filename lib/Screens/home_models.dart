@@ -24,6 +24,8 @@ class HomeSliderItem {
   final String backgroundImage;
   final int videoId;
   final String sliderTitle;
+  final String page_title;
+
 
   HomeSliderItem({
     required this.id,
@@ -35,6 +37,7 @@ class HomeSliderItem {
     required this.backgroundImage,
     required this.videoId,
     required this.sliderTitle,
+    required this.page_title,
   });
 
   factory HomeSliderItem.fromJson(Map<String, dynamic> json) {
@@ -51,6 +54,7 @@ class HomeSliderItem {
       backgroundImage: _toStr(json['background_image']),
       videoId: _toInt(json['video_id']),
       sliderTitle: _toStr(json['slider_title']),
+      page_title: _toStr(json['page_title']),
     );
   }
 }
