@@ -16,7 +16,6 @@ import 'api_client.dart';
 import 'home_repo.dart';
 import '../db/db_helper.dart';
 
-/// ✅ Search Screen (Netflix-style)
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
 
@@ -146,15 +145,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _sliderCount = 0;
 
-  // Sections UI: cache + live refresh
   List<HomeSection> _sectionsUi = [];
   bool _loadingSections = true;
   String? _sectionsError;
 
-  // Active user for likes
   String? _activeUserId;
 
-  // Netflix chips (static like screenshot)
   String _chip = "Series"; // Series / Films / Categories
 
   static const String _base = "https://www.jinntv.com/";
@@ -379,7 +375,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ========================= UI =========================
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -391,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
         leadingWidth: 120,
         leading: Builder(
           builder: (context) => IconButton(
-            icon: Image.asset('assets/images/jinn-tv-logo.png', height: 28),
+            icon: Image.asset('assets/images/jinn-tv-logo.png', height: 38),
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
@@ -404,14 +400,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.download_outlined, color: Colors.white),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Downloads")),
-              );
-            },
-          ),
+          // IconButton(
+          //   icon: const Icon(Icons.download_outlined, color: Colors.white),
+          //   onPressed: () {
+          //     ScaffoldMessenger.of(context).showSnackBar(
+          //       const SnackBar(content: Text("Downloads")),
+          //     );
+          //   },
+          // ),
           IconButton(
             icon: const Icon(Icons.search, color: Colors.white),
             onPressed: () {
@@ -421,19 +417,19 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white),
-            onSelected: (v) {
-              switch (v) {
-                case 'more':
-                  _openMoreSlide();
-                  break;
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'more', child: Text('More')),
-            ],
-          ),
+          // PopupMenuButton<String>(
+          //   icon: const Icon(Icons.more_vert, color: Colors.white),
+          //   onSelected: (v) {
+          //     switch (v) {
+          //       case 'more':
+          //         _openMoreSlide();
+          //         break;
+          //     }
+          //   },
+          //   itemBuilder: (_) => const [
+          //     PopupMenuItem(value: 'more', child: Text('More')),
+          //   ],
+          // ),
         ],
       ),
 
