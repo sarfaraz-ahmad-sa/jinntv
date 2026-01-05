@@ -953,148 +953,362 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 
-  Widget _rowHeader(String title, {required VoidCallback onSeeAll}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-              ),
+  // Widget _rowHeader(String title, {required VoidCallback onSeeAll}) {
+  //   return Padding(
+  //     padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+  //     child: Row(
+  //       children: [
+  //         Expanded(
+  //           child: Text(
+  //             title,
+  //             maxLines: 1,
+  //             overflow: TextOverflow.ellipsis,
+  //             style: const TextStyle(
+  //               color: Colors.white,
+  //               fontWeight: FontWeight.w800,
+  //               fontSize: 18,
+  //             ),
+  //           ),
+  //         ),
+  //         TextButton(
+  //           onPressed: onSeeAll,
+  //           child: const Row(
+  //             children: [
+  //               Text("See all", style: TextStyle(color: Colors.white70)),
+  //               SizedBox(width: 4),
+  //               Icon(Icons.chevron_right, color: Colors.white70),
+  //             ],
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
+
+
+Widget _rowHeader(String title, {required VoidCallback onSeeAll}) {
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 20,
             ),
           ),
-          TextButton(
-            onPressed: onSeeAll,
-            child: const Row(
-              children: [
-                Text("See all", style: TextStyle(color: Colors.white70)),
-                SizedBox(width: 4),
-                Icon(Icons.chevron_right, color: Colors.white70),
+        ),
+        InkWell(
+          onTap: onSeeAll,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            child: Row(
+              children: const [
+                Text(
+                  "View All",
+                  style: TextStyle(
+                    color: Color(0xFFB58BFF), // purple-ish like screenshot
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(width: 6),
+                Icon(Icons.chevron_right, color: Color(0xFFB58BFF)),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
+}
 
+
+  // Widget _posterRow(List<HomeVideoItem> items) {
+  //   if (items.isEmpty) return _emptyRow("No videos");
+
+  //   return SizedBox(
+  //     height: 170,
+  //     child: ListView.builder(
+  //       scrollDirection: Axis.horizontal,
+  //       physics: const BouncingScrollPhysics(),
+  //       padding: const EdgeInsets.symmetric(horizontal: 12),
+  //       itemCount: items.length,
+  //       itemBuilder: (_, index) {
+  //         final v = items[index];
+  //         final bg = _thumbToBg(v.thumb);
+
+  //         return Padding(
+  //           padding: const EdgeInsets.only(right: 10),
+  //           child: _posterCard(
+  //             videoId: v.id,
+  //             title: v.title,
+  //             backgroundUrl: bg,
+  //             onTap: () {
+  //               Navigator.push(
+  //                 context,
+  //                 MaterialPageRoute(
+  //                   builder: (_) => VideoPlayerScreen(
+  //                     title: v.title,
+  //                     youtubeId: v.youtubeId,
+  //                     mp4Url: v.mp4Url,
+  //                     videoId: v.id,
+  //                   ),
+  //                 ),
+  //               );
+  //             },
+  //           ),
+  //         );
+  //       },
+  //     ),
+  //   );
+  // }
   Widget _posterRow(List<HomeVideoItem> items) {
-    if (items.isEmpty) return _emptyRow("No videos");
+  if (items.isEmpty) return _emptyRow("No videos");
 
-    return SizedBox(
-      height: 170,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: items.length,
-        itemBuilder: (_, index) {
-          final v = items[index];
-          final bg = _thumbToBg(v.thumb);
+  return SizedBox(
+    height: 235, // image + title + views (screenshot feel)
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      itemCount: items.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 14),
+      itemBuilder: (_, index) {
+        final v = items[index];
+        final bg = _thumbToBg(v.thumb);
 
-          return Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: _posterCard(
-              videoId: v.id,
-              title: v.title,
-              backgroundUrl: bg,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => VideoPlayerScreen(
-                      title: v.title,
-                      youtubeId: v.youtubeId,
-                      mp4Url: v.mp4Url,
-                      videoId: v.id,
-                    ),
-                  ),
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _posterCard({
-    required int videoId,
-    required String title,
-    required String backgroundUrl,
-    required VoidCallback onTap,
-  }) {
-    final uid = _activeUserId;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: 110,
-        child: Stack(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: AspectRatio(
-                aspectRatio: 2 / 3,
-                child: Image.network(
-                  backgroundUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: Colors.white10,
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.image_not_supported_outlined,
-                        color: Colors.white54),
-                  ),
+        // NOTE: views agar aapke model me nahi hain, null rehne dein.
+        // Agar future me add karain to yahan pass kar dena.
+        return _posterCard(
+          videoId: v.id,
+          title: v.title,
+          backgroundUrl: bg,
+          viewsText: null, // e.g. "${v.views} views" (agar aapke model me ho)
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => VideoPlayerScreen(
+                  title: v.title,
+                  youtubeId: v.youtubeId,
+                  mp4Url: v.mp4Url,
+                  videoId: v.id,
                 ),
               ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: (uid == null)
-                  ? const SizedBox.shrink()
-                  : FutureBuilder<bool>(
-                      future: DBHelper.isLiked(uid, videoId),
-                      builder: (_, snap) {
-                        final liked = snap.data == true;
-                        return InkWell(
-                          onTap: () async {
-                            await DBHelper.setLike(
-                              userid: uid,
-                              videoId: videoId,
-                              liked: !liked,
-                            );
-                            if (mounted) setState(() {});
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: Colors.black45,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Icon(
-                              liked ? Icons.favorite : Icons.favorite_border,
-                              size: 18,
-                              color: liked ? Colors.redAccent : Colors.white,
-                            ),
-                          ),
-                        );
-                      },
+            );
+          },
+        );
+      },
+    ),
+  );
+}
+
+
+  // Widget _posterCard({
+  //   required int videoId,
+  //   required String title,
+  //   required String backgroundUrl,
+  //   required VoidCallback onTap,
+  // }) {
+  //   final uid = _activeUserId;
+
+  //   return InkWell(
+  //     onTap: onTap,
+  //     borderRadius: BorderRadius.circular(12),
+  //     child: SizedBox(
+  //       width: 110,
+  //       child: Stack(
+  //         children: [
+  //           ClipRRect(
+  //             borderRadius: BorderRadius.circular(12),
+  //             child: AspectRatio(
+  //               aspectRatio: 2 / 3,
+  //               child: Image.network(
+  //                 backgroundUrl,
+  //                 fit: BoxFit.cover,
+  //                 errorBuilder: (_, __, ___) => Container(
+  //                   color: Colors.white10,
+  //                   alignment: Alignment.center,
+  //                   child: const Icon(Icons.image_not_supported_outlined,
+  //                       color: Colors.white54),
+  //                 ),
+  //               ),
+  //             ),
+  //           ),
+  //           Positioned(
+  //             top: 8,
+  //             right: 8,
+  //             child: (uid == null)
+  //                 ? const SizedBox.shrink()
+  //                 : FutureBuilder<bool>(
+  //                     future: DBHelper.isLiked(uid, videoId),
+  //                     builder: (_, snap) {
+  //                       final liked = snap.data == true;
+  //                       return InkWell(
+  //                         onTap: () async {
+  //                           await DBHelper.setLike(
+  //                             userid: uid,
+  //                             videoId: videoId,
+  //                             liked: !liked,
+  //                           );
+  //                           if (mounted) setState(() {});
+  //                         },
+  //                         child: Container(
+  //                           padding: const EdgeInsets.all(6),
+  //                           decoration: BoxDecoration(
+  //                             color: Colors.black45,
+  //                             borderRadius: BorderRadius.circular(18),
+  //                           ),
+  //                           child: Icon(
+  //                             liked ? Icons.favorite : Icons.favorite_border,
+  //                             size: 18,
+  //                             color: liked ? Colors.redAccent : Colors.white,
+  //                           ),
+  //                         ),
+  //                       );
+  //                     },
+  //                   ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
+
+Widget _posterCard({
+  required int videoId,
+  required String title,
+  required String backgroundUrl,
+  required VoidCallback onTap,
+  String? viewsText, // optional
+}) {
+  final uid = _activeUserId;
+
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: SizedBox(
+      width: 260, // wide card like screenshot
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // THUMB
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.network(
+                    backgroundUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.white10,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.image_not_supported_outlined,
+                        color: Colors.white54,
+                      ),
                     ),
+                  ),
+                  // subtle bottom gradient (nice readability)
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.45),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // LIKE (top-right) same as your old code
+                  if (uid != null)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: FutureBuilder<bool>(
+                        future: DBHelper.isLiked(uid, videoId),
+                        builder: (_, snap) {
+                          final liked = snap.data == true;
+                          return InkWell(
+                            onTap: () async {
+                              await DBHelper.setLike(
+                                userid: uid,
+                                videoId: videoId,
+                                liked: !liked,
+                              );
+                              if (mounted) setState(() {});
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.35),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.12),
+                                ),
+                              ),
+                              child: Icon(
+                                liked ? Icons.favorite : Icons.favorite_border,
+                                size: 18,
+                                color: liked ? Colors.redAccent : Colors.white,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // TITLE
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              height: 1.2,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          // VIEWS (optional) like screenshot "32,000 views"
+          if (viewsText != null && viewsText.trim().isNotEmpty)
+            Text(
+              viewsText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.55),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   // ---------- blocks ----------
   Widget _errorBlock(String msg, {required Future<void> Function() onRetry}) {
