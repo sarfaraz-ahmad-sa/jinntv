@@ -459,14 +459,13 @@ class _HomeScreenState extends State<HomeScreen> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(parent: _netPhysics),
               slivers: [
-                // ✅ Netflix-style SliverAppBar (transparent + gradient)
                 SliverAppBar(
-                  backgroundColor: Colors.transparent,
+                  backgroundColor: Colors.black,
                   elevation: 0,
                   pinned: true,
                   floating: true,
                   snap: true,
-                  leadingWidth: 120,
+                  leadingWidth: 140,
                   leading: Builder(
                     builder: (context) => IconButton(
                       icon: Image.asset('assets/images/jinn-tv-logo.png',
@@ -507,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
                     child: _heroCard(slider),
                   ),
                 ),
@@ -548,7 +547,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         final hideMyList = title == "my list" ||
                             title.contains("my list") ||
                             key == "my_list" ||
-                            key.contains("mylist") ||
+                            key.contains("my list") ||
                             key.contains("my_list");
 
                                      final hideContinueWatching =
@@ -564,8 +563,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         }
 
                         final isTop10 = title.contains("top 10") ||
-                            key.contains("top10") ||
-                            key.contains("top_10");
+                            key.contains("top10world") ||
+                            key.contains("top_10world");
 
                         return Column(
                           children: [
@@ -709,7 +708,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // ====================== HERO ======================
   Widget _heroCard(List<HomeSliderItem> slider) {
     final screenHeight = MediaQuery.of(context).size.height;
-    final heroH = screenHeight * 0.40; //0.58 old tha change by sarfaraz ahmad
+    final heroH = screenHeight * 0.48; //0.58 old tha change by sarfaraz ahmad
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
@@ -734,7 +733,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           end: Alignment.topCenter,
                           colors: [
                             Colors.black.withOpacity(0.92),
-                            Colors.black.withOpacity(0.35),
+                            // Colors.black.withOpacity(0.35),
                             Colors.transparent,
                           ],
                         ),
@@ -834,27 +833,27 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
-            Positioned(
-              right: 10,
-              bottom: 10,
-              child: Row(
-                children: List.generate(
-                  slider.length,
-                  (i) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    width: _currentSlide == i ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: _currentSlide == i
-                          ? Colors.white.withOpacity(0.85)
-                          : Colors.white.withOpacity(0.25),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            // Positioned(
+            //   right: 10,
+            //   bottom: 10,
+            //   child: Row(
+            //     children: List.generate(
+            //       slider.length,
+            //       (i) => AnimatedContainer(
+            //         duration: const Duration(milliseconds: 180),
+            //         margin: const EdgeInsets.symmetric(horizontal: 2),
+            //         width: _currentSlide == i ? 16 : 6,
+            //         height: 6,
+            //         decoration: BoxDecoration(
+            //           color: _currentSlide == i
+            //               ? Colors.white.withOpacity(0.85)
+            //               : Colors.white.withOpacity(0.25),
+            //           borderRadius: BorderRadius.circular(10),
+            //         ),
+            //       ),
+            //     ),
+            //   ),
+            // ),
           ],
         ),
       ),
@@ -877,7 +876,7 @@ class _HomeScreenState extends State<HomeScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w500,
                 fontSize: 19,
               ),
             ),
@@ -890,7 +889,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(
                 children: [
                   Text(
-                    "View All",
+                    "All",
                     style: TextStyle(
                       color: Color(0xFFB58BFF),
                       fontWeight: FontWeight.w500,
@@ -907,7 +906,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ✅ header-only fallback for empty states
   Widget _rowHeaderText(String title, {required VoidCallback onSeeAll}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
@@ -950,13 +948,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _posterRow(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
     return SizedBox(
-      height: 180,
+      height: 162,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: _netPhysics,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) => const SizedBox(width: 9),
         itemBuilder: (_, index) {
           final v = items[index];
           final bg = _thumbToBg(v.thumb);
@@ -995,7 +993,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        width: 200,
+        width: 195,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1134,28 +1132,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         width: 230,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned(
-              left: -14,
-              bottom: 0,
+              left: 10,
+              bottom: 12,
               child: Text(
                 "$rank",
                 style: TextStyle(
-                  fontSize: 150,
+                  fontSize: 140,
                   fontWeight: FontWeight.w900,
                   foreground: strokePaint,
-                  height: 0.85,
+                  height: 0.70,
                   letterSpacing: -12,
                 ),
               ),
             ),
             Positioned(
-              left: 82,
+              left: 70,
               top: 0,
               right: 0,
               bottom: 0,
