@@ -1,9 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class AboutUsScreen extends StatelessWidget {
   const AboutUsScreen({super.key});
 
-  static const _logoAsset = 'assets/images/jinn-tv-logo.png';
   static const _heroAsset = 'assets/images/about-hero.png';
 
   static const _mission =
@@ -16,518 +16,260 @@ class AboutUsScreen extends StatelessWidget {
       "JinnTV is powered by a dedicated team of Islamic scholars, content creators, and technology experts who work together to bring you the best Islamic content. Our team is committed to maintaining the highest standards of authenticity and quality.";
 
   static const _values = <_ValueItem>[
-    _ValueItem(Icons.verified_rounded, 'Authenticity', 'All content is verified by Islamic scholars'),
-    _ValueItem(Icons.language_rounded, 'Accessibility', 'Making knowledge available to everyone'),
-    _ValueItem(Icons.high_quality_rounded, 'Quality', 'High-quality production and presentation'),
-    _ValueItem(Icons.groups_rounded, 'Community', 'Building a supportive learning community'),
+    _ValueItem('Authenticity', 'All content is verified by Islamic scholars'),
+    _ValueItem('Accessibility', 'Making knowledge available to everyone'),
+    _ValueItem('Quality', 'High-quality production and presentation'),
+    _ValueItem('Community', 'Building a supportive learning community'),
   ];
 
   static const _stats = <_StatItem>[
-    _StatItem('500+', 'Videos', Icons.videocam_rounded),
-    _StatItem('100K+', 'Subscribers', Icons.people_alt_rounded),
-    _StatItem('50+', 'Countries', Icons.public_rounded),
-    _StatItem('10M+', 'Views', Icons.visibility_rounded),
+    _StatItem('500+', 'Videos'),
+    _StatItem('100K+', 'Subscribers'),
+    _StatItem('50+', 'Countries'),
+    _StatItem('10M+', 'Views'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    final bodySmall = theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12);
-    final bodyMed = theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14);
-    final titleSm = theme.textTheme.titleSmall ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
-    final titleLg = theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            floating: true,
-            snap: true,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => Navigator.maybePop(context),
-            ),
-            title: Row(
-              children: [
-                Image.asset(_logoAsset, height: 26),
-                const SizedBox(width: 10),
-                const Text('About'),
-              ],
-            ),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Divider(height: 1, thickness: 1, color: cs.outlineVariant.withOpacity(0.6)),
-            ),
-          ),
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 900),
-                  child: _Appear(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _HeroHeaderImproved(
-                          imageAsset: _heroAsset,
-                          title: 'JinnTV',
-                          subtitle: 'Authentic Islamic knowledge for everyone, everywhere.',
-                          titleStyle: titleLg.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.2,
-                          ),
-                          subtitleStyle: bodySmall.copyWith(
-                            color: Colors.white.withOpacity(0.88),
-                            height: 1.35,
-                          ),
+      backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: _TopBar(
+        title: 'About Us',
+        onBack: () => Navigator.maybePop(context),
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          children: [
+            // Hero
+            _Card(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.asset(
+                    _heroAsset,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: isDark ? const Color(0xFF111827) : const Color(0xFFF3F4F6),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Hero Image',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: isDark ? Colors.white70 : Colors.black54,
                         ),
-
-                        const SizedBox(height: 14),
-
-                        _SectionCard(
-                          title: 'Our Mission',
-                          icon: Icons.flag_rounded,
-                          child: _Paragraph(
-                            _mission,
-                            style: bodyMed.copyWith(height: 1.65),
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        _SectionCard(
-                          title: 'Our Vision',
-                          icon: Icons.visibility_rounded,
-                          child: _Paragraph(
-                            _vision,
-                            style: bodyMed.copyWith(height: 1.65),
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        _SectionCard(
-                          title: 'Our Values',
-                          icon: Icons.stars_rounded,
-                          child: LayoutBuilder(
-                            builder: (context, c) {
-                              final wide = c.maxWidth >= 680;
-                              if (wide) {
-                                return GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: _values.length,
-                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    mainAxisSpacing: 12,
-                                    crossAxisSpacing: 12,
-                                    childAspectRatio: 2.4,
-                                  ),
-                                  itemBuilder: (_, i) => _ValueTile(item: _values[i]),
-                                );
-                              }
-                              return Column(
-                                children: _values
-                                    .map((v) => Padding(
-                                          padding: const EdgeInsets.only(bottom: 10),
-                                          child: _ValueTile(item: v),
-                                        ))
-                                    .toList(),
-                              );
-                            },
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        _SectionCard(
-                          title: 'Our Team',
-                          icon: Icons.groups_rounded,
-                          child: _Paragraph(
-                            _team,
-                            style: bodyMed.copyWith(height: 1.65),
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        _SectionCard(
-                          title: 'Our Stats',
-                          icon: Icons.insights_rounded,
-                          child: LayoutBuilder(
-                            builder: (context, c) {
-                              final w = c.maxWidth;
-                              final cols = w >= 760 ? 4 : 2;
-                              return GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: _stats.length,
-                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: cols,
-                                  mainAxisSpacing: 12,
-                                  crossAxisSpacing: 12,
-                                  childAspectRatio: cols == 4 ? 1.55 : 1.35,
-                                ),
-                                itemBuilder: (context, i) => _StatTile(
-                                  item: _stats[i],
-                                  valueStyle: titleLg.copyWith(fontWeight: FontWeight.w900),
-                                  labelStyle: bodySmall.copyWith(color: cs.onSurfaceVariant),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        Center(
-                          child: Text(
-                            '© Ishara Foundation',
-                            style: bodySmall.copyWith(color: cs.onSurfaceVariant),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+
+            const SizedBox(height: 18),
+
+            _Section(title: 'Our Mission', child: _Paragraph(_mission)),
+            const SizedBox(height: 16),
+            _Section(title: 'Our Vision', child: _Paragraph(_vision)),
+            const SizedBox(height: 16),
+
+            _Section(
+              title: 'Our Values',
+              child: Column(
+                children: _values
+                    .map((v) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _InfoTile(
+                            title: v.title,
+                            subtitle: v.description,
+                            accent: theme.colorScheme.primary,
+                          ),
+                        ))
+                    .toList(),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+            _Section(title: 'Our Team', child: _Paragraph(_team)),
+            const SizedBox(height: 16),
+
+            _Section(
+              title: 'Our Stats',
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _stats.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.25,
+                ),
+                itemBuilder: (context, i) => _StatCard(item: _stats[i]),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/* --------------------------- DATA MODELS --------------------------- */
-
 class _ValueItem {
-  final IconData icon;
   final String title;
   final String description;
-  const _ValueItem(this.icon, this.title, this.description);
+  const _ValueItem(this.title, this.description);
 }
 
 class _StatItem {
   final String value;
   final String label;
-  final IconData icon;
-  const _StatItem(this.value, this.label, this.icon);
+  const _StatItem(this.value, this.label);
 }
 
-/* --------------------------- SIMPLE ANIMATION --------------------------- */
-
-class _Appear extends StatefulWidget {
-  final Widget child;
-  const _Appear({required this.child});
-
-  @override
-  State<_Appear> createState() => _AppearState();
-}
-
-class _AppearState extends State<_Appear> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
-  )..forward();
-
-  late final Animation<double> _fade = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
-  late final Animation<Offset> _slide = Tween<Offset>(
-    begin: const Offset(0, 0.02),
-    end: Offset.zero,
-  ).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutCubic));
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fade,
-      child: SlideTransition(position: _slide, child: widget.child),
-    );
-  }
-}
-
-/* --------------------------- UI COMPONENTS --------------------------- */
-
-class _HeroHeaderImproved extends StatelessWidget {
-  final String imageAsset;
+class _TopBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final String subtitle;
-  final TextStyle titleStyle;
-  final TextStyle subtitleStyle;
+  final VoidCallback onBack;
 
-  const _HeroHeaderImproved({
-    required this.imageAsset,
-    required this.title,
-    required this.subtitle,
-    required this.titleStyle,
-    required this.subtitleStyle,
-  });
+  const _TopBar({required this.title, required this.onBack});
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        color: cs.surfaceContainerHighest.withOpacity(0.60),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Stack(
-          children: [
-            // hero image
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Image.asset(
-                imageAsset,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: cs.surfaceContainerHighest,
-                  alignment: Alignment.center,
-                  child: Text(
-                    'Hero Image',
-                    style: (theme.textTheme.bodyMedium ?? const TextStyle()).copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // stronger gradient for readability
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      Colors.black.withOpacity(0.72),
-                      Colors.black.withOpacity(0.24),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 14,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: cs.primary.withOpacity(0.22),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.18)),
-                    ),
-                    child: const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 30),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(title, style: titleStyle),
-                        const SizedBox(height: 4),
-                        Text(subtitle, style: subtitleStyle),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Widget child;
-
-  const _SectionCard({
-    required this.title,
-    required this.icon,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    return Card(
+    return AppBar(
+      backgroundColor: theme.appBarTheme.backgroundColor,
       elevation: 0,
-      color: cs.surfaceContainerHighest.withOpacity(0.65),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: cs.primary.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: cs.primary),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  title,
-                  style: (theme.textTheme.titleSmall ?? const TextStyle()).copyWith(fontWeight: FontWeight.w900),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            child,
-          ],
-        ),
-      ),
+      leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: onBack),
+      title: Text(title),
+      centerTitle: true,
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const _Section({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        child,
+      ],
     );
   }
 }
 
 class _Paragraph extends StatelessWidget {
   final String text;
-  final TextStyle style;
-  const _Paragraph(this.text, {required this.style});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(text, style: style);
-  }
-}
-
-class _ValueTile extends StatelessWidget {
-  final _ValueItem item;
-  const _ValueTile({required this.item});
+  const _Paragraph(this.text);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
+    return Text(text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.6));
+  }
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+  const _Card({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0xFF0F172A), Color(0xFF020617)]
+              : [
+                  theme.colorScheme.primary.withOpacity(0.10),
+                  theme.colorScheme.primary.withOpacity(0.04),
+                ],
+        ),
+      ),
+      padding: const EdgeInsets.all(12),
+      child: child,
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final Color accent;
+  const _InfoTile({required this.title, required this.subtitle, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: cs.surface.withOpacity(0.65),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: cs.outlineVariant.withOpacity(0.65)),
+        borderRadius: BorderRadius.circular(16),
+        color: isDark ? const Color(0xFF111827) : Colors.white,
+        border: Border.all(color: isDark ? Colors.transparent : const Color(0xFFE5E7EB)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: cs.primary.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(item.icon, color: cs.primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: (theme.textTheme.titleSmall ?? const TextStyle()).copyWith(fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.description,
-                  style: (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
-                    height: 1.35,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Text(title, style: theme.textTheme.titleSmall?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(height: 1.45)),
         ],
       ),
     );
   }
 }
 
-class _StatTile extends StatelessWidget {
+class _StatCard extends StatelessWidget {
   final _StatItem item;
-  final TextStyle valueStyle;
-  final TextStyle labelStyle;
-
-  const _StatTile({
-    required this.item,
-    required this.valueStyle,
-    required this.labelStyle,
-  });
+  const _StatCard({required this.item});
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: cs.surface.withOpacity(0.65),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cs.outlineVariant.withOpacity(0.65)),
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0xFF7E22CE), Color(0xFF6B21A8)]
+              : [theme.colorScheme.primary, theme.colorScheme.primaryContainer],
+        ),
       ),
-      child: Row(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: cs.primary.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(item.icon, color: cs.primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.value, style: valueStyle),
-                const SizedBox(height: 2),
-                Text(item.label, style: labelStyle),
-              ],
-            ),
-          ),
+          Text(item.value,
+              style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(item.label, style: const TextStyle(color: Colors.white70)),
         ],
       ),
     );
