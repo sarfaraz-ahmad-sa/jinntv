@@ -18,7 +18,6 @@ import '../db/db_helper.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
-
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -33,12 +32,14 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
+  static const Color _bg = Color(0xFF0B0F14);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
+      backgroundColor: _bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0B0F14),
+        backgroundColor: _bg,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: TextField(
@@ -77,11 +78,9 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  /// 🔧 Placeholder results UI
-  /// Replace with your API call later.
   Widget _searchResultsPlaceholder(String q) {
     return ListView(
-      physics: const BouncingScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       children: [
         const SizedBox(height: 10),
         Padding(
@@ -90,7 +89,7 @@ class _SearchScreenState extends State<SearchScreen> {
             'Results for "$q"',
             style: const TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               fontSize: 16,
             ),
           ),
@@ -104,18 +103,14 @@ class _SearchScreenState extends State<SearchScreen> {
               height: 54,
               decoration: BoxDecoration(
                 color: Colors.white12,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.play_circle_fill, color: Colors.white54),
             ),
-            title: Text(
-              "Video Title ${i + 1}",
-              style: const TextStyle(color: Colors.white),
-            ),
-            subtitle: Text(
-              "Category • Genre",
-              style: TextStyle(color: Colors.white.withOpacity(0.55)),
-            ),
+            title: Text("Video Title ${i + 1}",
+                style: const TextStyle(color: Colors.white)),
+            subtitle: Text("Category • Genre",
+                style: TextStyle(color: Colors.white.withOpacity(0.55))),
             trailing: const Icon(Icons.chevron_right, color: Colors.white54),
             onTap: () {},
           ),
@@ -125,16 +120,14 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-/// ✅ Home Screen (Netflix UI + Search + More slide)
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
-
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0; // bottom nav
+  int _currentIndex = 0;
   int _currentSlide = 0;
 
   late final PageController _pageController;
@@ -151,7 +144,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String? _activeUserId;
 
-  String _chip = "Series"; // Series / Films / Categories
+  String _chip = "Series";
+
+  static const Color _bg = Color(0xFF0B0F14);
+  static const Color _appBar = Color(0xFF0F1723);
+  static const Color _accent = Color(0xFFB58BFF);
+
+  static const ScrollPhysics _netPhysics = ClampingScrollPhysics();
 
   static const String _base = "https://www.jinntv.com/";
   static const String _thumbBase =
@@ -169,16 +168,17 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadCacheThenRefresh();
 
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
       if (!_pageController.hasClients) return;
       if (_sliderCount <= 1) return;
 
       final next = (_currentSlide + 1) % _sliderCount;
       _pageController.animateToPage(
         next,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeOut,
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
       );
-      _currentSlide = next;
+      setState(() => _currentSlide = next);
     });
   }
 
@@ -204,7 +204,6 @@ class _HomeScreenState extends State<HomeScreen> {
     await _refreshSectionsFromApi();
   }
 
-  // --- helpers ---
   String _absUrl(String raw) {
     final s = raw.trim();
     if (s.isEmpty) return '';
@@ -221,7 +220,24 @@ class _HomeScreenState extends State<HomeScreen> {
     return _thumbBase + t;
   }
 
-  // ================= CACHE LOAD =================
+  Widget _netImage(
+    String url, {
+    BoxFit fit = BoxFit.cover,
+  }) {
+    return Image.network(
+      url,
+      fit: fit,
+      errorBuilder: (_, __, ___) => Container(
+        color: Colors.white10,
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.image_not_supported_outlined,
+          color: Colors.white54,
+        ),
+      ),
+    );
+  }
+
   HomeVideoItem _videoFromMap(Map<String, dynamic> m) {
     int _toInt(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
     String _toStr(dynamic v) => (v ?? '').toString();
@@ -262,7 +278,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _sectionsError = null;
     });
 
-    // 1) cache ASAP
     try {
       final cached = await _loadSectionsFromCache();
       if (mounted && cached.isNotEmpty) {
@@ -273,7 +288,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (_) {}
 
-    // 2) live refresh ALWAYS
     await _refreshSectionsFromApi();
   }
 
@@ -281,7 +295,6 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final resp = await repo.fetchHomeSectionsAndCache();
       if (!mounted) return;
-
       setState(() {
         _sectionsUi = resp.sections;
         _loadingSections = false;
@@ -296,7 +309,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // ================= LOGOUT =================
   void _logout(BuildContext context) {
     showDialog(
       context: context,
@@ -324,7 +336,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ================= MORE (slide up) =================
   void _openMoreSlide() {
     Navigator.of(context).push(_slideUpRoute(const MoreScreen())).then((_) {
       if (mounted) setState(() => _currentIndex = 0);
@@ -350,135 +361,81 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _moreItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    bool isDestructive = false,
-  }) {
-    final color = isDestructive ? Colors.redAccent : Colors.white;
-    final subColor =
-        isDestructive ? Colors.redAccent.withOpacity(0.9) : Colors.white70;
-
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: color),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
+  // ✅ NEW: View All action (single place)
+  void _openViewAll(HomeSection sec) {
+    Navigator.of(context).push(
+      _netflixRoute(
+        SectionViewAllScreen(
+          title: sec.title,
+          items: sec.items,
+          thumbToBg: _thumbToBg,
+          activeUserId: _activeUserId,
         ),
       ),
-      trailing: Icon(Icons.chevron_right, color: subColor),
-      onTap: onTap,
     );
   }
 
-  
+  Route _netflixRoute(Widget page) {
+    return PageRouteBuilder(
+      pageBuilder: (_, __, ___) => page,
+      transitionDuration: const Duration(milliseconds: 280),
+      reverseTransitionDuration: const Duration(milliseconds: 240),
+      transitionsBuilder: (_, animation, __, child) {
+        final slide = Tween<Offset>(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).chain(CurveTween(curve: Curves.easeOutCubic));
+
+        final fade = Tween<double>(begin: 0.0, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOut));
+
+        return SlideTransition(
+          position: animation.drive(slide),
+          child: FadeTransition(
+            opacity: animation.drive(fade),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
-
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF1A2433),
-        elevation: 0,
-        leadingWidth: 120,
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: Image.asset('assets/images/jinn-tv-logo.png', height: 38),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
-        title: const Text(
-          '',//Home
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 20,
-          ),
-        ),
-        actions: [
-          // IconButton(
-          //   icon: const Icon(Icons.download_outlined, color: Colors.white),
-          //   onPressed: () {
-          //     ScaffoldMessenger.of(context).showSnackBar(
-          //       const SnackBar(content: Text("Downloads")),
-          //     );
-          //   },
-          // ),
-          IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SearchScreen()),
-              );
-            },
-          ),
-          // PopupMenuButton<String>(
-          //   icon: const Icon(Icons.more_vert, color: Colors.white),
-          //   onSelected: (v) {
-          //     switch (v) {
-          //       case 'more':
-          //         _openMoreSlide();
-          //         break;
-          //     }
-          //   },
-          //   itemBuilder: (_) => const [
-          //     PopupMenuItem(value: 'more', child: Text('More')),
-          //   ],
-          // ),
-        ],
-      ),
-
-      // Drawer kept (optional)
+      backgroundColor: _bg,
       drawer: AppSidebar(
         onLogout: () => _logout(context),
         onNavigate: (route) {
           Navigator.pop(context);
           switch (route) {
             case 'contact':
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ContactUsScreen()),
-              );
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ContactUsScreen()));
               break;
             case 'support':
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SupportUsScreen()),
-              );
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
             case 'logs':
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
-              );
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
               break;
             case 'about':
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AboutUsScreen()),
-              );
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-              );
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
               break;
             case 'profile':
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              );
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()));
               break;
           }
         },
       ),
-
       body: FutureBuilder<HomeResponse>(
         future: _futureHome,
         builder: (context, homeSnap) {
@@ -500,13 +457,51 @@ class _HomeScreenState extends State<HomeScreen> {
           return RefreshIndicator(
             onRefresh: _reloadAll,
             child: CustomScrollView(
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
+              physics: const AlwaysScrollableScrollPhysics(parent: _netPhysics),
               slivers: [
+                // ✅ Netflix-style SliverAppBar (transparent + gradient)
+                SliverAppBar(
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  pinned: true,
+                  floating: true,
+                  snap: true,
+                  leadingWidth: 120,
+                  leading: Builder(
+                    builder: (context) => IconButton(
+                      icon: Image.asset('assets/images/jinn-tv-logo.png',
+                          height: 34),
+                      onPressed: () => Scaffold.of(context).openDrawer(),
+                    ),
+                  ),
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.search, color: Colors.white),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SearchScreen()),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  flexibleSpace: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          _bg.withOpacity(0.92),
+                          _bg.withOpacity(0.55),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
                     child: _topflixChips(),
                   ),
                 ),
@@ -516,13 +511,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _heroCard(slider),
                   ),
                 ),
+
                 if (_sectionsError != null)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
                       child: _errorInline(_sectionsError!),
                     ),
                   ),
+
                 if (_loadingSections)
                   const SliverToBoxAdapter(
                     child: Padding(
@@ -534,7 +532,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: Column(
                       children: [
-                        _rowHeader("New Releases", onSeeAll: () {}),
+                        _rowHeaderText("New Releases", onSeeAll: () {}),
                         _emptyRow("No sections available"),
                       ],
                     ),
@@ -544,25 +542,52 @@ class _HomeScreenState extends State<HomeScreen> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         final sec = _sectionsUi[index];
+                        final key = sec.key.toLowerCase().trim();
+                        final title = sec.title.toLowerCase().trim();
+
+                        final hideMyList = title == "my list" ||
+                            title.contains("my list") ||
+                            key == "my_list" ||
+                            key.contains("mylist") ||
+                            key.contains("my_list");
+
+                                     final hideContinueWatching =
+                            title.contains("continue watching") ||
+                                (title.contains("continue") &&
+                                    title.contains("watch")) ||
+                                (key.contains("continue") &&
+                                    key.contains("watch")) ||
+                                key.contains("continue_watching");
+
+                        if (hideMyList || hideContinueWatching) {
+                          return const SizedBox.shrink();
+                        }
+
+                        final isTop10 = title.contains("top 10") ||
+                            key.contains("top10") ||
+                            key.contains("top_10");
+
                         return Column(
                           children: [
-                            _rowHeader(sec.title, onSeeAll: () {}),
-                            _posterRow(sec.items),
+                            _rowHeader(sec, onSeeAll: () => _openViewAll(sec)),
+                            isTop10
+                                ? _top10Row(sec.items)
+                                : _posterRow(sec.items),
                           ],
                         );
                       },
                       childCount: _sectionsUi.length,
                     ),
                   ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 18)),
               ],
             ),
           );
         },
       ),
-
       bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: const Color(0xFF0B0F14),
+        backgroundColor: _bg,
         type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
         selectedItemColor: Colors.white,
@@ -613,17 +638,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ====================== UI PARTS ======================
-
+  // ====================== CHIPS ======================
   Widget _topflixChips() {
-    return Row(
-      children: [
-        _chipBtn("Series"),
-        const SizedBox(width: 10),
-        _chipBtn("Films"),
-        const SizedBox(width: 10),
-        _chipMenu(),
-      ],
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        physics: _netPhysics,
+        children: [
+          _chipBtn("Series"),
+          const SizedBox(width: 10),
+          _chipBtn("Films"),
+          const SizedBox(width: 10),
+          _chipMenu(),
+        ],
+      ),
     );
   }
 
@@ -633,7 +662,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: () => setState(() => _chip = text),
       borderRadius: BorderRadius.circular(22),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: Colors.white24),
@@ -643,7 +672,7 @@ class _HomeScreenState extends State<HomeScreen> {
           text,
           style: const TextStyle(
             color: Colors.white,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -659,7 +688,7 @@ class _HomeScreenState extends State<HomeScreen> {
         PopupMenuItem(value: "New", child: Text("New")),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: Colors.white24),
@@ -667,11 +696,8 @@ class _HomeScreenState extends State<HomeScreen> {
         child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              "Categories",
-              style: TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w600),
-            ),
+            Text("Categories",
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             SizedBox(width: 6),
             Icon(Icons.keyboard_arrow_down, color: Colors.white),
           ],
@@ -680,637 +706,524 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Hero card like screenshot
-  // Widget _heroCard(List<HomeSliderItem> slider) {
-  //   return ClipRRect(
-  //     borderRadius: BorderRadius.circular(10),
-  //     child: SizedBox(
-  //       height: 400,
-  //       child: PageView.builder(
-  //         controller: _pageController,
-  //         onPageChanged: (i) => setState(() => _currentSlide = i),
-  //         itemCount: slider.length,
-  //         itemBuilder: (_, index) {
-  //           final s = slider[index];
-  //           return Stack(
-  //             fit: StackFit.expand,
-  //             children: [
-  //               Image.network(
-  //                 _absUrl(s.backgroundImage),
-  //                 fit: BoxFit.fill,
-  //                 errorBuilder: (_, __, ___) =>
-  //                     Container(color: Colors.black12),
-  //               ),
-  //               Container(
-  //                 decoration: const BoxDecoration(
-  //                   gradient: LinearGradient(
-  //                     begin: Alignment.bottomCenter,
-  //                     end: Alignment.topCenter,
-  //                     colors: [Colors.black87, Colors.transparent],
-  //                   ),
-  //                 ),
-  //               ),
-  //               Positioned(
-  //                 left: 0,
-  //                 right: 0,
-  //                 bottom: 14,
-  //                 child: Column(
-  //                   crossAxisAlignment: CrossAxisAlignment.center,
-  //                   children: [
-  //                     Text(
-  //                       s.sliderTitle,
-  //                       maxLines: 2,
-  //                       overflow: TextOverflow.ellipsis,
-  //                       textAlign: TextAlign.center,
-  //                       style: const TextStyle(
-  //                         color: Colors.white,
-  //                         fontWeight: FontWeight.w800,
-  //                         fontSize: 22,
-  //                       ),
-  //                     ),
-  //                     const SizedBox(height: 10),
-  //                     Text(
-  //                       s.page_title,
-  //                       textAlign: TextAlign.center,
-  //                       style:
-  //                           TextStyle(color: Colors.white.withOpacity(0.75)),
-  //                     ),
-  //                     const SizedBox(height: 10),
-  //                     Row(
-  //                       children: [
-  //                         Expanded(
-  //                           child: ElevatedButton.icon(
-  //                             style: ElevatedButton.styleFrom(
-  //                               backgroundColor: Colors.white,
-  //                               foregroundColor: Colors.black,
-  //                               padding:
-  //                                   const EdgeInsets.symmetric(vertical: 12),
-  //                               shape: RoundedRectangleBorder(
-  //                                 borderRadius: BorderRadius.circular(5),
-  //                               ),
-  //                             ),
-  //                             onPressed: () {
-  //                               Navigator.push(
-  //                                 context,
-  //                                 MaterialPageRoute(
-  //                                   builder: (_) => VideoPlayerScreen(
-  //                                     videoId: s.videoId,
-  //                                     title: s.sliderTitle,
-  //                                   ),
-  //                                 ),
-  //                               );
-  //                             },
-  //                             icon: const Icon(Icons.play_arrow),
-  //                             label: const Text(
-  //                               "Play",
-  //                               style: TextStyle(fontWeight: FontWeight.w800),
-  //                             ),
-  //                           ),
-  //                         ),
-  //                         const SizedBox(width: 12),
-  //                         Expanded(
-  //                           child: OutlinedButton.icon(
-  //                             style: OutlinedButton.styleFrom(
-  //                               foregroundColor: Colors.white,
-  //                               side: BorderSide(
-  //                                   color: Colors.white.withOpacity(0.25)),
-  //                               padding:
-  //                                   const EdgeInsets.symmetric(vertical: 12),
-  //                               shape: RoundedRectangleBorder(
-  //                                 borderRadius: BorderRadius.circular(10),
-  //                               ),
-  //                             ),
-  //                             onPressed: () {
-  //                               ScaffoldMessenger.of(context).showSnackBar(
-  //                                 const SnackBar(
-  //                                     content: Text("Added to My List")),
-  //                               );
-  //                             },
-  //                             icon: const Icon(Icons.add),
-  //                             label: const Text(
-  //                               "My List",
-  //                               style: TextStyle(fontWeight: FontWeight.w800),
-  //                             ),
-  //                           ),
-  //                         ),
-  //                       ],
-  //                     ),
-  //                   ],
-  //                 ),
-  //               ),
-  //             ],
-  //           );
-  //         },
-  //       ),
-  //     ),
-  //   );
-  // }
-
-  
+  // ====================== HERO ======================
   Widget _heroCard(List<HomeSliderItem> slider) {
-  final screenHeight = MediaQuery.of(context).size.height;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final heroH = screenHeight * 0.40; //0.58 old tha change by sarfaraz ahmad
 
-  return ClipRRect(
-    borderRadius: BorderRadius.circular(10),
-    child: SizedBox(
-      height: screenHeight * 0.45, // responsive height
-      child: PageView.builder(
-        controller: _pageController,
-        onPageChanged: (i) => setState(() => _currentSlide = i),
-        itemCount: slider.length,
-        itemBuilder: (_, index) {
-          final s = slider[index];
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              // Background Image
-              Image.network(
-                _absUrl(s.backgroundImage),
-                fit: BoxFit.cover, // keeps aspect ratio
-                errorBuilder: (_, __, ___) =>
-                    Container(color: Colors.black12),
-              ),
-
-              // Gradient Overlay
-              Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Colors.black87, Colors.transparent],
-                  ),
-                ),
-              ),
-
-              // Content
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 20,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: heroH,
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _pageController,
+              onPageChanged: (i) => setState(() => _currentSlide = i),
+              itemCount: slider.length,
+              itemBuilder: (_, index) {
+                final s = slider[index];
+                return Stack(
+                  fit: StackFit.expand,
                   children: [
-                    // Slider Title
-                    Text(
-                      s.sliderTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 21,
+                    _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.92),
+                            Colors.black.withOpacity(0.35),
+                            Colors.transparent,
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-
-                    // Page Subtitle
-                    Text(
-                      s.page_title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.75),
-                        fontSize: 15,
-                        // fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Buttons Row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black,
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(7),
-                              ),
+                    Positioned(
+                      left: 14,
+                      right: 14,
+                      bottom: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.sliderTitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 22,
+                              height: 1.1,
                             ),
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => VideoPlayerScreen(
-                                    videoId: s.videoId,
-                                    title: s.sliderTitle,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            s.page_title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.78),
+                              fontSize: 14,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: Colors.black,
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => VideoPlayerScreen(
+                                          videoId: s.videoId,
+                                          title: s.sliderTitle,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.play_arrow, size: 26),
+                                  label: const Text(
+                                    "Play",
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
                                 ),
-                              );
-                            },
-                             icon: const Icon(
-                            Icons.play_arrow,
-                            size: 30,
-                          ),
-                            label: const Text(
-                              "Play",
-                              style: TextStyle(fontWeight: FontWeight.w900,fontSize: 15),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(
-                                  color: Colors.white.withOpacity(0.25)),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(7),
                               ),
-                            ),
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text("Added to My List")),
-                              );
-                            },
-                            icon: const Icon(
-                            Icons.add,
-                            size: 30,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: BorderSide(color: Colors.white.withOpacity(0.25)),
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text("Added to My List")),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.add, size: 26),
+                                  label: const Text(
+                                    "My List",
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w900, fontSize: 15),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                            label: const Text(
-                              "My List",
-                              style: TextStyle(fontWeight: FontWeight.w900,fontSize: 15),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    ),
-  );
-}
-
-
-  // Widget _rowHeader(String title, {required VoidCallback onSeeAll}) {
-  //   return Padding(
-  //     padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
-  //     child: Row(
-  //       children: [
-  //         Expanded(
-  //           child: Text(
-  //             title,
-  //             maxLines: 1,
-  //             overflow: TextOverflow.ellipsis,
-  //             style: const TextStyle(
-  //               color: Colors.white,
-  //               fontWeight: FontWeight.w800,
-  //               fontSize: 18,
-  //             ),
-  //           ),
-  //         ),
-  //         TextButton(
-  //           onPressed: onSeeAll,
-  //           child: const Row(
-  //             children: [
-  //               Text("See all", style: TextStyle(color: Colors.white70)),
-  //               SizedBox(width: 4),
-  //               Icon(Icons.chevron_right, color: Colors.white70),
-  //             ],
-  //           ),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
-
-
-Widget _rowHeader(String title, {required VoidCallback onSeeAll}) {
-  return Padding(
-    padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 20,
-            ),
-          ),
-        ),
-        InkWell(
-          onTap: onSeeAll,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Row(
-              children: const [
-                Text(
-                  "View All",
-                  style: TextStyle(
-                    color: Color(0xFFB58BFF), // purple-ish like screenshot
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(width: 6),
-                Icon(Icons.chevron_right, color: Color(0xFFB58BFF)),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-
-  // Widget _posterRow(List<HomeVideoItem> items) {
-  //   if (items.isEmpty) return _emptyRow("No videos");
-
-  //   return SizedBox(
-  //     height: 170,
-  //     child: ListView.builder(
-  //       scrollDirection: Axis.horizontal,
-  //       physics: const BouncingScrollPhysics(),
-  //       padding: const EdgeInsets.symmetric(horizontal: 12),
-  //       itemCount: items.length,
-  //       itemBuilder: (_, index) {
-  //         final v = items[index];
-  //         final bg = _thumbToBg(v.thumb);
-
-  //         return Padding(
-  //           padding: const EdgeInsets.only(right: 10),
-  //           child: _posterCard(
-  //             videoId: v.id,
-  //             title: v.title,
-  //             backgroundUrl: bg,
-  //             onTap: () {
-  //               Navigator.push(
-  //                 context,
-  //                 MaterialPageRoute(
-  //                   builder: (_) => VideoPlayerScreen(
-  //                     title: v.title,
-  //                     youtubeId: v.youtubeId,
-  //                     mp4Url: v.mp4Url,
-  //                     videoId: v.id,
-  //                   ),
-  //                 ),
-  //               );
-  //             },
-  //           ),
-  //         );
-  //       },
-  //     ),
-  //   );
-  // }
-  Widget _posterRow(List<HomeVideoItem> items) {
-  if (items.isEmpty) return _emptyRow("No videos");
-
-  return SizedBox(
-    height: 235, // image + title + views (screenshot feel)
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(width: 14),
-      itemBuilder: (_, index) {
-        final v = items[index];
-        final bg = _thumbToBg(v.thumb);
-
-        // NOTE: views agar aapke model me nahi hain, null rehne dein.
-        // Agar future me add karain to yahan pass kar dena.
-        return _posterCard(
-          videoId: v.id,
-          title: v.title,
-          backgroundUrl: bg,
-          viewsText: null, // e.g. "${v.views} views" (agar aapke model me ho)
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => VideoPlayerScreen(
-                  title: v.title,
-                  youtubeId: v.youtubeId,
-                  mp4Url: v.mp4Url,
-                  videoId: v.id,
-                ),
-              ),
-            );
-          },
-        );
-      },
-    ),
-  );
-}
-
-
-  // Widget _posterCard({
-  //   required int videoId,
-  //   required String title,
-  //   required String backgroundUrl,
-  //   required VoidCallback onTap,
-  // }) {
-  //   final uid = _activeUserId;
-
-  //   return InkWell(
-  //     onTap: onTap,
-  //     borderRadius: BorderRadius.circular(12),
-  //     child: SizedBox(
-  //       width: 110,
-  //       child: Stack(
-  //         children: [
-  //           ClipRRect(
-  //             borderRadius: BorderRadius.circular(12),
-  //             child: AspectRatio(
-  //               aspectRatio: 2 / 3,
-  //               child: Image.network(
-  //                 backgroundUrl,
-  //                 fit: BoxFit.cover,
-  //                 errorBuilder: (_, __, ___) => Container(
-  //                   color: Colors.white10,
-  //                   alignment: Alignment.center,
-  //                   child: const Icon(Icons.image_not_supported_outlined,
-  //                       color: Colors.white54),
-  //                 ),
-  //               ),
-  //             ),
-  //           ),
-  //           Positioned(
-  //             top: 8,
-  //             right: 8,
-  //             child: (uid == null)
-  //                 ? const SizedBox.shrink()
-  //                 : FutureBuilder<bool>(
-  //                     future: DBHelper.isLiked(uid, videoId),
-  //                     builder: (_, snap) {
-  //                       final liked = snap.data == true;
-  //                       return InkWell(
-  //                         onTap: () async {
-  //                           await DBHelper.setLike(
-  //                             userid: uid,
-  //                             videoId: videoId,
-  //                             liked: !liked,
-  //                           );
-  //                           if (mounted) setState(() {});
-  //                         },
-  //                         child: Container(
-  //                           padding: const EdgeInsets.all(6),
-  //                           decoration: BoxDecoration(
-  //                             color: Colors.black45,
-  //                             borderRadius: BorderRadius.circular(18),
-  //                           ),
-  //                           child: Icon(
-  //                             liked ? Icons.favorite : Icons.favorite_border,
-  //                             size: 18,
-  //                             color: liked ? Colors.redAccent : Colors.white,
-  //                           ),
-  //                         ),
-  //                       );
-  //                     },
-  //                   ),
-  //           ),
-  //         ],
-  //       ),
-  //     ),
-  //   );
-  // }
-
-Widget _posterCard({
-  required int videoId,
-  required String title,
-  required String backgroundUrl,
-  required VoidCallback onTap,
-  String? viewsText, // optional
-}) {
-  final uid = _activeUserId;
-
-  return InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(16),
-    child: SizedBox(
-      width: 260, // wide card like screenshot
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // THUMB
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.network(
-                    backgroundUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: Colors.white10,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.image_not_supported_outlined,
-                        color: Colors.white54,
-                      ),
-                    ),
-                  ),
-                  // subtle bottom gradient (nice readability)
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.45),
-                          Colors.transparent,
                         ],
                       ),
                     ),
-                  ),
-
-                  // LIKE (top-right) same as your old code
-                  if (uid != null)
-                    Positioned(
-                      top: 10,
-                      right: 10,
-                      child: FutureBuilder<bool>(
-                        future: DBHelper.isLiked(uid, videoId),
-                        builder: (_, snap) {
-                          final liked = snap.data == true;
-                          return InkWell(
-                            onTap: () async {
-                              await DBHelper.setLike(
-                                userid: uid,
-                                videoId: videoId,
-                                liked: !liked,
-                              );
-                              if (mounted) setState(() {});
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.35),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.12),
-                                ),
-                              ),
-                              child: Icon(
-                                liked ? Icons.favorite : Icons.favorite_border,
-                                size: 18,
-                                color: liked ? Colors.redAccent : Colors.white,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                  ],
+                );
+              },
+            ),
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Row(
+                children: List.generate(
+                  slider.length,
+                  (i) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    width: _currentSlide == i ? 16 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: _currentSlide == i
+                          ? Colors.white.withOpacity(0.85)
+                          : Colors.white.withOpacity(0.25),
+                      borderRadius: BorderRadius.circular(10),
                     ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ✅ WORKING HEADER (uses section + view all callback)
+  Widget _rowHeader(
+    HomeSection sec, {
+    required VoidCallback onSeeAll,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 17, 9, 9),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              sec.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w400,
+                fontSize: 19,
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: onSeeAll,
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(
+                children: [
+                  Text(
+                    "View All",
+                    style: TextStyle(
+                      color: Color(0xFFB58BFF),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  SizedBox(width: 6),
+                  Icon(Icons.chevron_right, color: Color(0xFFB58BFF)),
                 ],
               ),
             ),
           ),
-
-          const SizedBox(height: 10),
-
-          // TITLE
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-              height: 1.2,
-            ),
-          ),
-
-          const SizedBox(height: 6),
-
-          // VIEWS (optional) like screenshot "32,000 views"
-          if (viewsText != null && viewsText.trim().isNotEmpty)
-            Text(
-              viewsText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.55),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
         ],
       ),
-    ),
-  );
-}
+    );
+  }
 
+  // ✅ header-only fallback for empty states
+  Widget _rowHeaderText(String title, {required VoidCallback onSeeAll}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 19,
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: onSeeAll,
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(
+                children: [
+                  Text(
+                    "View All",
+                    style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(width: 6),
+                  Icon(Icons.chevron_right, color: _accent),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-  // ---------- blocks ----------
+  Widget _posterRow(List<HomeVideoItem> items) {
+    if (items.isEmpty) return _emptyRow("No videos");
+    return SizedBox(
+      height: 180,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: _netPhysics,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (_, index) {
+          final v = items[index];
+          final bg = _thumbToBg(v.thumb);
+          return _posterCard(
+            videoId: v.id,
+            title: v.title,
+            backgroundUrl: bg,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => VideoPlayerScreen(
+                    title: v.title,
+                    youtubeId: v.youtubeId,
+                    mp4Url: v.mp4Url,
+                    videoId: v.id,
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _posterCard({
+    required int videoId,
+    required String title,
+    required String backgroundUrl,
+    required VoidCallback onTap,
+  }) {
+    final uid = _activeUserId;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: 200,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: AspectRatio(
+                aspectRatio: 15 / 9,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _netImage(backgroundUrl, fit: BoxFit.contain),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            // Colors.black.withOpacity(0.0),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (uid != null)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: FutureBuilder<bool>(
+                          future: DBHelper.isLiked(uid, videoId),
+                          builder: (_, snap) {
+                            final liked = snap.data == true;
+                            return InkWell(
+                              onTap: () async {
+                                await DBHelper.setLike(
+                                  userid: uid,
+                                  videoId: videoId,
+                                  liked: !liked,
+                                );
+                                if (!mounted) return;
+                                setState(() {});
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.35),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.12),
+                                  ),
+                                ),
+                                child: Icon(
+                                  liked ? Icons.favorite : Icons.favorite_border,
+                                  size: 18,
+                                  color: liked ? Colors.redAccent : Colors.white,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w400,
+                fontSize: 14,
+                height: 1,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ✅ TOP 10 (outlined rank Netflix style)
+  Widget _top10Row(List<HomeVideoItem> items) {
+    if (items.isEmpty) return _emptyRow("No videos");
+    final list = items.take(10).toList();
+
+    return SizedBox(
+      height: 180,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: _netPhysics,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        itemCount: list.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (_, index) {
+          final v = list[index];
+          final bg = _thumbToBg(v.thumb);
+          final rank = index + 1;
+
+          return _top10Card(
+            videoId: v.id,
+            backgroundUrl: bg,
+            rank: rank,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => VideoPlayerScreen(
+                    title: v.title,
+                    youtubeId: v.youtubeId,
+                    mp4Url: v.mp4Url,
+                    videoId: v.id,
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _top10Card({
+    required int videoId,
+    required String backgroundUrl,
+    required int rank,
+    required VoidCallback onTap,
+  }) {
+    final uid = _activeUserId;
+
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..color = Colors.white.withOpacity(0.22);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: 230,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: -14,
+              bottom: 0,
+              child: Text(
+                "$rank",
+                style: TextStyle(
+                  fontSize: 150,
+                  fontWeight: FontWeight.w900,
+                  foreground: strokePaint,
+                  height: 0.85,
+                  letterSpacing: -12,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 82,
+              top: 0,
+              right: 0,
+              bottom: 0,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _netImage(backgroundUrl, fit: BoxFit.cover),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            // Colors.black.withOpacity(0.45),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (uid != null)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: FutureBuilder<bool>(
+                          future: DBHelper.isLiked(uid, videoId),
+                          builder: (_, snap) {
+                            final liked = snap.data == true;
+                            return InkWell(
+                              onTap: () async {
+                                await DBHelper.setLike(
+                                  userid: uid,
+                                  videoId: videoId,
+                                  liked: !liked,
+                                );
+                                if (!mounted) return;
+                                setState(() {});
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.35),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.12),
+                                  ),
+                                ),
+                                child: Icon(
+                                  liked ? Icons.favorite : Icons.favorite_border,
+                                  size: 18,
+                                  color: liked ? Colors.redAccent : Colors.white,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _errorBlock(String msg, {required Future<void> Function() onRetry}) {
     return Center(
       child: Padding(
@@ -1318,11 +1231,9 @@ Widget _posterCard({
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              msg,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white),
-            ),
+            Text(msg,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white)),
             const SizedBox(height: 12),
             ElevatedButton(onPressed: onRetry, child: const Text("Retry")),
           ],
@@ -1332,13 +1243,10 @@ Widget _posterCard({
   }
 
   Widget _errorInline(String msg) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Text(
-        msg,
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: Colors.white70),
-      ),
+    return Text(
+      msg,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: Colors.white.withOpacity(0.75)),
     );
   }
 
@@ -1365,7 +1273,309 @@ Widget _posterCard({
   }
 }
 
-/// ✅ TOP-LEVEL helper (must be outside _HomeScreenState)
+class SectionViewAllScreen extends StatefulWidget {
+  final String title;
+  final List<HomeVideoItem> items;
+  final String Function(String) thumbToBg;
+  final String? activeUserId;
+
+  const SectionViewAllScreen({
+    super.key,
+    required this.title,
+    required this.items,
+    required this.thumbToBg,
+    required this.activeUserId,
+  });
+
+  @override
+  State<SectionViewAllScreen> createState() => _SectionViewAllScreenState();
+}
+
+class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
+  static const Color _bg = Color(0xFF0B0F14);
+  static const Color _appBar = Color(0xFF0F1723);
+
+  final _searchCtrl = TextEditingController();
+  String _q = "";
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  List<HomeVideoItem> get _filtered {
+    final q = _q.trim().toLowerCase();
+    if (q.isEmpty) return widget.items;
+
+    return widget.items.where((v) {
+      final t = (v.title).toLowerCase();
+      final slug = (v.slug).toLowerCase();
+      return t.contains(q) || slug.contains(q);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _filtered;
+
+    return Scaffold(
+      backgroundColor: _bg,
+      body: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: ClampingScrollPhysics(),
+        ),
+        slivers: [
+          SliverAppBar(
+            backgroundColor: _appBar,
+            elevation: 0,
+            pinned: true,
+            foregroundColor: Colors.white,
+            titleSpacing: 12,
+            title: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+            ),
+          ),
+
+          // ✅ Search Bar (Netflix-style)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Container(
+                decoration: BoxDecoration(
+                  // color: Colors.white.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  // border: Border.all(color: Colors.white.withOpacity(0.08)),
+                ),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 12),
+                    // Icon(Icons.search, color: Colors.white.withOpacity(0.75)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchCtrl,
+                        style: const TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w600),
+                        cursorColor: Colors.white,
+                        decoration: InputDecoration(
+                          hintText: "Search in ${widget.title}",
+                          hintStyle:
+                              TextStyle(color: Colors.white.withOpacity(0.55)),
+                          border: InputBorder.none,
+                        ),
+                        onChanged: (v) => setState(() => _q = v),
+                      ),
+                    ),
+                    if (_q.trim().isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white70),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => _q = "");
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // ✅ Count / Empty info
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Text(
+                _q.trim().isEmpty
+                    ? "${widget.items.length} items"
+                    : "${items.length} results for \"${_q.trim()}\"",
+                style: TextStyle(
+                    color: Colors.white.withOpacity(0.6),
+                    fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+
+          // ✅ Grid
+          if (items.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: Center(
+                  child: Text(
+                    "No results found",
+                    style: TextStyle(
+                        color: Colors.white.withOpacity(0.7),
+                        fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 16 / 12,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final v = items[index];
+                    final bg = widget.thumbToBg(v.thumb);
+
+                    return _ViewAllPosterCard(
+                      videoId: v.id,
+                      title: v.title,
+                      backgroundUrl: bg,
+                      activeUserId: widget.activeUserId,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => VideoPlayerScreen(
+                              title: v.title,
+                              youtubeId: v.youtubeId,
+                              mp4Url: v.mp4Url,
+                              videoId: v.id,
+                            ),
+                          ),
+                        );
+                      },
+                      onLikeChanged: () => setState(() {}),
+                    );
+                  },
+                  childCount: items.length,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ViewAllPosterCard extends StatelessWidget {
+  final int videoId;
+  final String title;
+  final String backgroundUrl;
+  final String? activeUserId;
+  final VoidCallback onTap;
+  final VoidCallback onLikeChanged;
+
+  const _ViewAllPosterCard({
+    required this.videoId,
+    required this.title,
+    required this.backgroundUrl,
+    required this.activeUserId,
+    required this.onTap,
+    required this.onLikeChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.network(
+                    backgroundUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.white10,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.image_not_supported_outlined,
+                        color: Colors.white54,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          // Colors.black.withOpacity(0.55),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (activeUserId != null)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: FutureBuilder<bool>(
+                        future: DBHelper.isLiked(activeUserId!, videoId),
+                        builder: (_, snap) {
+                          final liked = snap.data == true;
+
+                          return InkWell(
+                            onTap: () async {
+                              await DBHelper.setLike(
+                                userid: activeUserId!,
+                                videoId: videoId,
+                                liked: !liked,
+                              );
+                              onLikeChanged();
+                            },
+                            borderRadius: BorderRadius.circular(22),
+                            child: Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.35),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.12),
+                                ),
+                              ),
+                              child: Icon(
+                                liked ? Icons.favorite : Icons.favorite_border,
+                                size: 18,
+                                color: liked ? Colors.redAccent : Colors.white,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              height: 1.15,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ✅ More tile helper (outside)
 Widget moreTile({
   required IconData icon,
   required String title,
@@ -1373,20 +1583,15 @@ Widget moreTile({
   bool destructive = false,
 }) {
   final color = destructive ? Colors.redAccent : Colors.white;
-
   return ListTile(
     contentPadding: EdgeInsets.zero,
     leading: Icon(icon, color: color),
-    title: Text(
-      title,
-      style: TextStyle(color: color, fontWeight: FontWeight.w700),
-    ),
+    title: Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
     trailing: const Icon(Icons.chevron_right, color: Colors.white54),
     onTap: onTap,
   );
 }
 
-/// ✅ More Screen (full-page slide up)
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
@@ -1398,16 +1603,12 @@ class MoreScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF0B0F14),
         elevation: 0,
         foregroundColor: Colors.white,
-        title: const Text(
-          "More",
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
+        title: const Text("More", style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: ListView(
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         children: [
-          // Profile header
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -1434,21 +1635,17 @@ class MoreScreen extends StatelessWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                    );
-                  },
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  ),
                   child: const Text("Open"),
                 ),
               ],
             ),
           ),
-
           const SizedBox(height: 14),
           Divider(color: Colors.white.withOpacity(0.12)),
-
           moreTile(
             icon: Icons.favorite_border,
             title: "Support Us",
@@ -1489,10 +1686,8 @@ class MoreScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
             ),
           ),
-
           const SizedBox(height: 10),
-          Divider(color: Colors.white.withOpacity(0.12)),
-
+          // Divider(color: Colors.white.withOpacity(0.12)),
           moreTile(
             icon: Icons.logout,
             title: "Logout",
