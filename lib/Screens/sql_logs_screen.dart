@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:flutter_json_view/flutter_json_view.dart';
 
 import '../db/db_helper.dart';
 
@@ -18,7 +20,6 @@ class SqlLogsScreen extends StatefulWidget {
 class _SqlLogsScreenState extends State<SqlLogsScreen> {
   Database? db;
 
-  // ✅ dynamic tables
   List<String> tables = [];
   String? selectedTable;
 
@@ -36,17 +37,16 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
 
   Future<void> initDb() async {
     db = await DBHelper.db;
-    await _loadTables(); // ✅ load tables dynamically
+    await _loadTables();
   }
 
-  // ✅ reads all user tables from sqlite_master
   Future<void> _loadTables() async {
     setState(() => loading = true);
 
     try {
       final res = await db!.rawQuery('''
-        SELECT name 
-        FROM sqlite_master 
+        SELECT name
+        FROM sqlite_master
         WHERE type='table'
         ORDER BY name
       ''');
@@ -54,18 +54,15 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
       final all = res
           .map((e) => (e['name'] ?? '').toString())
           .where((t) => t.isNotEmpty)
-          // hide system/internal tables
           .where((t) => !t.startsWith('sqlite_'))
           .where((t) => t != 'android_metadata')
           .toList();
 
-      // ✅ prefer logs first if exists
-      String? initial;
-      if (all.contains('logs')) {
-        initial = 'logs';
-      } else {
-        initial = all.isNotEmpty ? all.first : null;
-      }
+      final initial = all.contains('logs')
+          ? 'logs'
+          : all.isNotEmpty
+              ? all.first
+              : null;
 
       setState(() {
         tables = all;
@@ -97,13 +94,18 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
     setState(() => loading = true);
 
     try {
-      final result = await db!.rawQuery('SELECT * FROM "$table"');
+      // ORDER BY DESC: prefer id if exists, else rowid
+      final cols = await db!.rawQuery('PRAGMA table_info("$table")');
+      final hasId = cols.any((c) => c['name'] == 'id');
+      final orderBy = hasId ? 'id DESC' : 'rowid DESC';
+
+      final result = await db!.rawQuery('SELECT * FROM "$table" ORDER BY $orderBy');
       records = result;
       filtered = _applySearch(records, searchText);
     } catch (e) {
+      debugPrint('❌ Error loading $table: $e');
       records = [];
       filtered = [];
-      debugPrint('❌ Error loading $table: $e');
     }
 
     setState(() => loading = false);
@@ -125,46 +127,68 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
     });
   }
 
-  Future<void> exportJson() async {
-    if (selectedTable == null) return;
-
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/$selectedTable.json');
-
-    await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(filtered),
-    );
-
+  void _toast(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('JSON saved: ${file.path}')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<void> exportCsv() async {
-    if (selectedTable == null) return;
-    if (filtered.isEmpty) return;
+  String prettyJson(dynamic obj) => const JsonEncoder.withIndent('  ').convert(obj);
 
-    final headers = filtered.first.keys.toList();
+  Future<void> copyText(String text, String msg) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    _toast(msg);
+  }
+
+  String toCsv(List<Map<String, dynamic>> rows) {
+    if (rows.isEmpty) return '';
+
+    final keys = <String>{};
+    for (final r in rows) {
+      keys.addAll(r.keys.map((e) => e.toString()));
+    }
+    final headers = keys.toList()..sort();
 
     String esc(dynamic v) {
       final s = (v ?? '').toString();
-      // escape quotes and wrap in quotes if needed
       final needsQuotes = s.contains(',') || s.contains('\n') || s.contains('"');
       final cleaned = s.replaceAll('"', '""');
       return needsQuotes ? '"$cleaned"' : cleaned;
     }
 
-    final rows = filtered.map((e) => headers.map((h) => esc(e[h])).join(',')).toList();
-    final csv = ([headers.join(',')]..addAll(rows)).join('\n');
+    final buffer = StringBuffer();
+    buffer.writeln(headers.join(','));
+
+    for (final row in rows) {
+      buffer.writeln(headers.map((h) => esc(row[h])).join(','));
+    }
+    return buffer.toString().trimRight();
+  }
+
+  String rowToCsv(Map<String, dynamic> row) => toCsv([row]);
+
+  Future<void> exportJson() async {
+    if (selectedTable == null) return;
+
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/$selectedTable.json');
+    await file.writeAsString(prettyJson(filtered));
+    _toast('JSON saved: ${file.path}');
+  }
+
+  Future<void> exportCsv() async {
+    if (selectedTable == null || filtered.isEmpty) return;
 
     final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/$selectedTable.csv');
-    await file.writeAsString(csv);
+    await file.writeAsString(toCsv(filtered));
+    _toast('CSV saved: ${file.path}');
+  }
 
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('CSV saved: ${file.path}')),
+  void openFullScreenJson(String title, Map<String, dynamic> row) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => JsonFullScreenView(title: title, data: row),
+      ),
     );
   }
 
@@ -178,15 +202,20 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
 
     final theme = Theme.of(context);
 
+    // ✅ macOS null-safety fix for flutter_json_view styles
+    final baseStyle = (theme.textTheme.bodySmall ?? const TextStyle())
+        .copyWith(fontFamily: 'monospace');
+    final keyStyle = (theme.textTheme.bodySmall ?? const TextStyle())
+        .copyWith(fontFamily: 'monospace', fontWeight: FontWeight.w600);
+
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('SQL Logs'),
         actions: [
           IconButton(
             tooltip: 'Refresh tables',
-            onPressed: _loadTables, // ✅ in case new tables were created
             icon: const Icon(Icons.refresh),
+            onPressed: _loadTables,
           ),
         ],
       ),
@@ -196,14 +225,8 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
             padding: const EdgeInsets.all(12),
             child: DropdownButtonFormField<String>(
               value: selectedTable,
-              dropdownColor: theme.cardColor,
               items: tables
-                  .map(
-                    (t) => DropdownMenuItem(
-                      value: t,
-                      child: Text(t),
-                    ),
-                  )
+                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                   .toList(),
               onChanged: (v) async {
                 if (v == null) return;
@@ -213,7 +236,6 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
               decoration: const InputDecoration(labelText: 'Select Table'),
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextField(
@@ -224,23 +246,31 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
               ),
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Records: ${filtered.length}', style: theme.textTheme.bodyMedium),
-                Row(
-                  children: [
-                    TextButton(onPressed: exportJson, child: const Text('JSON')),
-                    TextButton(onPressed: exportCsv, child: const Text('CSV')),
-                  ],
+                Expanded(child: Text('Records: ${filtered.length}')),
+                IconButton(
+                  tooltip: 'Copy JSON (filtered)',
+                  icon: const Icon(Icons.copy),
+                  onPressed: filtered.isEmpty
+                      ? null
+                      : () => copyText(prettyJson(filtered), 'JSON copied'),
                 ),
+                IconButton(
+                  tooltip: 'Copy CSV (filtered)',
+                  icon: const Icon(Icons.table_view),
+                  onPressed: filtered.isEmpty
+                      ? null
+                      : () => copyText(toCsv(filtered), 'CSV copied'),
+                ),
+                TextButton(onPressed: exportJson, child: const Text('Export JSON')),
+                TextButton(onPressed: exportCsv, child: const Text('Export CSV')),
               ],
             ),
           ),
-
+          const Divider(height: 1),
           Expanded(
             child: loading
                 ? const Center(child: CircularProgressIndicator())
@@ -249,20 +279,184 @@ class _SqlLogsScreenState extends State<SqlLogsScreen> {
                     : ListView.builder(
                         itemCount: filtered.length,
                         itemBuilder: (_, i) {
+                          final row = filtered[i];
                           return Card(
-                            margin: const EdgeInsets.all(8),
+                            margin: const EdgeInsets.all(10),
                             child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Text(
-                                const JsonEncoder.withIndent('  ').convert(filtered[i]),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontFamily: 'monospace',
-                                ),
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          'Row ${i + 1}',
+                                          style: theme.textTheme.titleSmall,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Copy row JSON',
+                                        icon: const Icon(Icons.copy),
+                                        onPressed: () => copyText(
+                                          prettyJson(row),
+                                          'Row JSON copied',
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Full screen',
+                                        icon: const Icon(Icons.open_in_full),
+                                        onPressed: () => openFullScreenJson(
+                                          '${selectedTable ?? 'Row'} - ${i + 1}',
+                                          row,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  JsonView.map(
+                                    Map<String, dynamic>.from(row),
+                                    theme: JsonViewTheme(
+                                      backgroundColor: theme.cardColor,
+                                      viewType: JsonViewType.collapsible,
+                                      defaultTextStyle: baseStyle,
+                                      keyStyle: keyStyle,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: row.keys.map((k) {
+                                      return ActionChip(
+                                        label: Text('Copy $k'),
+                                        onPressed: () => copyText(
+                                          '${row[k] ?? ''}',
+                                          '$k copied',
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
                               ),
                             ),
                           );
                         },
                       ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class JsonFullScreenView extends StatefulWidget {
+  final String title;
+  final Map<String, dynamic> data;
+
+  const JsonFullScreenView({
+    Key? key,
+    required this.title,
+    required this.data,
+  }) : super(key: key);
+
+  @override
+  State<JsonFullScreenView> createState() => _JsonFullScreenViewState();
+}
+
+class _JsonFullScreenViewState extends State<JsonFullScreenView> {
+  String q = '';
+
+  String prettyJson(dynamic obj) => const JsonEncoder.withIndent('  ').convert(obj);
+
+  Future<void> copyText(String text, String msg) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  String toCsv(List<Map<String, dynamic>> rows) {
+    if (rows.isEmpty) return '';
+
+    final keys = <String>{};
+    for (final r in rows) {
+      keys.addAll(r.keys.map((e) => e.toString()));
+    }
+    final headers = keys.toList()..sort();
+
+    String esc(dynamic v) {
+      final s = (v ?? '').toString();
+      final needsQuotes = s.contains(',') || s.contains('\n') || s.contains('"');
+      final cleaned = s.replaceAll('"', '""');
+      return needsQuotes ? '"$cleaned"' : cleaned;
+    }
+
+    final buffer = StringBuffer();
+    buffer.writeln(headers.join(','));
+    for (final row in rows) {
+      buffer.writeln(headers.map((h) => esc(row[h])).join(','));
+    }
+    return buffer.toString().trimRight();
+  }
+
+  String filterLines(String text, String query) {
+    final qq = query.trim().toLowerCase();
+    if (qq.isEmpty) return text;
+
+    final lines = text.split('\n');
+    final kept = lines.where((l) => l.toLowerCase().contains(qq)).toList();
+
+    // If nothing matched, keep full text so user is not stuck with blank
+    return kept.isEmpty ? text : kept.join('\n');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    final full = prettyJson(widget.data);
+    final shown = filterLines(full, q);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          IconButton(
+            tooltip: 'Copy JSON',
+            icon: const Icon(Icons.copy),
+            onPressed: () => copyText(full, 'JSON copied'),
+          ),
+          IconButton(
+            tooltip: 'Copy CSV (single row)',
+            icon: const Icon(Icons.table_view),
+            onPressed: () => copyText(toCsv([widget.data]), 'CSV copied'),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              onChanged: (v) => setState(() => q = v),
+              decoration: const InputDecoration(
+                hintText: 'Search inside JSON...',
+                prefixIcon: Icon(Icons.search),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              color: theme.cardColor,
+              child: SingleChildScrollView(
+                child: SelectableText(
+                  shown,
+                  style: (theme.textTheme.bodySmall ?? const TextStyle())
+                      .copyWith(fontFamily: 'monospace'),
+                ),
+              ),
+            ),
           ),
         ],
       ),
