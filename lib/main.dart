@@ -61,7 +61,7 @@ class MyApp extends StatelessWidget {
       // ✅ ROUTING
       home: isLoggedIn
           ? const HomeScreen()
-          : const HomeScreen(),
+          : const LoginScreen(),
     );
   }
 }
