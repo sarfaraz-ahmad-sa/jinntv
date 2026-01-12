@@ -50,6 +50,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "58916143462-3qfksfiebqhi4qdate3p652cv7lfmqv1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cartzlinkv2.jinntv",
+            "certificate_hash": "3f846c263f3aca4ea1bf771cd090c398d702a78f"
+          }
+        },
+        {
           "client_id": "58916143462-mv5vamp9e3h2g2mdeqm83sdp7bbsh2qk.apps.googleusercontent.com",
           "client_type": 3
         }
