@@ -29,7 +29,7 @@ void main() async {
 
   runApp(
     ChangeNotifierProvider(
-      create: (_) => ThemeController(), // 🔥 Theme Provider
+      create: (_) => ThemeController(), 
       child: MyApp(isLoggedIn: loggedIn),
     ),
   );

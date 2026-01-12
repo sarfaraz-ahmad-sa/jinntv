@@ -45,6 +45,15 @@ class DBHelper {
           )
         ''');
 
+        // LOGS TABLE
+        await db.execute('''
+          CREATE TABLE Categorylogs(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            message TEXT,
+            created_at TEXT
+          )
+        ''');
+
         // users_signup TABLE
         await db.execute('''
           CREATE TABLE users_signup(
@@ -257,6 +266,16 @@ class DBHelper {
       'created_at': DateTime.now().toIso8601String(),
     });
   }
+
+    static Future<void> categorylogs(String message) async {
+    final database = await db;
+    await database.insert('Categorylogs', {
+      'message': message,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  
 
   static Future<List<Map<String, dynamic>>> fetchLogs({int limit = 200}) async {
     final database = await db;

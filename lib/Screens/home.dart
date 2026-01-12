@@ -708,7 +708,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // ====================== HERO ======================
   Widget _heroCard(List<HomeSliderItem> slider) {
     final screenHeight = MediaQuery.of(context).size.height;
-    final heroH = screenHeight * 0.48; //0.58 old tha change by sarfaraz ahmad
+    final heroH = screenHeight * 0.50; //0.58 old tha change by sarfaraz ahmad
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
@@ -732,7 +732,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                           colors: [
-                            Colors.black.withOpacity(0.92),
+                            Colors.black.withOpacity(0.82),
                             // Colors.black.withOpacity(0.35),
                             Colors.transparent,
                           ],
