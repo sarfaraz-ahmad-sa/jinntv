@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+
 import 'Screens/home.dart';
 import 'Screens/login.dart';
 import 'controllers/theme_controller.dart';
@@ -13,9 +16,13 @@ import 'db/db_helper.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // ✅ Firebase init
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   // ✅ Desktop SQLite (macOS / Windows / Linux)
-  if (!kIsWeb &&
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
+  if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
@@ -29,7 +36,7 @@ void main() async {
 
   runApp(
     ChangeNotifierProvider(
-      create: (_) => ThemeController(), 
+      create: (_) => ThemeController(),
       child: MyApp(isLoggedIn: loggedIn),
     ),
   );
@@ -47,7 +54,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Jinn TV',
 
-      // 🔥 THEME SUPPORT (Light + Dark)
+      // ✅ Theme support
       theme: ThemeData(
         brightness: Brightness.light,
         useMaterial3: true,
@@ -58,10 +65,8 @@ class MyApp extends StatelessWidget {
       ),
       themeMode: theme.themeMode,
 
-      // ✅ ROUTING
-      home: isLoggedIn
-          ? const HomeScreen()
-          : const LoginScreen(),
+      // ✅ Routing
+      home: isLoggedIn ? const HomeScreen() : const LoginScreen(),
     );
   }
 }

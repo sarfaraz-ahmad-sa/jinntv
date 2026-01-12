@@ -286,6 +286,13 @@ class DBHelper {
     );
   }
 
+  static Future<Map<String, dynamic>?> getSession() async {
+  final database = await db;
+  final res = await database.query('session', limit: 1);
+  if (res.isEmpty) return null;
+  return res.first;
+}
+
   // ================= API LOGS (MERGE) =================
   static Future<void> addApiLog({
     required String endpoint,

@@ -1,4 +1,4 @@
-package com.example.jinntv
+package com.cartzlinkv2.jinntv
 
 import io.flutter.embedding.android.FlutterActivity
 
