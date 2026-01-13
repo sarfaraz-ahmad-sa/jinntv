@@ -2,27 +2,24 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services") // ✅ MUST (Firebase/Google Sign-In)
+    id("com.google.gms.google-services") 
 }
 
 android {
-    namespace = "com.cartzlinkv2.jinntv"  // ✅ your package/namespace
+    namespace = "com.cartzlinkv2.jinntv"  
     compileSdk = flutter.compileSdkVersion
 
     defaultConfig {
         applicationId = "com.cartzlinkv2.jinntv"
-        minSdk = flutter.minSdkVersion                               // ✅ important for firebase auth/sign-in
+        minSdk = flutter.minSdkVersion                              
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
-    // If you have signing configs for release later, keep them.
-    // signingConfigs { ... }
 
     buildTypes {
         release {
-            // For now debug signing ok (later use your keystore)
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -43,5 +40,4 @@ flutter {
 }
 
 dependencies {
-    // Usually Flutter handles Firebase via plugins, you can keep empty
 }

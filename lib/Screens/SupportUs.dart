@@ -181,9 +181,8 @@ class _SupportUsScreenState extends State<SupportUsScreen> {
             ),
             title: Row(
               children: [
-                Image.asset(_logoAsset, height: 28),
-                const SizedBox(width: 10),
-                const Text('Support'),
+                Image.asset(_logoAsset, height: 40),
+                // const Text('Support'),
               ],
             ),
             bottom: PreferredSize(
