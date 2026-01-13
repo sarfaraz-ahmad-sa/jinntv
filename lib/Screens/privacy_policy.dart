@@ -222,8 +222,6 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       ),
 
                       const SizedBox(height: 12),
-
-                      // COLLECTION
                       _SectionCard(
                         key: _kCollection,
                         title: 'Collection of Information',
@@ -246,8 +244,6 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       ),
 
                       const SizedBox(height: 12),
-
-                      // USE
                       _SectionCard(
                         key: _kUse,
                         title: 'Use of Information',
@@ -266,8 +262,6 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       ),
 
                       const SizedBox(height: 12),
-
-                      // ACCESS
                       _SectionCard(
                         key: _kAccess,
                         title: 'Access to Account and Profiles',
@@ -288,8 +282,6 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       ),
 
                       const SizedBox(height: 12),
-
-                      // CHOICES
                       _SectionCard(
                         key: _kChoices,
                         title: 'Your Choices',
@@ -688,8 +680,6 @@ class _Pill extends StatelessWidget {
     );
   }
 }
-
-/* --------------------------- FULL SCREEN VALUE VIEW --------------------------- */
 
 class _FullScreenValueView extends StatelessWidget {
   final String label;

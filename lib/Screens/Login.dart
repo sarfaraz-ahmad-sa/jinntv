@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
-
-// ✅ Firebase + Google
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -207,11 +205,8 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      // 1) Try API login
       Map<String, dynamic>? apiData =
           await _apiLoginGoogle(email: email, googleUid: uid);
-
-      // 2) If not found -> create user -> login again
       if (apiData == null) {
         final created =
             await _apiSignupGoogle(name: name, email: email, googleUid: uid);

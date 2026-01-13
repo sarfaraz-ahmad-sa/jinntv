@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../controllers/theme_controller.dart';
-
-// ✅ Optional: if you want sign-out for firebase/google
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -20,7 +18,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   String? _error;
 
-  Map<String, dynamic>? _user; // dynamic user data
+  Map<String, dynamic>? _user;
 
   @override
   void initState() {
@@ -36,7 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     try {
       // 1) session
-      final session = await DBHelper.getSession(); // {userid,email}
+      final session = await DBHelper.getSession();
       if (session == null || (session['userid'] ?? '').toString().isEmpty) {
         setState(() {
           _loading = false;
@@ -44,9 +42,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
         return;
       }
-
-      // 2) user from local db (if available)
-      // You can implement DBHelper.getUserById OR fallback from session
       Map<String, dynamic>? user =
           await DBHelper.fetchUser(session['userid'].toString());
 
@@ -59,7 +54,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'display_name': '',
         'user_role': '',
         'status': '',
-        // stats placeholders (you can load from API later)
         'watched': 0,
         'saved': 0,
         'hours': 0,
@@ -92,10 +86,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () async {
               Navigator.pop(context);
 
-              // ✅ Clear local session/db
               await DBHelper.logout();
-
-              // ✅ Also sign out firebase/google (safe try-catch)
               try {
                 await FirebaseAuth.instance.signOut();
               } catch (_) {}

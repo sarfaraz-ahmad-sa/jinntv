@@ -10,7 +10,7 @@ android {
     compileSdk = flutter.compileSdkVersion
 
     defaultConfig {
-        applicationId = "com.cartzlinkv2.jinntv" // ✅ must match Firebase Android app
+        applicationId = "com.cartzlinkv2.jinntv"
         minSdk = flutter.minSdkVersion                               // ✅ important for firebase auth/sign-in
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

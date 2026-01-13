@@ -157,7 +157,6 @@ class _HomeScreenState extends State<HomeScreen> {
   static const String _thumbBase =
       "https://www.jinntv.com/jinn-tv-admin/uploads/videos/thumbs/";
 
-  // ✅ Like status cache (prevents repeated DB calls)
   final Map<int, bool> _liked = {};
   final Map<int, Future<bool>> _likedFuture = {};
 
@@ -225,7 +224,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return _thumbBase + t;
   }
 
-  // ✅ Cached image (faster scrolling)
   Widget _netImage(
     String url, {
     BoxFit fit = BoxFit.cover,
@@ -234,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
       imageUrl: url,
       fit: fit,
       fadeInDuration: const Duration(milliseconds: 120),
-      memCacheWidth: 900, // ✅ reduce decode cost
+      memCacheWidth: 900, 
       placeholder: (_, __) => Container(
         color: Colors.white10,
         alignment: Alignment.center,
@@ -326,7 +324,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // ✅ Like cache helpers (fast scroll)
   Future<bool> _getLiked(int videoId) {
     final uid = _activeUserId;
     if (uid == null) return Future.value(false);
@@ -415,7 +412,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ✅ NEW: View All action (single place)
   void _openViewAll(HomeSection sec) {
     Navigator.of(context).push(
       _netflixRoute(
@@ -424,7 +420,6 @@ class _HomeScreenState extends State<HomeScreen> {
           items: sec.items,
           thumbToBg: _thumbToBg,
           activeUserId: _activeUserId,
-          // ✅ pass like helpers (so ViewAll also becomes fast)
           getLiked: _getLiked,
           toggleLike: _toggleLike,
         ),
@@ -694,7 +689,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ====================== CHIPS ======================
   Widget _topflixChips() {
     return SizedBox(
       height: 44,
@@ -763,7 +757,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ====================== HERO ======================
   Widget _heroCard(List<HomeSliderItem> slider) {
     final screenHeight = MediaQuery.of(context).size.height;
     final heroH = screenHeight * 0.50;
@@ -905,8 +898,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  // ✅ WORKING HEADER
   Widget _rowHeader(
     HomeSection sec, {
     required VoidCallback onSeeAll,
@@ -1117,8 +1108,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  // ✅ TOP 10
   Widget _top10Row(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
     final list = items.take(10).toList();
@@ -1314,7 +1303,6 @@ class SectionViewAllScreen extends StatefulWidget {
   final String Function(String) thumbToBg;
   final String? activeUserId;
 
-  // ✅ added for fast likes in ViewAll
   final Future<bool> Function(int videoId) getLiked;
   final Future<void> Function(int videoId) toggleLike;
 
@@ -1626,7 +1614,6 @@ class _ViewAllPosterCard extends StatelessWidget {
   }
 }
 
-// ✅ More tile helper (outside)
 Widget moreTile({
   required IconData icon,
   required String title,

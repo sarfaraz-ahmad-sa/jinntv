@@ -19,7 +19,6 @@ class ApiClient {
 Future<Map<String, dynamic>> getJson(String path) async {
   final cookie = await _getOrCreateJinnCookie();
 
-  // ✅ make sure path starts with /
   final safePath = path.startsWith('/') ? path : '/$path';
 
   final uri = Uri.parse(baseUrl).resolve(safePath);

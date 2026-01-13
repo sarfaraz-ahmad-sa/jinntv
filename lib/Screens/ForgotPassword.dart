@@ -29,7 +29,6 @@ class ForgotPasswordScreen extends StatelessWidget {
                   height: 80,
                 ),
                 const SizedBox(height: 32),
-                /// CARD
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -64,7 +63,6 @@ class ForgotPasswordScreen extends StatelessWidget {
 
                       const SizedBox(height: 24),
 
-                      /// EMAIL
                       const Text('Email Address'),
                       const SizedBox(height: 8),
                       TextField(
@@ -81,7 +79,6 @@ class ForgotPasswordScreen extends StatelessWidget {
 
                       const SizedBox(height: 24),
 
-                      /// SUBMIT BUTTON
                       SizedBox(
                         width: double.infinity,
                         height: 50,

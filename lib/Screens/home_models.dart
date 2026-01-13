@@ -59,8 +59,6 @@ class HomeSliderItem {
   }
 }
 
-// ===================== HOME SECTIONS MODELS =====================
-
 class HomeSectionsResponse {
   final bool ok;
   final String message;

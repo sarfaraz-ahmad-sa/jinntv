@@ -26,7 +26,6 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
   bool _submitting = false;
   String? _copiedKey;
 
-  // TODO: Replace with your real details
   static const _supportEmail = 'support@jinntv.com';
   static const _supportPhone = '+1 (555) 123-4567';
   static const _supportAddress = '123 Islamic Center, City, Country';
@@ -654,8 +653,6 @@ class _Pill extends StatelessWidget {
     );
   }
 }
-
-/* --------------------------- FULL SCREEN VALUE VIEW --------------------------- */
 
 class _FullScreenValueView extends StatelessWidget {
   final String label;
