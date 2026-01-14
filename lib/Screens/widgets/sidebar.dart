@@ -74,7 +74,7 @@ class _AppSidebarState extends State<AppSidebar>
                   children: [
                     Image.asset(
                       'assets/images/jinn-tv-logo.png',
-                      height: 36,
+                      height: 40,
                     ),
                     const Spacer(),
                     IconButton(
