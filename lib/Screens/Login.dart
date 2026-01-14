@@ -282,7 +282,7 @@ class _LoginScreenState extends State<LoginScreen> {
           color: Colors.black.withOpacity(0.45),
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 15),
               child: Column(
                 children: [
                   const SizedBox(height: 40),

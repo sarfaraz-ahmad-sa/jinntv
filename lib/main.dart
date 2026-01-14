@@ -8,20 +8,21 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
-import 'Screens/home.dart';
 import 'Screens/login.dart';
+import 'Screens/app_shell.dart'; 
+
 import 'controllers/theme_controller.dart';
 import 'db/db_helper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ✅ Firebase init
+  // For Firebase Sarfaraz
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // ✅ Desktop SQLite (macOS / Windows / Linux)
+  // For Desktop SQLite (macOS / Windows / Linux) Sarfaraz
   if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -29,7 +30,7 @@ void main() async {
 
   bool loggedIn = false;
 
-  // ✅ Session check (not for web)
+  // For Session check (not for web) Sarfaraz
   if (!kIsWeb) {
     loggedIn = await DBHelper.isLoggedIn();
   }
@@ -54,7 +55,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Jinn TV',
 
-      // ✅ Theme support
+      // For Theme support Sarfaraz
       theme: ThemeData(
         brightness: Brightness.light,
         useMaterial3: true,
@@ -65,8 +66,8 @@ class MyApp extends StatelessWidget {
       ),
       themeMode: theme.themeMode,
 
-      // ✅ Routing
-      home: isLoggedIn ? const HomeScreen() : const LoginScreen(),
+      // For Routing Sarfaraz
+      home: isLoggedIn ? const AppShell() : const LoginScreen(),
     );
   }
 }

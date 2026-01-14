@@ -253,7 +253,7 @@ class _SignupScreenState extends State<SignupScreen> {
               child: Center(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: width * 0.06,
+                    horizontal: 15,
                     vertical: 20,
                   ),
                   child: Column(

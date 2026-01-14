@@ -16,10 +16,11 @@ import 'SectionViewAllScreen.dart';
 
 
 import 'widgets/sidebar.dart';
+import 'widgets/More_menu.dart';
+
 import 'api_client.dart';
 import 'home_repo.dart';
 import '../db/db_helper.dart';
-
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -288,30 +289,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openMoreSlide() {
-    Navigator.of(context).push(_slideUpRoute(const MoreScreen())).then((_) {
-      if (mounted) setState(() => _currentIndex = 0);
-    });
-  }
-
-  Route _slideUpRoute(Widget page) {
-    return PageRouteBuilder(
-      pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 260),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
-      transitionsBuilder: (_, animation, __, child) {
-        final tween = Tween<Offset>(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeOutCubic));
-
-        return SlideTransition(
-          position: animation.drive(tween),
-          child: child,
-        );
-      },
-    );
-  }
 
   void _openViewAll(HomeSection sec) {
     Navigator.of(context).push(
@@ -538,57 +515,9 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: _bg,
-        type: BottomNavigationBarType.fixed,
-        currentIndex: _currentIndex,
-        selectedItemColor: Colors.white,
-        unselectedItemColor: Colors.white54,
-        onTap: (i) {
-          setState(() => _currentIndex = i);
-
-          if (i == 0) return;
-
-          if (i == 1) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ).then((_) => mounted ? setState(() => _currentIndex = 0) : null);
-            return;
-          }
-
-          if (i == 2) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AboutUsScreen()),
-            ).then((_) => mounted ? setState(() => _currentIndex = 0) : null);
-            return;
-          }
-
-          if (i == 3) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SupportUsScreen()),
-            ).then((_) => mounted ? setState(() => _currentIndex = 0) : null);
-            return;
-          }
-
-          if (i == 4) {
-            _openMoreSlide();
-            return;
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
-          BottomNavigationBarItem(icon: Icon(Icons.info_outline), label: 'About'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.favorite_border), label: 'Support'),
-          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
-        ],
-      ),
     );
   }
+  
   Widget _topflixChips() {
     return SizedBox(
       height: 44,
@@ -1193,136 +1122,6 @@ class _HomeScreenState extends State<HomeScreen> {
       height: 90,
       child: Center(
         child: Text(msg, style: const TextStyle(color: Colors.white70)),
-      ),
-    );
-  }
-}
-
-Widget moreTile({
-  required IconData icon,
-  required String title,
-  required VoidCallback onTap,
-  bool destructive = false,
-}) {
-  final color = destructive ? Colors.redAccent : Colors.white;
-  return ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(icon, color: color),
-    title: Text(title,
-        style: TextStyle(color: color, fontWeight: FontWeight.w700)),
-    trailing: const Icon(Icons.chevron_right, color: Colors.white54),
-    onTap: onTap,
-  );
-}
-
-class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0B0F14),
-        elevation: 0,
-        foregroundColor: Colors.white,
-        title: const Text("More", style: TextStyle(fontWeight: FontWeight.w800)),
-      ),
-      body: ListView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white10,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white12),
-            ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 22,
-                  backgroundColor: Colors.white12,
-                  child: Icon(Icons.person, color: Colors.white70),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    "Profile",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                  ),
-                  child: const Text("Open"),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Divider(color: Colors.white.withOpacity(0.12)),
-          moreTile(
-            icon: Icons.favorite_border,
-            title: "Support Us",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SupportUsScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.info_outline,
-            title: "About Us",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AboutUsScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.privacy_tip_outlined,
-            title: "Privacy Policy",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.call_outlined,
-            title: "Contact Us",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ContactUsScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.receipt_long_outlined,
-            title: "SQL Logs",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
-            ),
-          ),
-          const SizedBox(height: 10),
-          moreTile(
-            icon: Icons.logout,
-            title: "Logout",
-            destructive: true,
-            onTap: () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (_) => false,
-              );
-            },
-          ),
-        ],
       ),
     );
   }
