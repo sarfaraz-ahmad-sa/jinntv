@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-
+import 'app_shell.dart';
 import 'home.dart';
 import 'signup.dart';
 import 'ForgotPassword.dart';
@@ -82,7 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (!mounted) return;
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          MaterialPageRoute(builder: (_) => const AppShell()),
         );
       } else {
         if (!kIsWeb) {
@@ -259,7 +259,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const AppShell()),
       );
     } on FirebaseAuthException catch (e) {
       debugPrint("FIREBASE AUTH ERROR: ${e.code} - ${e.message}");

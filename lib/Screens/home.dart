@@ -14,7 +14,6 @@ import 'SearchScreen.dart';
 import 'home_models.dart';
 import 'SectionViewAllScreen.dart';
 
-
 import 'widgets/sidebar.dart';
 import 'widgets/More_menu.dart';
 
@@ -57,9 +56,6 @@ class _HomeScreenState extends State<HomeScreen> {
   static const String _base = "https://www.jinntv.com/";
   static const String _thumbBase =
       "https://www.jinntv.com/jinn-tv-admin/uploads/videos/thumbs/";
-
-  final Map<int, bool> _liked = {};
-  final Map<int, Future<bool>> _likedFuture = {};
 
   @override
   void initState() {
@@ -125,7 +121,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return _thumbBase + t;
   }
 
-  // ✅ Cached image (faster scrolling)
   Widget _netImage(
     String url, {
     BoxFit fit = BoxFit.cover,
@@ -134,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
       imageUrl: url,
       fit: fit,
       fadeInDuration: const Duration(milliseconds: 120),
-      memCacheWidth: 900, 
+      memCacheWidth: 900,
       placeholder: (_, __) => Container(
         color: Colors.white10,
         alignment: Alignment.center,
@@ -173,20 +168,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<List<HomeSection>> _loadSectionsFromCache() async {
     final secs = await DBHelper.fetchCachedSections();
-    final out = <HomeSection>[];
+    if (secs.isEmpty) return <HomeSection>[];
 
-    for (final s in secs) {
+    final futures = secs.map((s) async {
       final key = (s['section_key'] ?? '').toString();
       final title = (s['title'] ?? '').toString();
       final vids = await DBHelper.fetchCachedVideosBySection(key, limit: 30);
 
-      out.add(HomeSection(
+      return HomeSection(
         key: key,
         title: title,
         items: vids.map(_videoFromMap).toList(),
-      ));
-    }
-    return out;
+      );
+    }).toList();
+
+    return Future.wait(futures);
   }
 
   Future<void> _loadCacheThenRefresh() async {
@@ -226,42 +222,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<bool> _getLiked(int videoId) {
-    final uid = _activeUserId;
-    if (uid == null) return Future.value(false);
-
-    final cached = _liked[videoId];
-    if (cached != null) return Future.value(cached);
-
-    final inflight = _likedFuture[videoId];
-    if (inflight != null) return inflight;
-
-    final f = DBHelper.isLiked(uid, videoId).then((v) {
-      _liked[videoId] = v;
-      _likedFuture.remove(videoId);
-      return v;
-    });
-
-    _likedFuture[videoId] = f;
-    return f;
-  }
-
-  Future<void> _toggleLike(int videoId) async {
-    final uid = _activeUserId;
-    if (uid == null) return;
-
-    final current = _liked[videoId] ?? false;
-    final next = !current;
-
-    setState(() => _liked[videoId] = next);
-
-    await DBHelper.setLike(
-      userid: uid,
-      videoId: videoId,
-      liked: next,
-    );
-  }
-
   void _logout(BuildContext context) {
     showDialog(
       context: context,
@@ -289,18 +249,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-
   void _openViewAll(HomeSection sec) {
     Navigator.of(context).push(
       _netflixRoute(
-        SectionViewAllScreen(
-          title: sec.title,
-          items: sec.items,
-          thumbToBg: _thumbToBg,
-          activeUserId: _activeUserId,
-          getLiked: _getLiked,
-          toggleLike: _toggleLike,
-        ),
+     SectionViewAllScreen(
+  title: sec.title,
+  items: sec.items,
+  thumbToBg: _thumbToBg,
+)
       ),
     );
   }
@@ -330,6 +286,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _noopAsync() async {}
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -356,8 +314,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicyScreen()));
               break;
             case 'profile':
               Navigator.push(context,
@@ -517,7 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-  
+
   Widget _topflixChips() {
     return SizedBox(
       height: 44,
@@ -606,8 +566,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
-                      child: _netImage(_absUrl(s.backgroundImage),
-                          fit: BoxFit.cover),
+                      child:
+                          _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
                     ),
                     Container(
                       decoration: BoxDecoration(
@@ -675,8 +635,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                     );
                                   },
-                                  icon:
-                                      const Icon(Icons.play_arrow, size: 26),
+                                  icon: const Icon(Icons.play_arrow, size: 26),
                                   label: const Text(
                                     "Play",
                                     style: TextStyle(
@@ -727,6 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
   Widget _rowHeader(
     HomeSection sec, {
     required VoidCallback onSeeAll,
@@ -798,8 +758,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     "View All",
-                    style:
-                        TextStyle(color: _accent, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                        color: _accent, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 6),
                   Icon(Icons.chevron_right, color: _accent),
@@ -815,7 +775,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _posterRow(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
     return SizedBox(
-      height: 162,
+      height: 160,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: _netPhysics,
@@ -826,7 +786,6 @@ class _HomeScreenState extends State<HomeScreen> {
           final v = items[index];
           final bg = _thumbToBg(v.thumb);
           return _posterCard(
-            videoId: v.id,
             title: v.title,
             backgroundUrl: bg,
             onTap: () {
@@ -849,13 +808,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _posterCard({
-    required int videoId,
     required String title,
     required String backgroundUrl,
     required VoidCallback onTap,
   }) {
-    final uid = _activeUserId;
-
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -882,39 +838,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      if (uid != null)
-                        Positioned(
-                          top: 10,
-                          right: 10,
-                          child: FutureBuilder<bool>(
-                            future: _getLiked(videoId),
-                            builder: (_, snap) {
-                              final liked = snap.data == true;
-                              return InkWell(
-                                onTap: () => _toggleLike(videoId),
-                                child: Container(
-                                  padding: const EdgeInsets.all(7),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.35),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.12),
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    liked
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                    size: 18,
-                                    color: liked
-                                        ? Colors.redAccent
-                                        : Colors.white,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+                      // ❌ LIKE/HEART REMOVED (was causing many DB futures)
                     ],
                   ),
                 ),
@@ -956,7 +880,6 @@ class _HomeScreenState extends State<HomeScreen> {
           final rank = index + 1;
 
           return _top10Card(
-            videoId: v.id,
             backgroundUrl: bg,
             rank: rank,
             onTap: () {
@@ -979,13 +902,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _top10Card({
-    required int videoId,
     required String backgroundUrl,
     required int rank,
     required VoidCallback onTap,
   }) {
-    final uid = _activeUserId;
-
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
@@ -1034,39 +954,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      if (uid != null)
-                        Positioned(
-                          top: 10,
-                          right: 10,
-                          child: FutureBuilder<bool>(
-                            future: _getLiked(videoId),
-                            builder: (_, snap) {
-                              final liked = snap.data == true;
-                              return InkWell(
-                                onTap: () => _toggleLike(videoId),
-                                child: Container(
-                                  padding: const EdgeInsets.all(7),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.35),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.12),
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    liked
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                    size: 18,
-                                    color: liked
-                                        ? Colors.redAccent
-                                        : Colors.white,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+                      // ❌ LIKE/HEART REMOVED
                     ],
                   ),
                 ),

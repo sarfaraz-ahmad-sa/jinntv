@@ -7,7 +7,6 @@ import 'SupportUs.dart';
 import 'widgets/app_bottom_nav.dart';
 import 'widgets/More_menu.dart';
 
-
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
