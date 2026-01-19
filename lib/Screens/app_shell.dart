@@ -20,7 +20,6 @@ class _AppShellState extends State<AppShell> {
 
   static const Color _bg = Color(0xFF0B0F14);
 
-  // Keep pages alive (smooth like Netflix)
   late final List<Widget> _tabs = const [
     HomeScreen(),
     SearchScreen(),
@@ -28,7 +27,6 @@ class _AppShellState extends State<AppShell> {
     SupportUsScreen(),
   ];
 
-  // ----- More: Netflix-ish bottom sheet (rounded + dim) -----
   void _openMoreSheet() {
     showModalBottomSheet(
       context: context,
@@ -47,9 +45,7 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
-  // ----- Page transition between tabs (fade + slight slide) -----
   Widget _animatedBody() {
-    // clamp because index 4 is "More" (no page)
     final idx = _currentIndex.clamp(0, 3);
 
     return AnimatedSwitcher(
@@ -59,7 +55,6 @@ class _AppShellState extends State<AppShell> {
       transitionBuilder: (child, anim) {
         final fade = FadeTransition(opacity: anim, child: child);
 
-        // slight slide from right (Netflix-ish)
         final offsetAnim = Tween<Offset>(
           begin: const Offset(0.04, 0),
           end: Offset.zero,
