@@ -4,7 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
-import '../Screens/home_models.dart'; // ✅ required for HomeSectionsResponse / HomeSection / HomeVideoItem
+import '../Screens/home_models.dart';
 
 class DBHelper {
   // Prevent double DB open
@@ -24,7 +24,7 @@ class DBHelper {
 
     return openDatabase(
       path,
-      version: 2, // ✅ bumped from 1 -> 2 (for home cache + likes)
+      version: 2, // keep 2 (home cache)
       onCreate: (db, version) async {
         // SESSION TABLE
         await db.execute('''
@@ -45,7 +45,7 @@ class DBHelper {
           )
         ''');
 
-        // LOGS TABLE
+        // Categorylogs TABLE
         await db.execute('''
           CREATE TABLE Categorylogs(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,7 +86,7 @@ class DBHelper {
           )
         ''');
 
-        // ✅ NEW: home cache + likes
+        // ✅ home cache only (likes removed)
         await _createHomeCacheTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -122,17 +122,7 @@ class DBHelper {
       )
     ''');
 
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS video_likes(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        userid TEXT,
-        video_id INTEGER,
-        liked INTEGER,
-        created_at TEXT,
-        UNIQUE(userid, video_id)
-      )
-    ''');
-
+    // ✅ Likes table removed (not created anymore)
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_home_videos_section ON home_videos(section_key)',
     );
@@ -267,15 +257,13 @@ class DBHelper {
     });
   }
 
-    static Future<void> categorylogs(String message) async {
+  static Future<void> categorylogs(String message) async {
     final database = await db;
     await database.insert('Categorylogs', {
       'message': message,
       'created_at': DateTime.now().toIso8601String(),
     });
   }
-
-  
 
   static Future<List<Map<String, dynamic>>> fetchLogs({int limit = 200}) async {
     final database = await db;
@@ -287,11 +275,11 @@ class DBHelper {
   }
 
   static Future<Map<String, dynamic>?> getSession() async {
-  final database = await db;
-  final res = await database.query('session', limit: 1);
-  if (res.isEmpty) return null;
-  return res.first;
-}
+    final database = await db;
+    final res = await database.query('session', limit: 1);
+    if (res.isEmpty) return null;
+    return res.first;
+  }
 
   // ================= API LOGS (MERGE) =================
   static Future<void> addApiLog({
@@ -309,7 +297,6 @@ class DBHelper {
       "ts": DateTime.now().toIso8601String(),
     };
 
-    // logs.message is TEXT, so store as JSON string
     await addLog(jsonEncode(payload));
   }
 
@@ -370,35 +357,5 @@ class DBHelper {
       orderBy: 'id DESC',
       limit: limit,
     );
-  }
-
-  // ================= LIKES =================
-  static Future<void> setLike({
-    required String userid,
-    required int videoId,
-    required bool liked,
-  }) async {
-    final database = await db;
-    await database.insert(
-      'video_likes',
-      {
-        'userid': userid,
-        'video_id': videoId,
-        'liked': liked ? 1 : 0,
-        'created_at': DateTime.now().toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  static Future<bool> isLiked(String userid, int videoId) async {
-    final database = await db;
-    final res = await database.query(
-      'video_likes',
-      where: 'userid=? AND video_id=? AND liked=1',
-      whereArgs: [userid, videoId],
-      limit: 1,
-    );
-    return res.isNotEmpty;
   }
 }

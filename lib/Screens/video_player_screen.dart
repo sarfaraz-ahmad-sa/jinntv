@@ -14,9 +14,9 @@ enum _PlayerMode { none, youtube, mp4 }
 
 class VideoPlayerScreen extends StatefulWidget {
   final String? title;
-  final String? youtubeId; // can be id or full url
-  final String? mp4Url; // can be absolute or relative
-  final int? videoId; // load from API if provided
+  final String? youtubeId;
+  final String? mp4Url; 
+  final int? videoId; 
 
   const VideoPlayerScreen({
     super.key,
@@ -58,10 +58,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   bool _mp4OverlayVisible = true;
   Timer? _overlayTimer;
 
-  // Netflix actions states
+  // Netflix actions states (local only)
   bool _inMyList = false;
   bool _downloading = false;
   bool _downloaded = false;
+
+  // ✅ avoid multiple related fallback fetches
+  bool _relatedEnsured = false;
+
+  // ✅ avoid YouTube error setState spam
+  int _lastYtError = 0;
 
   // ---------- helpers ----------
   String _s(dynamic v) => (v ?? '').toString().trim();
@@ -216,12 +222,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   void _showMp4Overlay({bool autoHide = true}) {
     _overlayTimer?.cancel();
     if (!mounted) return;
-    setState(() => _mp4OverlayVisible = true);
+    if (!_mp4OverlayVisible) setState(() => _mp4OverlayVisible = true);
 
     if (autoHide) {
       _overlayTimer = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
-        setState(() => _mp4OverlayVisible = false);
+        if (_mp4OverlayVisible) setState(() => _mp4OverlayVisible = false);
       });
     }
   }
@@ -234,12 +240,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   Future<void> _toggleMp4PlayPause() async {
-    if (_vp == null) return;
-    if (_vp!.value.isPlaying) {
-      await _vp!.pause();
+    final c = _vp;
+    if (c == null) return;
+
+    if (c.value.isPlaying) {
+      await c.pause();
       _showMp4Overlay(autoHide: false);
     } else {
-      await _vp!.play();
+      await c.play();
       _showMp4Overlay(autoHide: true);
     }
     if (mounted) setState(() {});
@@ -268,7 +276,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
-  // ✅ YouTube fullscreen: separate route + same controller => smooth + resume OK
   Future<void> _openYoutubeFullScreen() async {
     if (_yt == null) return;
 
@@ -288,7 +295,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
-  // ---------- lifecycle ----------
   @override
   void initState() {
     super.initState();
@@ -309,6 +315,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   // ---------- Related fallback ----------
   Future<void> _ensureRelatedNotEmpty() async {
+    if (_relatedEnsured) return;
+    _relatedEnsured = true;
+
     if (_relatedVideos.isNotEmpty) return;
 
     if (_moreEpisodes.isNotEmpty) {
@@ -427,12 +436,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
   }
 
-  // ---------- load ----------
   Future<void> _load() async {
     setState(() {
       loading = true;
       err = null;
     });
+
+    _relatedEnsured = false; 
+    _ytErrorCode = 0;
+    _lastYtError = 0;
 
     try {
       final passedYoutube = _s(widget.youtubeId);
@@ -451,7 +463,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         _relatedVideos = [];
         _selectedLang = "";
 
-        await _preparePlayer();
+        await _preparePlayer(reuseIfSame: true);
         await _ensureRelatedNotEmpty();
 
         if (!mounted) return;
@@ -479,7 +491,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       final langs = _normalizedLanguages();
       _selectedLang = langs.isNotEmpty ? _s(langs.first["language"]) : "";
 
-      await _preparePlayer();
+      await _preparePlayer(reuseIfSame: true);
       await _ensureRelatedNotEmpty();
 
       if (!mounted) return;
@@ -497,18 +509,30 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
   }
 
-  Future<void> _preparePlayer() async {
+  Future<void> _preparePlayer({required bool reuseIfSame}) async {
+    final youtubeRaw = _pickYoutubeRawForLang();
+    final youtubeId = _extractYoutubeId(youtubeRaw);
+    final mp4 = _pickMp4Url();
+
+    // reuse YouTube if same id
+    if (reuseIfSame && youtubeId.isNotEmpty && _mode == _PlayerMode.youtube && _yt != null) {
+      if (_yt!.initialVideoId == youtubeId) return;
+    }
+
+    // reuse MP4 if same url
+    if (reuseIfSame && mp4.isNotEmpty && _mode == _PlayerMode.mp4 && _vp != null) {
+      final cur = _vp!.dataSource;
+      if (cur == mp4 && _vp!.value.isInitialized) return;
+    }
+
     _ytErrorCode = 0;
+    _lastYtError = 0;
 
     _yt?.dispose();
     _vp?.dispose();
     _yt = null;
     _vp = null;
     _mode = _PlayerMode.none;
-
-    final youtubeRaw = _pickYoutubeRawForLang();
-    final youtubeId = _extractYoutubeId(youtubeRaw);
-    final mp4 = _pickMp4Url();
 
     if (youtubeId.isNotEmpty) {
       final c = YoutubePlayerController(
@@ -524,9 +548,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
       c.addListener(() {
         final v = c.value;
-        if (v.hasError) {
-          if (mounted) setState(() => _ytErrorCode = v.errorCode);
-        }
+        if (!v.hasError) return;
+        final code = v.errorCode;
+        if (code == 0 || code == _lastYtError) return;
+        _lastYtError = code;
+        if (mounted) setState(() => _ytErrorCode = code);
       });
 
       _yt = c;
@@ -559,8 +585,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       _downloaded = false;
     });
 
+    _relatedEnsured = false;
+
     try {
-      await _preparePlayer();
+      await _preparePlayer(reuseIfSame: false); // language switch should force
       await _ensureRelatedNotEmpty();
       if (!mounted) return;
       setState(() => loading = false);
@@ -584,6 +612,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       _downloaded = false;
     });
 
+    _relatedEnsured = false;
+
     try {
       final id = _i(item["id"]);
       if (id > 0) {
@@ -603,14 +633,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         final langs = _normalizedLanguages();
         _selectedLang = langs.isNotEmpty ? _s(langs.first["language"]) : "";
 
-        await _preparePlayer();
+        await _preparePlayer(reuseIfSame: false);
         await _ensureRelatedNotEmpty();
       } else {
         _video = item.cast<String, dynamic>();
         _languages = [];
         _moreEpisodes = [];
         _selectedLang = "";
-        await _preparePlayer();
+        await _preparePlayer(reuseIfSame: false);
         await _ensureRelatedNotEmpty();
       }
 
@@ -629,12 +659,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   // ---------- UI ----------
-  Widget _netImage(String url, {BoxFit fit = BoxFit.cover}) {
-    if (url.trim().isEmpty) return Container(color: Colors.white10);
+  Widget _netImage(String url, {BoxFit fit = BoxFit.cover, int? memW}) {
+    final u = url.trim();
+    if (u.isEmpty) return Container(color: Colors.white10);
     return CachedNetworkImage(
-      imageUrl: url,
+      imageUrl: u,
       fit: fit,
       fadeInDuration: const Duration(milliseconds: 120),
+      memCacheWidth: memW ?? 700,
       placeholder: (_, __) => Container(
         color: Colors.white10,
         alignment: Alignment.center,
@@ -717,8 +749,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       return const Center(child: Text("No related videos", style: TextStyle(color: Colors.white70)));
     }
 
+    // ✅ smooth scrolling
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+      physics: const BouncingScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         mainAxisSpacing: 10,
@@ -739,7 +773,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _netImage(poster, fit: BoxFit.cover),
+                _netImage(poster, fit: BoxFit.cover, memW: 500),
                 Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
@@ -768,7 +802,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     );
   }
 
-  // ✅ HERO PLAYER (YouTube FullScreenButton removed, custom fullscreen used)
+  // ✅ HERO PLAYER (custom fullscreen used)
   Widget _heroPlayer() {
     final thumb = _pickThumbUrl();
 
@@ -778,7 +812,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            _netImage(thumb, fit: BoxFit.cover),
+            _netImage(thumb, fit: BoxFit.cover, memW: 900),
             YoutubePlayer(
               controller: _yt!,
               showVideoProgressIndicator: true,
@@ -787,7 +821,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                 CurrentPosition(),
                 ProgressBar(isExpanded: true),
                 RemainingDuration(),
-                // ❌ FullScreenButton() removed
               ],
             ),
             Positioned(
@@ -810,7 +843,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                     const SizedBox(width: 8),
                     _glassIcon(
                       icon: Icons.fullscreen,
-                      onTap: _openYoutubeFullScreen, // ✅ custom fullscreen
+                      onTap: _openYoutubeFullScreen,
                     ),
                   ],
                 ),
@@ -829,7 +862,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              _netImage(thumb, fit: BoxFit.cover),
+              _netImage(thumb, fit: BoxFit.cover, memW: 900),
               FittedBox(
                 fit: BoxFit.cover,
                 child: SizedBox(
@@ -913,7 +946,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _netImage(thumb, fit: BoxFit.cover),
+          _netImage(thumb, fit: BoxFit.cover, memW: 900),
           Container(color: Colors.black.withOpacity(0.72)),
           Center(
             child: Column(
@@ -1058,11 +1091,11 @@ class _Mp4FullScreenPageState extends State<_Mp4FullScreenPage> {
   void showOverlay({bool autoHide = true}) {
     t?.cancel();
     if (!mounted) return;
-    setState(() => overlay = true);
+    if (!overlay) setState(() => overlay = true);
     if (autoHide) {
       t = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
-        setState(() => overlay = false);
+        if (overlay) setState(() => overlay = false);
       });
     }
   }
@@ -1169,9 +1202,6 @@ class _Mp4FullScreenPageState extends State<_Mp4FullScreenPage> {
   }
 }
 
-// =========================
-// ✅ YouTube Fullscreen Page (smooth + resume)
-// =========================
 class _YoutubeFullScreenPage extends StatelessWidget {
   final YoutubePlayerController controller;
 
