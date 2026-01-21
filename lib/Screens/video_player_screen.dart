@@ -7,6 +7,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:video_player/video_player.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:screen_brightness/screen_brightness.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'api_client.dart';
 
@@ -15,8 +17,8 @@ enum _PlayerMode { none, youtube, mp4 }
 class VideoPlayerScreen extends StatefulWidget {
   final String? title;
   final String? youtubeId;
-  final String? mp4Url; 
-  final int? videoId; 
+  final String? mp4Url;
+  final int? videoId;
 
   const VideoPlayerScreen({
     super.key,
@@ -52,6 +54,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   int _ytErrorCode = 0;
   bool get _ytHasError => _ytErrorCode != 0;
 
+  // ✅ avoid YouTube error setState spam
+  int _lastYtError = 0;
+
   bool _descExpanded = false;
 
   // MP4 overlay controls
@@ -60,14 +65,21 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   // Netflix actions states (local only)
   bool _inMyList = false;
-  bool _downloading = false;
-  bool _downloaded = false;
 
   // ✅ avoid multiple related fallback fetches
   bool _relatedEnsured = false;
 
-  // ✅ avoid YouTube error setState spam
-  int _lastYtError = 0;
+  // Brightness (Netflix style)
+  double _brightness = 0.5;
+  bool _brightnessLoaded = false;
+
+  // rotation lock guard (portrait on this screen)
+  bool _portraitLocked = false;
+
+  // Seek toast (for MP4 double tap)
+  bool _showSeekToast = false;
+  String _seekToastText = "";
+  Timer? _seekToastTimer;
 
   // ---------- helpers ----------
   String _s(dynamic v) => (v ?? '').toString().trim();
@@ -148,10 +160,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       }
     }
 
-    return _s(_video["youtube_id"] ??
-        _video["video_youtube_id"] ??
-        widget.youtubeId ??
-        "");
+    return _s(_video["youtube_id"] ?? _video["video_youtube_id"] ?? widget.youtubeId ?? "");
   }
 
   String _pickMp4Url() {
@@ -177,6 +186,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           _video["video_thumbnail_image"] ??
           _video["thumb"] ??
           _video["background_image"] ??
+          _video["video_thumbnail_image_homepage"] ??
+          _video["video_thumbnail_image_netflix"] ??
+          _video["video_thumbnail_image_homepage_netflix"] ??
           "",
     );
     return raw.isEmpty ? '' : _makeAbsoluteUrl(api.baseUrl, raw);
@@ -218,6 +230,40 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     await Share.share(text);
   }
 
+  // ---------- brightness ----------
+  Future<void> _loadBrightnessOnce() async {
+    if (_brightnessLoaded) return;
+    _brightnessLoaded = true;
+    try {
+      final v = await ScreenBrightness().current;
+      _brightness = v.clamp(0.0, 1.0);
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _setBrightness(double v) async {
+    final nv = v.clamp(0.0, 1.0);
+    _brightness = nv;
+    if (mounted) setState(() {});
+    try {
+      await ScreenBrightness().setScreenBrightness(nv);
+    } catch (_) {}
+  }
+
+  // ---------- seek toast ----------
+  void _showSeekToastNow(String text) {
+    _seekToastTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _seekToastText = text;
+      _showSeekToast = true;
+    });
+    _seekToastTimer = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      setState(() => _showSeekToast = false);
+    });
+  }
+
   // ---------- MP4 overlay ----------
   void _showMp4Overlay({bool autoHide = true}) {
     _overlayTimer?.cancel();
@@ -253,61 +299,81 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     if (mounted) setState(() {});
   }
 
-  // ✅ MP4 fullscreen: separate route + same controller => resume OK
-  Future<void> _openMp4FullScreen() async {
-    if (_vp == null || !_vp!.value.isInitialized) return;
+  Future<void> _seekBy(Duration d) async {
+    final c = _vp;
+    if (c == null || !c.value.isInitialized) return;
 
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    final pos = c.value.position;
+    final dur = c.value.duration;
 
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _Mp4FullScreenPage(
-          controller: _vp!,
-          accent: _accent,
-        ),
-      ),
-    );
+    var next = pos + d;
+    if (next < Duration.zero) next = Duration.zero;
+    if (next > dur) next = dur;
 
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    await c.seekTo(next);
+    _showMp4Overlay(autoHide: true);
+
+    final sec = d.inSeconds;
+    _showSeekToastNow(sec >= 0 ? "+${sec}s" : "${sec}s");
+
+    if (mounted)_toggleFrame();
   }
 
-  Future<void> _openYoutubeFullScreen() async {
-    if (_yt == null) return;
+  void _toggleFrame() {
+    if (mounted) setState(() {});
+  }
 
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+  void _handleMp4DoubleTap(TapDownDetails details, BoxConstraints bc) {
+    final x = details.localPosition.dx;
+    if (x < bc.maxWidth / 2) {
+      _seekBy(const Duration(seconds: -10));
+    } else {
+      _seekBy(const Duration(seconds: 10));
+    }
+  }
+
+  // ✅ MP4 fullscreen: same controller (no re-init), no bottom space
+  Future<void> _openMp4FullScreen() async {
+    if (_vp == null || !_vp!.value.isInitialized) return;
+    await _loadBrightnessOnce();
 
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _YoutubeFullScreenPage(controller: _yt!),
+      PageRouteBuilder(
+        opaque: true,
+        pageBuilder: (_, __, ___) => _Mp4FullScreenPage(
+          controller: _vp!,
+          accent: _accent,
+          initialBrightness: _brightness,
+          onBrightness: (v) => _setBrightness(v),
+        ),
+        transitionsBuilder: (_, anim, __, child) =>
+            FadeTransition(opacity: anim, child: child),
       ),
     );
-
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    _lockPortraitOnce();
     _load();
+  }
+
+  Future<void> _lockPortraitOnce() async {
+    if (_portraitLocked) return;
+    _portraitLocked = true;
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
   @override
   void dispose() {
     _overlayTimer?.cancel();
+    _seekToastTimer?.cancel();
     _yt?.dispose();
     _vp?.dispose();
+    WakelockPlus.disable();
+
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     super.dispose();
@@ -408,10 +474,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         final vid = _i(it["video_id"]);
         if (vid <= 0) continue;
 
-        final title = _s(it["slider_title"]).isNotEmpty
-            ? _s(it["slider_title"])
-            : _s(it["page_title"]);
-
+        final title =
+            _s(it["slider_title"]).isNotEmpty ? _s(it["slider_title"]) : _s(it["page_title"]);
         final bg = _s(it["background_image"]);
 
         out.add({
@@ -442,7 +506,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       err = null;
     });
 
-    _relatedEnsured = false; 
+    _relatedEnsured = false;
     _ytErrorCode = 0;
     _lastYtError = 0;
 
@@ -543,6 +607,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           disableDragSeek: false,
           enableCaption: true,
           isLive: false,
+          forceHD: true,
         ),
       );
 
@@ -561,13 +626,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
 
     if (mp4.isNotEmpty) {
-      final c = VideoPlayerController.networkUrl(Uri.parse(mp4));
+      final c = VideoPlayerController.networkUrl(
+        Uri.parse(mp4),
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
       _vp = c;
+
       await c.initialize();
       await c.setLooping(true);
+      await WakelockPlus.enable(); // ✅ keep screen awake
       await c.play();
-      _mode = _PlayerMode.mp4;
 
+      _mode = _PlayerMode.mp4;
       _showMp4Overlay(autoHide: true);
       return;
     }
@@ -575,41 +645,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     throw Exception("No playable source (youtube/mp4 empty)");
   }
 
-  Future<void> _changeLanguage(String newLang) async {
-    if (newLang == _selectedLang) return;
-
-    setState(() {
-      _selectedLang = newLang;
-      loading = true;
-      err = null;
-      _downloaded = false;
-    });
-
-    _relatedEnsured = false;
-
-    try {
-      await _preparePlayer(reuseIfSame: false); // language switch should force
-      await _ensureRelatedNotEmpty();
-      if (!mounted) return;
-      setState(() => loading = false);
-    } catch (e) {
-      try {
-        await _ensureRelatedNotEmpty();
-      } catch (_) {}
-
-      if (!mounted) return;
-      setState(() {
-        loading = false;
-        err = e.toString();
-      });
-    }
-  }
-
   Future<void> _playFromItem(Map item) async {
     setState(() {
       loading = true;
       err = null;
-      _downloaded = false;
     });
 
     _relatedEnsured = false;
@@ -684,22 +723,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     );
   }
 
-  Widget _glassIcon({required IconData icon, required VoidCallback onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.35),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white.withOpacity(0.10)),
-        ),
-        child: Icon(icon, color: Colors.white, size: 20),
-      ),
-    );
-  }
-
   Widget _titleRow(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
@@ -749,7 +772,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       return const Center(child: Text("No related videos", style: TextStyle(color: Colors.white70)));
     }
 
-    // ✅ smooth scrolling
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
       physics: const BouncingScrollPhysics(),
@@ -802,7 +824,28 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     );
   }
 
-  // ✅ HERO PLAYER (custom fullscreen used)
+  Widget _seekToast() {
+    return AnimatedOpacity(
+      opacity: _showSeekToast ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 150),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.55),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withOpacity(0.10)),
+          ),
+          child: Text(
+            _seekToastText,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ✅ HERO PLAYER (no share/full overlay; MP4 double tap +/-10s)
   Widget _heroPlayer() {
     final thumb = _pickThumbUrl();
 
@@ -813,131 +856,134 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           fit: StackFit.expand,
           children: [
             _netImage(thumb, fit: BoxFit.cover, memW: 900),
-            YoutubePlayer(
-              controller: _yt!,
-              showVideoProgressIndicator: true,
-              progressIndicatorColor: _accent,
-              bottomActions: const [
-                CurrentPosition(),
-                ProgressBar(isExpanded: true),
-                RemainingDuration(),
-              ],
+            YoutubePlayerBuilder(
+              player: YoutubePlayer(
+                controller: _yt!,
+                showVideoProgressIndicator: true,
+                progressIndicatorColor: _accent,
+                bottomActions: const [
+                  CurrentPosition(),
+                  ProgressBar(isExpanded: true),
+                  RemainingDuration(),
+                  FullScreenButton(),
+                ],
+              ),
+              builder: (context, player) => player,
             ),
-            Positioned(
-              left: 6,
-              right: 6,
-              top: 6,
-              child: SafeArea(
-                bottom: false,
-                child: Row(
+            if (_ytHasError)
+              Container(
+                color: Colors.black.withOpacity(0.65),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _glassIcon(
-                      icon: Icons.arrow_back,
-                      onTap: () => Navigator.of(context).maybePop(),
+                    const Icon(Icons.error_outline, color: Colors.white70, size: 46),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "This video is unavailable",
+                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
                     ),
-                    const Spacer(),
-                    _glassIcon(
-                      icon: Icons.share_outlined,
-                      onTap: _shareCurrent,
-                    ),
-                    const SizedBox(width: 8),
-                    _glassIcon(
-                      icon: Icons.fullscreen,
-                      onTap: _openYoutubeFullScreen,
-                    ),
+                    const SizedBox(height: 4),
+                    Text("Error code: $_ytErrorCode", style: const TextStyle(color: Colors.white60)),
                   ],
                 ),
               ),
-            ),
           ],
         ),
       );
     }
 
     if (_mode == _PlayerMode.mp4 && _vp != null && _vp!.value.isInitialized) {
-      return AspectRatio(
-        aspectRatio: 16 / 9,
-        child: GestureDetector(
-          onTap: _toggleMp4Overlay,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _netImage(thumb, fit: BoxFit.cover, memW: 900),
-              FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: _vp!.value.size.width,
-                  height: _vp!.value.size.height,
-                  child: VideoPlayer(_vp!),
-                ),
-              ),
-              AnimatedOpacity(
-                opacity: _mp4OverlayVisible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 200),
-                child: IgnorePointer(
-                  ignoring: !_mp4OverlayVisible,
-                  child: Container(
-                    color: Colors.black.withOpacity(0.20),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: IconButton(
-                            iconSize: 66,
-                            color: Colors.white,
-                            icon: Icon(
-                              _vp!.value.isPlaying ? Icons.pause_circle_outline : Icons.play_circle_outline,
-                            ),
-                            onPressed: _toggleMp4PlayPause,
-                          ),
-                        ),
-                        Positioned(
-                          left: 6,
-                          right: 6,
-                          top: 6,
-                          child: SafeArea(
-                            bottom: false,
-                            child: Row(
-                              children: [
-                                _glassIcon(
-                                  icon: Icons.arrow_back,
-                                  onTap: () => Navigator.of(context).maybePop(),
-                                ),
-                                const Spacer(),
-                                _glassIcon(
-                                  icon: Icons.share_outlined,
-                                  onTap: _shareCurrent,
-                                ),
-                                const SizedBox(width: 8),
-                                _glassIcon(
-                                  icon: Icons.fullscreen,
-                                  onTap: _openMp4FullScreen,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 10,
-                          right: 10,
-                          bottom: 6,
-                          child: VideoProgressIndicator(
-                            _vp!,
-                            allowScrubbing: true,
-                            colors: VideoProgressColors(
-                              playedColor: _accent,
-                              bufferedColor: Colors.white30,
-                              backgroundColor: Colors.white12,
-                            ),
-                          ),
-                        ),
-                      ],
+      return LayoutBuilder(
+        builder: (context, bc) {
+          return AspectRatio(
+            aspectRatio: 16 / 9,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _toggleMp4Overlay,
+              onDoubleTapDown: (d) => _handleMp4DoubleTap(d, bc),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _netImage(thumb, fit: BoxFit.cover, memW: 900),
+
+                  ClipRect(
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      child: SizedBox(
+                        width: _vp!.value.size.width,
+                        height: _vp!.value.size.height,
+                        child: VideoPlayer(_vp!),
+                      ),
                     ),
                   ),
-                ),
+
+                  _seekToast(),
+
+                  AnimatedOpacity(
+                    opacity: _mp4OverlayVisible ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    child: IgnorePointer(
+                      ignoring: !_mp4OverlayVisible,
+                      child: Container(
+                        color: Colors.black.withOpacity(0.20),
+                        child: Stack(
+                          children: [
+                            Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    iconSize: 54,
+                                    color: Colors.white,
+                                    icon: const Icon(Icons.replay_10),
+                                    onPressed: () => _seekBy(const Duration(seconds: -10)),
+                                  ),
+                                  IconButton(
+                                    iconSize: 74,
+                                    color: Colors.white,
+                                    icon: Icon(
+                                      _vp!.value.isPlaying
+                                          ? Icons.pause_circle_outline
+                                          : Icons.play_circle_outline,
+                                    ),
+                                    onPressed: _toggleMp4PlayPause,
+                                  ),
+                                  IconButton(
+                                    iconSize: 54,
+                                    color: Colors.white,
+                                    icon: const Icon(Icons.forward_10),
+                                    onPressed: () => _seekBy(const Duration(seconds: 10)),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            Positioned(
+                              left: 10,
+                              right: 10,
+                              bottom: 6,
+                              child: VideoProgressIndicator(
+                                _vp!,
+                                allowScrubbing: true,
+                                colors: VideoProgressColors(
+                                  playedColor: _accent,
+                                  bufferedColor: Colors.white30,
+                                  backgroundColor: Colors.white12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       );
     }
 
@@ -948,23 +994,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         children: [
           _netImage(thumb, fit: BoxFit.cover, memW: 900),
           Container(color: Colors.black.withOpacity(0.72)),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, color: Colors.white70, size: 46),
-                const SizedBox(height: 10),
-                Text(
-                  _ytHasError ? "This video is unavailable" : "Unable to play",
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-                if (_ytHasError) ...[
-                  const SizedBox(height: 6),
-                  Text("Error code: $_ytErrorCode", style: const TextStyle(color: Colors.white60)),
-                ],
-              ],
-            ),
-          ),
+          const Center(child: Icon(Icons.error_outline, color: Colors.white70, size: 46)),
         ],
       ),
     );
@@ -977,57 +1007,56 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     if (loading) {
       return Scaffold(
         backgroundColor: _bg,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Positioned.fill(child: Container(color: _bg)),
-              Align(
-                alignment: Alignment.topLeft,
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ),
-              const Center(child: CircularProgressIndicator()),
-            ],
+        appBar: AppBar(
+          backgroundColor: _bg,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
         ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (err != null) {
       return Scaffold(
         backgroundColor: _bg,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(height: 12),
-                Text(title.isEmpty ? "Player" : title,
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
-                Text(err!, style: const TextStyle(color: Colors.white70)),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _load,
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
-                  child: const Text("Retry"),
-                ),
-                const SizedBox(height: 14),
-                const Divider(color: Colors.white24),
-                const SizedBox(height: 8),
-                const Text("More like this",
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                const SizedBox(height: 10),
-                Expanded(child: _moreLikeThisTab()),
-              ],
-            ),
+        appBar: AppBar(
+          backgroundColor: _bg,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title.isEmpty ? "Player" : title,
+                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              Text(err!, style: const TextStyle(color: Colors.white70)),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _load,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                child: const Text("Retry"),
+              ),
+              const SizedBox(height: 14),
+              const Divider(color: Colors.white24),
+              const SizedBox(height: 8),
+              const Text(
+                "More like this",
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+              const SizedBox(height: 10),
+              Expanded(child: _moreLikeThisTab()),
+            ],
           ),
         ),
       );
@@ -1035,32 +1064,84 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
     return Scaffold(
       backgroundColor: _bg,
-      resizeToAvoidBottomInset: false,
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            _heroPlayer(),
-            _titleRow(title.isEmpty ? "Video" : title),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.share_outlined, color: Colors.white),
-                    onPressed: _shareCurrent,
-                  ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    icon: Icon(_inMyList ? Icons.check : Icons.add, color: Colors.white),
-                    onPressed: () => setState(() => _inMyList = !_inMyList),
-                  ),
-                  const Spacer(),
-                ],
-              ),
+      appBar: AppBar(
+        backgroundColor: _bg,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: Column(
+        children: [
+          _heroPlayer(),
+          _titleRow(title.isEmpty ? "Video" : title),
+
+          // ✅ Actions BELOW video (Netflix style)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: Row(
+              children: [
+                _ActionIcon(icon: Icons.share_outlined, label: "Share", onTap: _shareCurrent),
+                const SizedBox(width: 14),
+                _ActionIcon(
+                  icon: _inMyList ? Icons.check : Icons.add,
+                  label: "My List",
+                  onTap: () => setState(() => _inMyList = !_inMyList),
+                ),
+                const Spacer(),
+                _ActionIcon(
+                  icon: Icons.fullscreen,
+                  label: "Full",
+                  onTap: () {
+                    if (_mode == _PlayerMode.youtube && _yt != null) {
+                      _yt!.toggleFullScreenMode();
+                    } else if (_mode == _PlayerMode.mp4 && _vp != null) {
+                      _openMp4FullScreen();
+                    }
+                  },
+                ),
+              ],
             ),
-            _descriptionBlock(),
-            Expanded(child: _moreLikeThisTab()),
+          ),
+
+          _descriptionBlock(),
+          Expanded(child: _moreLikeThisTab()),
+        ],
+      ),
+    );
+  }
+} // ✅ end of State class
+
+
+// ✅ Action Icon (bottom row)
+class _ActionIcon extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ActionIcon({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white, size: 22),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700),
+            ),
           ],
         ),
       ),
@@ -1068,16 +1149,25 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 }
 
+
 // =========================
-// ✅ MP4 Fullscreen Page
+// ✅ MP4 Fullscreen Page (Netflix style)
+// - true fullscreen (immersive)
+// - double tap +/-10s
+// - brightness slider
+// - progress bar nav safe
 // =========================
 class _Mp4FullScreenPage extends StatefulWidget {
   final VideoPlayerController controller;
   final Color accent;
+  final double initialBrightness;
+  final ValueChanged<double> onBrightness;
 
   const _Mp4FullScreenPage({
     required this.controller,
     required this.accent,
+    required this.initialBrightness,
+    required this.onBrightness,
   });
 
   @override
@@ -1086,152 +1176,251 @@ class _Mp4FullScreenPage extends StatefulWidget {
 
 class _Mp4FullScreenPageState extends State<_Mp4FullScreenPage> {
   bool overlay = true;
-  Timer? t;
+  Timer? _overlayTimer;
 
-  void showOverlay({bool autoHide = true}) {
-    t?.cancel();
+  double brightness = 0.5;
+
+  String toastText = "";
+  bool showToast = false;
+  Timer? toastTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    brightness = widget.initialBrightness;
+
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+
+    _showOverlay(autoHide: true);
+  }
+
+  @override
+  void dispose() {
+    _overlayTimer?.cancel();
+    toastTimer?.cancel();
+
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+    super.dispose();
+  }
+
+  void _showOverlay({bool autoHide = true}) {
+    _overlayTimer?.cancel();
     if (!mounted) return;
     if (!overlay) setState(() => overlay = true);
+
     if (autoHide) {
-      t = Timer(const Duration(seconds: 3), () {
+      _overlayTimer = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
         if (overlay) setState(() => overlay = false);
       });
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    showOverlay(autoHide: true);
+  void _showSeekToast(String text) {
+    toastTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      toastText = text;
+      showToast = true;
+    });
+    toastTimer = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      setState(() => showToast = false);
+    });
   }
 
-  @override
-  void dispose() {
-    t?.cancel();
-    super.dispose();
+  Future<void> _seekBy(Duration d) async {
+    final c = widget.controller;
+    if (!c.value.isInitialized) return;
+
+    final pos = c.value.position;
+    final dur = c.value.duration;
+
+    var next = pos + d;
+    if (next < Duration.zero) next = Duration.zero;
+    if (next > dur) next = dur;
+
+    await c.seekTo(next);
+
+    final sec = d.inSeconds;
+    _showSeekToast(sec >= 0 ? "+${sec}s" : "${sec}s");
+    _showOverlay(autoHide: true);
+
+    if (mounted) setState(() {});
+  }
+
+  void _handleDoubleTap(TapDownDetails d, BoxConstraints bc) {
+    final x = d.localPosition.dx;
+    if (x < bc.maxWidth / 2) {
+      _seekBy(const Duration(seconds: -10));
+    } else {
+      _seekBy(const Duration(seconds: 10));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: GestureDetector(
-          onTap: () {
-            setState(() => overlay = !overlay);
-            if (overlay) showOverlay(autoHide: true);
-          },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Center(
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: SizedBox(
-                    width: c.value.size.width,
-                    height: c.value.size.height,
-                    child: VideoPlayer(c),
-                  ),
-                ),
-              ),
-              AnimatedOpacity(
-                opacity: overlay ? 1 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: IgnorePointer(
-                  ignoring: !overlay,
-                  child: Container(
-                    color: Colors.black.withOpacity(0.25),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: IconButton(
-                            iconSize: 70,
-                            color: Colors.white,
-                            icon: Icon(
-                              c.value.isPlaying ? Icons.pause_circle_outline : Icons.play_circle_outline,
-                            ),
-                            onPressed: () async {
-                              if (c.value.isPlaying) {
-                                await c.pause();
-                                showOverlay(autoHide: false);
-                              } else {
-                                await c.play();
-                                showOverlay(autoHide: true);
-                              }
-                              if (mounted) setState(() {});
-                            },
-                          ),
-                        ),
-                        Positioned(
-                          left: 10,
-                          top: 30,
-                          child: IconButton(
-                            icon: const Icon(Icons.arrow_back, color: Colors.white),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ),
-                        Positioned(
-                          left: 12,
-                          right: 12,
-                          bottom: 16,
-                          child: VideoProgressIndicator(
-                            c,
-                            allowScrubbing: true,
-                            colors: VideoProgressColors(
-                              playedColor: widget.accent,
-                              bufferedColor: Colors.white30,
-                              backgroundColor: Colors.white12,
-                            ),
-                          ),
-                        ),
-                      ],
+      body: LayoutBuilder(
+        builder: (context, bc) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              setState(() => overlay = !overlay);
+              if (overlay) _showOverlay(autoHide: true);
+            },
+            onDoubleTapDown: (d) => _handleDoubleTap(d, bc),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // TRUE FULLSCREEN VIDEO
+                Positioned.fill(
+                  child: ClipRect(
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      child: SizedBox(
+                        width: c.value.size.width,
+                        height: c.value.size.height,
+                        child: VideoPlayer(c),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
-class _YoutubeFullScreenPage extends StatelessWidget {
-  final YoutubePlayerController controller;
+                // seek toast
+                AnimatedOpacity(
+                  opacity: showToast ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 150),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.55),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withOpacity(0.10)),
+                      ),
+                      child: Text(
+                        toastText,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
+                      ),
+                    ),
+                  ),
+                ),
 
-  const _YoutubeFullScreenPage({required this.controller});
+                // overlay
+                AnimatedOpacity(
+                  opacity: overlay ? 1 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: IgnorePointer(
+                    ignoring: !overlay,
+                    child: Container(
+                      color: Colors.black.withOpacity(0.25),
+                      child: Stack(
+                        children: [
+                          // top bar
+                          Positioned(
+                            left: 10,
+                            right: 10,
+                            top: 18,
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                                  onPressed: () => Navigator.of(context).pop(),
+                                ),
+                                const Spacer(),
+                                const Icon(Icons.brightness_6, color: Colors.white70, size: 18),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 160,
+                                  child: Slider(
+                                    value: brightness,
+                                    min: 0,
+                                    max: 1,
+                                    onChanged: (v) {
+                                      setState(() => brightness = v);
+                                      widget.onBrightness(v);
+                                      _showOverlay(autoHide: true);
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: Stack(
-          children: [
-            Center(
-              child: YoutubePlayer(
-                controller: controller,
-                showVideoProgressIndicator: true,
-              ),
+                          // center controls
+                          Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  iconSize: 54,
+                                  color: Colors.white,
+                                  icon: const Icon(Icons.replay_10),
+                                  onPressed: () => _seekBy(const Duration(seconds: -10)),
+                                ),
+                                IconButton(
+                                  iconSize: 74,
+                                  color: Colors.white,
+                                  icon: Icon(
+                                    c.value.isPlaying ? Icons.pause_circle_outline : Icons.play_circle_outline,
+                                  ),
+                                  onPressed: () async {
+                                    if (c.value.isPlaying) {
+                                      await c.pause();
+                                      _showOverlay(autoHide: false);
+                                    } else {
+                                      await c.play();
+                                      _showOverlay(autoHide: true);
+                                    }
+                                    if (mounted) setState(() {});
+                                  },
+                                ),
+                                IconButton(
+                                  iconSize: 54,
+                                  color: Colors.white,
+                                  icon: const Icon(Icons.forward_10),
+                                  onPressed: () => _seekBy(const Duration(seconds: 10)),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // progress (nav safe)
+                          Positioned(
+                            left: 14,
+                            right: 14,
+                            bottom: 14 + bottomInset,
+                            child: VideoProgressIndicator(
+                              c,
+                              allowScrubbing: true,
+                              colors: VideoProgressColors(
+                                playedColor: widget.accent,
+                                bufferedColor: Colors.white30,
+                                backgroundColor: Colors.white12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Positioned(
-              top: 30,
-              left: 10,
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
