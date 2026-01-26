@@ -1,18 +1,52 @@
 class HomeResponse {
   final List<HomeSliderItem> slider;
+  final List<HomeAdItem> ads; // 👈 NEW
 
-  HomeResponse({required this.slider});
+  HomeResponse({
+    required this.slider,
+    required this.ads, // 👈 NEW
+  });
 
   factory HomeResponse.fromJson(Map<String, dynamic> json) {
-    final list = (json['slider'] is List) ? (json['slider'] as List) : const <dynamic>[];
+    final sliderList =
+        (json['slider'] is List) ? (json['slider'] as List) : const <dynamic>[];
+
+    final adsList =
+        (json['ads'] is List) ? (json['ads'] as List) : const <dynamic>[]; // 👈 NEW
+
     return HomeResponse(
-      slider: list
+      slider: sliderList
           .whereType<Map>()
           .map((m) => HomeSliderItem.fromJson(m.cast<String, dynamic>()))
           .toList(),
+      ads: adsList
+          .whereType<Map>()
+          .map((m) => HomeAdItem.fromJson(m.cast<String, dynamic>()))
+          .toList(), // 👈 NEW
     );
   }
 }
+
+class HomeAdItem {
+  final String image;
+  final String link;
+  final String size; // ✅ add
+
+  HomeAdItem({
+    required this.image,
+    required this.link,
+    this.size = '',
+  });
+
+  factory HomeAdItem.fromJson(Map<String, dynamic> json) {
+    return HomeAdItem(
+      image: (json['image'] ?? '').toString(),
+      link: (json['link'] ?? '').toString(),
+      size: (json['size'] ?? '').toString(),
+    );
+  }
+}
+
 
 class HomeSliderItem {
   final int id;
@@ -25,7 +59,6 @@ class HomeSliderItem {
   final int videoId;
   final String sliderTitle;
   final String page_title;
-
 
   HomeSliderItem({
     required this.id,
@@ -71,8 +104,10 @@ class HomeSectionsResponse {
   });
 
   factory HomeSectionsResponse.fromJson(Map<String, dynamic> json) {
-    final data = (json['data'] is Map) ? (json['data'] as Map) : <String, dynamic>{};
-    final list = (data['sections'] is List) ? (data['sections'] as List) : const <dynamic>[];
+    final data =
+        (json['data'] is Map) ? (json['data'] as Map) : <String, dynamic>{};
+    final list =
+        (data['sections'] is List) ? (data['sections'] as List) : const <dynamic>[];
 
     return HomeSectionsResponse(
       ok: (json['ok'] == true),
@@ -89,25 +124,38 @@ class HomeSection {
   final String key;
   final String title;
   final List<HomeVideoItem> items;
+  final List<HomeAdItem> ads; // ✅ add
 
   HomeSection({
     required this.key,
     required this.title,
     required this.items,
+    required this.ads, // ✅ add
   });
 
   factory HomeSection.fromJson(Map<String, dynamic> json) {
-    final list = (json['items'] is List) ? (json['items'] as List) : const <dynamic>[];
+    final list =
+        (json['items'] is List) ? (json['items'] as List) : const <dynamic>[];
+
+    final adsList =
+        (json['ads'] is List) ? (json['ads'] as List) : const <dynamic>[]; // ✅ add
+
     return HomeSection(
-      key: (json['key'] ?? '').toString(),
+      // ✅ API me tag_id aa raha hai, key nahi
+      key: (json['key'] ?? json['tag_id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
       items: list
           .whereType<Map>()
           .map((m) => HomeVideoItem.fromJson(m.cast<String, dynamic>()))
           .toList(),
+      ads: adsList
+          .whereType<Map>()
+          .map((m) => HomeAdItem.fromJson(m.cast<String, dynamic>()))
+          .toList(),
     );
   }
 }
+
 
 class HomeVideoItem {
   final int id;

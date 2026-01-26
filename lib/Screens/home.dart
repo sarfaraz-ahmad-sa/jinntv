@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'privacy_policy.dart';
 import 'profile.dart';
@@ -33,6 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late final PageController _pageController;
   Timer? _timer;
+
+  HomeAdItem? _bottomAd; // ✅ section ads se set hogi
 
   late final HomeRepository repo;
   Future<HomeResponse>? _futureHome;
@@ -121,6 +124,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return _thumbBase + t;
   }
 
+  // ✅ ad size helper (expects size like "970x90")
+  double _adHeightFromSize(String size, double screenW) {
+    final s = size.trim().toLowerCase();
+    final parts = s.split('x');
+    if (parts.length != 2) return 60;
+
+    final w = double.tryParse(parts[0]) ?? 970;
+    final h = double.tryParse(parts[1]) ?? 90;
+
+    final availableW = screenW - 16; // padding adjust
+    return availableW * (h / w);
+  }
+
   Widget _netImage(
     String url, {
     BoxFit fit = BoxFit.cover,
@@ -179,6 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
         key: key,
         title: title,
         items: vids.map(_videoFromMap).toList(),
+        ads: const <HomeAdItem>[], // ✅ cache me ads nahi hain (safe)
       );
     }).toList();
 
@@ -204,14 +221,26 @@ class _HomeScreenState extends State<HomeScreen> {
     await _refreshSectionsFromApi();
   }
 
+  // ✅ Sections API se ads parse honge (requires home_models.dart changes)
   Future<void> _refreshSectionsFromApi() async {
     try {
       final resp = await repo.fetchHomeSectionsAndCache();
       if (!mounted) return;
+
+      // ✅ pick first available ad from any section
+      HomeAdItem? found;
+      for (final s in resp.sections) {
+        if (s.ads.isNotEmpty) {
+          found = s.ads.first;
+          break;
+        }
+      }
+
       setState(() {
         _sectionsUi = resp.sections;
         _loadingSections = false;
         _sectionsError = null;
+        _bottomAd = found; // ✅ bottom ad yahan set
       });
     } catch (e) {
       if (!mounted) return;
@@ -252,11 +281,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openViewAll(HomeSection sec) {
     Navigator.of(context).push(
       _netflixRoute(
-     SectionViewAllScreen(
-  title: sec.title,
-  items: sec.items,
-  thumbToBg: _thumbToBg,
-)
+        SectionViewAllScreen(
+          title: sec.title,
+          items: sec.items,
+          thumbToBg: _thumbToBg,
+        ),
       ),
     );
   }
@@ -314,8 +343,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(
-                  context,
+              Navigator.push(context,
                   MaterialPageRoute(
                       builder: (_) => const PrivacyPolicyScreen()));
               break;
@@ -326,6 +354,46 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         },
       ),
+
+      // ✅ Bottom ad (from home_sections.php sections[i].ads)
+      bottomNavigationBar: _bottomAd == null
+          ? null
+          : GestureDetector(
+              onTap: () async {
+                final link = _bottomAd!.link.trim();
+                if (link.isEmpty) return;
+
+                final url = Uri.tryParse(link);
+                if (url == null) return;
+
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: Container(
+                color: Colors.black,
+                padding: const EdgeInsets.all(8),
+                child: Builder(
+                  builder: (context) {
+                    final size = (_bottomAd!.size).trim();
+                    final h = size.isEmpty
+                        ? 60.0
+                        : _adHeightFromSize(
+                            size,
+                            MediaQuery.of(context).size.width,
+                          );
+
+                    return Image.network(
+                      _absUrl(_bottomAd!.image),
+                      height: h,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    );
+                  },
+                ),
+              ),
+            ),
+
       body: FutureBuilder<HomeResponse>(
         future: _futureHome,
         builder: (context, homeSnap) {
@@ -337,6 +405,7 @@ class _HomeScreenState extends State<HomeScreen> {
           }
 
           final slider = homeSnap.data?.slider ?? [];
+
           if (slider.isEmpty) {
             return _emptyBlock("Home slider empty", onReload: _reloadAll);
           }
@@ -387,7 +456,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
@@ -400,7 +468,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _heroCard(slider),
                   ),
                 ),
-
                 if (_sectionsError != null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -409,7 +476,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: _errorInline(_sectionsError!),
                     ),
                   ),
-
                 if (_loadingSections)
                   const SliverToBoxAdapter(
                     child: Padding(
@@ -468,7 +534,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       childCount: _sectionsUi.length,
                     ),
                   ),
-
                 const SliverToBoxAdapter(child: SizedBox(height: 18)),
               ],
             ),
@@ -566,8 +631,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
-                      child:
-                          _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
+                      child: _netImage(_absUrl(s.backgroundImage),
+                          fit: BoxFit.cover),
                     ),
                     Container(
                       decoration: BoxDecoration(
@@ -758,8 +823,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     "View All",
-                    style: TextStyle(
-                        color: _accent, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 6),
                   Icon(Icons.chevron_right, color: _accent),
@@ -838,7 +902,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      // ❌ LIKE/HEART REMOVED (was causing many DB futures)
                     ],
                   ),
                 ),
@@ -954,7 +1017,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      // ❌ LIKE/HEART REMOVED
                     ],
                   ),
                 ),
