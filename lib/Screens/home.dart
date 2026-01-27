@@ -1,3 +1,4 @@
+// lib/Screens/home.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -35,7 +36,9 @@ class _HomeScreenState extends State<HomeScreen> {
   late final PageController _pageController;
   Timer? _timer;
 
-  HomeAdItem? _bottomAd; // ✅ section ads se set hogi
+  /// ✅ Hero ke niche sirf tab show hoga jab API me `below_slider_ad` ho
+  HomeAdItem? _belowSliderAd;
+  bool _hasBelowSliderAd = false;
 
   late final HomeRepository repo;
   Future<HomeResponse>? _futureHome;
@@ -124,7 +127,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return _thumbBase + t;
   }
 
-  // ✅ ad size helper (expects size like "970x90")
   double _adHeightFromSize(String size, double screenW) {
     final s = size.trim().toLowerCase();
     final parts = s.split('x');
@@ -133,14 +135,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final w = double.tryParse(parts[0]) ?? 970;
     final h = double.tryParse(parts[1]) ?? 90;
 
-    final availableW = screenW - 16; // padding adjust
+    final availableW = screenW - 16;
     return availableW * (h / w);
   }
 
-  Widget _netImage(
-    String url, {
-    BoxFit fit = BoxFit.cover,
-  }) {
+  Widget _netImage(String url, {BoxFit fit = BoxFit.cover}) {
     return CachedNetworkImage(
       imageUrl: url,
       fit: fit,
@@ -195,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
         key: key,
         title: title,
         items: vids.map(_videoFromMap).toList(),
-        ads: const <HomeAdItem>[], // ✅ cache me ads nahi hain (safe)
+        ads: const <HomeAdItem>[],
       );
     }).toList();
 
@@ -221,26 +220,22 @@ class _HomeScreenState extends State<HomeScreen> {
     await _refreshSectionsFromApi();
   }
 
-  // ✅ Sections API se ads parse honge (requires home_models.dart changes)
+  /// ✅ API-driven:
+  /// - below_slider_ad != null => hero ke niche show
+  /// - sections[i].ads != empty => us section ke niche show
   Future<void> _refreshSectionsFromApi() async {
     try {
       final resp = await repo.fetchHomeSectionsAndCache();
       if (!mounted) return;
 
-      // ✅ pick first available ad from any section
-      HomeAdItem? found;
-      for (final s in resp.sections) {
-        if (s.ads.isNotEmpty) {
-          found = s.ads.first;
-          break;
-        }
-      }
-
+      final below = resp.belowSliderAd;
       setState(() {
         _sectionsUi = resp.sections;
         _loadingSections = false;
         _sectionsError = null;
-        _bottomAd = found; // ✅ bottom ad yahan set
+
+        _belowSliderAd = below;
+        _hasBelowSliderAd = below != null;
       });
     } catch (e) {
       if (!mounted) return;
@@ -249,6 +244,107 @@ class _HomeScreenState extends State<HomeScreen> {
         _sectionsError = e.toString();
       });
     }
+  }
+
+  /// ✅ Hero/Slider ke niche ad (sirf below_slider_ad)
+  Widget _belowHeroAd() {
+    if (!_hasBelowSliderAd || _belowSliderAd == null) {
+      return const SizedBox.shrink();
+    }
+
+    final ad = _belowSliderAd!;
+    final screenW = MediaQuery.of(context).size.width;
+    final h =
+        ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      child: GestureDetector(
+        onTap: () async {
+          final link = ad.link.trim();
+          if (link.isEmpty) return;
+          final url = Uri.tryParse(link);
+          if (url != null && await canLaunchUrl(url)) {
+            await launchUrl(url, mode: LaunchMode.externalApplication);
+          }
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            color: Colors.black,
+            padding: const EdgeInsets.all(8),
+            child: CachedNetworkImage(
+              imageUrl: ad.image,
+              height: h,
+              fit: BoxFit.contain,
+              placeholder: (_, __) => SizedBox(
+                height: h,
+                child: const Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              ),
+              errorWidget: (_, __, ___) => SizedBox(height: h),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ✅ Section ke niche ads (sections[i].ads)
+  Widget _sectionAds(List<HomeAdItem> ads) {
+    if (ads.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      child: Column(
+        children: ads.map((ad) {
+          final screenW = MediaQuery.of(context).size.width;
+          final h = ad.size.trim().isEmpty
+              ? 60.0
+              : _adHeightFromSize(ad.size, screenW);
+
+          return GestureDetector(
+            onTap: () async {
+              final link = ad.link.trim();
+              if (link.isEmpty) return;
+              final url = Uri.tryParse(link);
+              if (url != null && await canLaunchUrl(url)) {
+                await launchUrl(url, mode: LaunchMode.externalApplication);
+              }
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                color: Colors.black,
+                padding: const EdgeInsets.all(8),
+                margin: const EdgeInsets.only(bottom: 10),
+                child: CachedNetworkImage(
+                  imageUrl: ad.image,
+                  height: h,
+                  fit: BoxFit.contain,
+                  placeholder: (_, __) => SizedBox(
+                    height: h,
+                    child: const Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  ),
+                  errorWidget: (_, __, ___) => SizedBox(height: h),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
   }
 
   void _logout(BuildContext context) {
@@ -343,9 +439,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(context,
-                  MaterialPageRoute(
-                      builder: (_) => const PrivacyPolicyScreen()));
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+              );
               break;
             case 'profile':
               Navigator.push(context,
@@ -354,46 +451,6 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         },
       ),
-
-      // ✅ Bottom ad (from home_sections.php sections[i].ads)
-      bottomNavigationBar: _bottomAd == null
-          ? null
-          : GestureDetector(
-              onTap: () async {
-                final link = _bottomAd!.link.trim();
-                if (link.isEmpty) return;
-
-                final url = Uri.tryParse(link);
-                if (url == null) return;
-
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url, mode: LaunchMode.externalApplication);
-                }
-              },
-              child: Container(
-                color: Colors.black,
-                padding: const EdgeInsets.all(8),
-                child: Builder(
-                  builder: (context) {
-                    final size = (_bottomAd!.size).trim();
-                    final h = size.isEmpty
-                        ? 60.0
-                        : _adHeightFromSize(
-                            size,
-                            MediaQuery.of(context).size.width,
-                          );
-
-                    return Image.network(
-                      _absUrl(_bottomAd!.image),
-                      height: h,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    );
-                  },
-                ),
-              ),
-            ),
-
       body: FutureBuilder<HomeResponse>(
         future: _futureHome,
         builder: (context, homeSnap) {
@@ -468,6 +525,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _heroCard(slider),
                   ),
                 ),
+
+                /// ✅ hero ke niche ad (sirf jab below_slider_ad ho)
+                if (_hasBelowSliderAd && _belowSliderAd != null)
+                  SliverToBoxAdapter(child: _belowHeroAd()),
+
                 if (_sectionsError != null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -528,6 +590,27 @@ class _HomeScreenState extends State<HomeScreen> {
                             isTop10
                                 ? _top10Row(sec.items)
                                 : _posterRow(sec.items),
+
+                            /// ✅ section ke niche ad (sirf jab section.ads ho)
+                            if (sec.ads.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    "Advertisements",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _sectionAds(sec.ads),
+                            ],
                           ],
                         );
                       },
@@ -601,8 +684,7 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text("Categories",
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             SizedBox(width: 6),
             Icon(Icons.keyboard_arrow_down, color: Colors.white),
           ],
@@ -631,8 +713,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
-                      child: _netImage(_absUrl(s.backgroundImage),
-                          fit: BoxFit.cover),
+                      child:
+                          _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
                     ),
                     Container(
                       decoration: BoxDecoration(
@@ -683,8 +765,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.black,
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 11),
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -704,8 +786,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   label: const Text(
                                     "Play",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15),
+                                        fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -716,8 +797,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                     foregroundColor: Colors.white,
                                     side: BorderSide(
                                         color: Colors.white.withOpacity(0.25)),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 11),
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -732,8 +813,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   label: const Text(
                                     "My List",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15),
+                                        fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -752,10 +832,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _rowHeader(
-    HomeSection sec, {
-    required VoidCallback onSeeAll,
-  }) {
+  Widget _rowHeader(HomeSection sec, {required VoidCallback onSeeAll}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 17, 9, 9),
       child: Row(
