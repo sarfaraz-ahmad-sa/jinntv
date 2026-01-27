@@ -220,9 +220,6 @@ class _HomeScreenState extends State<HomeScreen> {
     await _refreshSectionsFromApi();
   }
 
-  /// ✅ API-driven:
-  /// - below_slider_ad != null => hero ke niche show
-  /// - sections[i].ads != empty => us section ke niche show
   Future<void> _refreshSectionsFromApi() async {
     try {
       final resp = await repo.fetchHomeSectionsAndCache();
@@ -300,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ads.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      padding: const EdgeInsets.fromLTRB(9, 0, 9, 0),
       child: Column(
         children: ads.map((ad) {
           final screenW = MediaQuery.of(context).size.width;
@@ -320,7 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                color: Colors.black,
+                color: Colors.transparent,
                 padding: const EdgeInsets.all(8),
                 margin: const EdgeInsets.only(bottom: 10),
                 child: CachedNetworkImage(
@@ -596,7 +593,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 14),
                               Padding(
                                 padding:
-                                    const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                                    const EdgeInsets.fromLTRB(12, 0, 12, 2),
                                 child: Align(
                                   alignment: Alignment.centerLeft,
                                   child: Text(
@@ -604,7 +601,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.85),
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
