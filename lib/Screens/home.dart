@@ -478,7 +478,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   pinned: true,
                   floating: true,
                   snap: true,
-                  leadingWidth: 140,
+                  leadingWidth: 145,
                   leading: Builder(
                     builder: (context) => IconButton(
                       icon: Image.asset('assets/images/jinn-tv-logo.png',
@@ -523,7 +523,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                /// ✅ hero ke niche ad (sirf jab below_slider_ad ho)
                 if (_hasBelowSliderAd && _belowSliderAd != null)
                   SliverToBoxAdapter(child: _belowHeroAd()),
 
@@ -588,19 +587,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ? _top10Row(sec.items)
                                 : _posterRow(sec.items),
 
-                            /// ✅ section ke niche ad (sirf jab section.ads ho)
                             if (sec.ads.isNotEmpty) ...[
                               const SizedBox(height: 14),
                               Padding(
                                 padding:
-                                    const EdgeInsets.fromLTRB(12, 0, 12, 2),
+                                    const EdgeInsets.fromLTRB(15, 0, 12, 2),
                                 child: Align(
                                   alignment: Alignment.centerLeft,
                                   child: Text(
                                     "Advertisements",
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.85),
-                                      fontSize: 10,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -831,7 +829,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _rowHeader(HomeSection sec, {required VoidCallback onSeeAll}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 17, 9, 9),
+      padding: const EdgeInsets.fromLTRB(15, 10, 8, 3),
       child: Row(
         children: [
           Expanded(
@@ -842,7 +840,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w500,
-                fontSize: 19,
+                fontSize: 18,
               ),
             ),
           ),
@@ -913,13 +911,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _posterRow(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
     return SizedBox(
-      height: 160,
+      height: 130,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: _netPhysics,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 9),
         itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 9),
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, index) {
           final v = items[index];
           final bg = _thumbToBg(v.thumb);
@@ -954,14 +952,14 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        width: 195,
+        width: 185,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: AspectRatio(
-                aspectRatio: 15 / 9,
+                aspectRatio: 15 / 8,
                 child: RepaintBoundary(
                   child: Stack(
                     fit: StackFit.expand,
@@ -981,7 +979,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 5),
             Text(
               title,
               maxLines: 2,
@@ -989,7 +987,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w400,
-                fontSize: 14,
+                fontSize: 12,
                 height: 1,
               ),
             ),
