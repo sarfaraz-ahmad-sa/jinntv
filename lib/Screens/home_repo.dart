@@ -33,20 +33,42 @@ class HomeRepository {
 
     final resp = HomeSectionsResponse.fromJson(json);
 
-print("resp=${resp}");
-
     int totalAds = 0;
     for (final s in resp.sections) {
       totalAds += s.ads.length;
-    
-
     }
-    // print("HOME_SECTIONS sections=${resp.sections.length} totalAds=$totalAds");
 
     if (resp.ok) {
       await DBHelper.saveHomeSectionsToCache(resp);
     }
 
-    return resp; 
+    return resp;
+  }
+
+  /// ✅ NEW: Catalog API (Categories + Filter)
+  Future<CatalogResponse> fetchCatalog({
+    int categoryId = 0,
+    String q = "",
+  }) async {
+    const endpoint = "/api_forApp/catalog.php";
+
+    final json = await api.getJson(
+      endpoint,
+      query: {
+        "category_id": categoryId.toString(),
+        "q": q,
+      },
+    );
+
+    // ✅ Optional log (same style)
+    await DBHelper.addApiLog(
+      endpoint: "$endpoint?category_id=$categoryId&q=$q",
+      statusCode: 200,
+      req: {"category_id": categoryId, "q": q},
+      res: json,
+    );
+
+    return CatalogResponse.fromJson(json);
   }
 }
+  
