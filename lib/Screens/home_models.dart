@@ -10,8 +10,7 @@ class HomeResponse {
     return HomeResponse(
       slider: sliderList
           .whereType<Map>()
-          .map(
-              (m) => HomeSliderItem.fromJson(m.cast<String, dynamic>()))
+          .map((m) => HomeSliderItem.fromJson(m.cast<String, dynamic>()))
           .toList(),
     );
   }
@@ -178,8 +177,7 @@ class HomeSliderItem {
   });
 
   factory HomeSliderItem.fromJson(Map<String, dynamic> json) {
-    int _toInt(dynamic v) =>
-        int.tryParse((v ?? 0).toString()) ?? 0;
+    int _toInt(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
     String _toStr(dynamic v) => (v ?? '').toString();
 
     return HomeSliderItem(
@@ -193,6 +191,71 @@ class HomeSliderItem {
       videoId: _toInt(json['video_id']),
       sliderTitle: _toStr(json['slider_title']),
       page_title: _toStr(json['page_title']),
+    );
+  }
+}
+
+/* ================= CATALOG (NEW) ================= */
+
+class CatalogResponse {
+  final bool ok;
+  final String message;
+  final List<CatalogCategory> categories;
+  final int categoryId; // filters.category_id (0 = All)
+
+  CatalogResponse({
+    required this.ok,
+    required this.message,
+    required this.categories,
+    required this.categoryId,
+  });
+
+  factory CatalogResponse.fromJson(Map<String, dynamic> json) {
+    final data = (json['data'] as Map?)?.cast<String, dynamic>() ?? {};
+    final catsJson = (data['categories'] as List? ?? []);
+    final filters = (data['filters'] as Map?)?.cast<String, dynamic>() ?? {};
+
+    int _toInt(dynamic v) => int.tryParse('$v') ?? 0;
+
+    return CatalogResponse(
+      ok: json['ok'] == true,
+      message: (json['message'] ?? '').toString(),
+      categoryId: _toInt(filters['category_id']),
+      categories: catsJson
+          .whereType<Map>()
+          .map((e) => CatalogCategory.fromJson(e.cast<String, dynamic>()))
+          .toList(),
+    );
+  }
+}
+
+class CatalogCategory {
+  final int id;
+  final String name;
+  final String slug;
+
+  /// API keeps items as raw maps (same shape as HomeVideoItem)
+  final List<Map<String, dynamic>> items;
+
+  CatalogCategory({
+    required this.id,
+    required this.name,
+    required this.slug,
+    required this.items,
+  });
+
+  factory CatalogCategory.fromJson(Map<String, dynamic> json) {
+    int _toInt(dynamic v) => int.tryParse('$v') ?? 0;
+
+    final itemsJson = (json['items'] as List? ?? []);
+    return CatalogCategory(
+      id: _toInt(json['id']),
+      name: (json['name'] ?? '').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      items: itemsJson
+          .whereType<Map>()
+          .map((e) => e.cast<String, dynamic>())
+          .toList(),
     );
   }
 }
