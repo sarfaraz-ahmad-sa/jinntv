@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl_phone_field/intl_phone_field.dart';
+import 'package:intl_phone_field/phone_number.dart';
 
 class ContactUsScreen extends StatefulWidget {
   const ContactUsScreen({super.key});
@@ -13,34 +18,36 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
 
   final _name = TextEditingController();
   final _email = TextEditingController();
-  final _phone = TextEditingController();
   final _subject = TextEditingController();
   final _message = TextEditingController();
 
   final _nameNode = FocusNode();
   final _emailNode = FocusNode();
-  final _phoneNode = FocusNode();
   final _subjectNode = FocusNode();
   final _messageNode = FocusNode();
 
   bool _submitting = false;
   String? _copiedKey;
 
+  // ✅ Signup-like phone handling
+  String _fullPhoneNumber = ''; // +92300...
+  PhoneNumber? _phoneObj;
+
   static const _supportEmail = 'support@jinntv.com';
   static const _supportPhone = '+1 (555) 123-4567';
   static const _supportAddress = '123 Islamic Center, City, Country';
+
+  static const _contactEndpoint = 'https://www.jinntv.com/php_scripts/data.php';
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
-    _phone.dispose();
     _subject.dispose();
     _message.dispose();
 
     _nameNode.dispose();
     _emailNode.dispose();
-    _phoneNode.dispose();
     _subjectNode.dispose();
     _messageNode.dispose();
 
@@ -89,25 +96,84 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
 
     setState(() => _submitting = true);
 
-    // Simulate send (replace with your API call)
-    await Future.delayed(const Duration(milliseconds: 900));
+    try {
+      final uri = Uri.parse(_contactEndpoint);
 
-    if (!mounted) return;
-    setState(() => _submitting = false);
+      final body = <String, String>{
+        // EXACT KEYS as in contact.php ajax -> data.php
+        'contact_name': _name.text.trim(),
+        'contactemail': _email.text.trim(),
+        'phoneno': _fullPhoneNumber.trim(), // ✅ E164 from IntlPhoneField
+        'subject': _subject.text.trim(),
+        'message': _message.text.trim(),
+        'isApp': '1', // ✅ requested
+      };
 
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Message sent successfully!'),
-      ),
-    );
+      final res = await http
+          .post(
+            uri,
+            headers: const {
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            },
+            body: body,
+          )
+          .timeout(const Duration(seconds: 20));
 
-    _name.clear();
-    _email.clear();
-    _phone.clear();
-    _subject.clear();
-    _message.clear();
+      if (!mounted) return;
+
+      final server = res.body.trim(); // PHP echoes "1"
+      final success = (res.statusCode == 200 && server == '1');
+
+      setState(() => _submitting = false);
+
+      ScaffoldMessenger.of(context).clearSnackBars();
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Message sent successfully!'),
+          ),
+        );
+
+        _name.clear();
+        _email.clear();
+        _subject.clear();
+        _message.clear();
+
+        // reset phone
+        _fullPhoneNumber = '';
+        _phoneObj = null;
+        setState(() {}); // refresh IntlPhoneField (optional)
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Failed. Server: "$server" (HTTP ${res.statusCode})'),
+          ),
+        );
+      }
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Request timeout. Please try again.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Error: $e'),
+        ),
+      );
+    }
   }
 
   @override
@@ -116,9 +182,8 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
     final cs = theme.colorScheme;
 
     final bodySmall = theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12);
-    final bodyMed = theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14);
-    final titleLg = theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
-    final titleSm = theme.textTheme.titleSmall ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
+    final titleLg =
+        theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
 
     return Scaffold(
       body: CustomScrollView(
@@ -145,7 +210,6 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
               child: Divider(height: 1, thickness: 1, color: cs.outlineVariant.withOpacity(0.6)),
             ),
           ),
-
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -173,7 +237,6 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                               height: 1.35,
                             ),
                           ),
-
                           const SizedBox(height: 14),
 
                           _SectionCard(
@@ -221,7 +284,6 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                                   );
                                 }
 
-                                // wide: 2 columns
                                 return Wrap(
                                   spacing: 12,
                                   runSpacing: 12,
@@ -253,7 +315,8 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                                   textInputAction: TextInputAction.next,
                                   keyboardType: TextInputType.name,
                                   onSubmitted: (_) => _emailNode.requestFocus(),
-                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                                  validator: (v) =>
+                                      (v == null || v.trim().isEmpty) ? 'Name is required' : null,
                                 ),
                                 _Field(
                                   label: 'Email *',
@@ -262,22 +325,44 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                                   focusNode: _emailNode,
                                   textInputAction: TextInputAction.next,
                                   keyboardType: TextInputType.emailAddress,
-                                  onSubmitted: (_) => _phoneNode.requestFocus(),
+                                  onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                   validator: (v) {
                                     if (v == null || v.trim().isEmpty) return 'Email is required';
                                     if (!_isValidEmail(v)) return 'Enter a valid email';
                                     return null;
                                   },
                                 ),
-                                _Field(
+
+                                // ✅ SIGNUP-LIKE PHONE FIELD (all countries + format + digit rules)
+                                _PhoneField(
                                   label: 'Phone (optional)',
-                                  hint: '+92 3xx xxxxxxx',
-                                  controller: _phone,
-                                  focusNode: _phoneNode,
-                                  textInputAction: TextInputAction.next,
-                                  keyboardType: TextInputType.phone,
-                                  onSubmitted: (_) => _subjectNode.requestFocus(),
+                                  initialCountryCode: 'PK',
+                                  onChanged: (phone) {
+                                    _phoneObj = phone;
+                                    _fullPhoneNumber = phone.completeNumber; // +92300...
+                                  },
+                                  validator: (phone) {
+                                    // OPTIONAL FIELD:
+                                    // If empty -> ok
+                                    if (phone == null) return null;
+                                    if (phone.number.trim().isEmpty) return null;
+
+                                    // Per-country validity check (digits/length)
+                                    // Some versions: phone.isValidNumber()
+                                    // We'll try to use it safely:
+                                    try {
+                                      final ok = phone.isValidNumber();
+                                      if (!ok) return 'Enter a valid phone number';
+                                    } catch (_) {
+                                      // fallback basic length check if method missing
+                                      if (phone.number.trim().length < 7) {
+                                        return 'Enter a valid phone number';
+                                      }
+                                    }
+                                    return null;
+                                  },
                                 ),
+
                                 _Field(
                                   label: 'Subject *',
                                   hint: 'What is this regarding?',
@@ -285,7 +370,9 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                                   focusNode: _subjectNode,
                                   textInputAction: TextInputAction.next,
                                   onSubmitted: (_) => _messageNode.requestFocus(),
-                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Subject is required' : null,
+                                  validator: (v) => (v == null || v.trim().isEmpty)
+                                      ? 'Subject is required'
+                                      : null,
                                 ),
                                 _Field(
                                   label: 'Message *',
@@ -295,11 +382,11 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                                   textInputAction: TextInputAction.newline,
                                   maxLines: 5,
                                   keyboardType: TextInputType.multiline,
-                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Message is required' : null,
+                                  validator: (v) => (v == null || v.trim().isEmpty)
+                                      ? 'Message is required'
+                                      : null,
                                 ),
-
                                 const SizedBox(height: 6),
-
                                 SizedBox(
                                   width: double.infinity,
                                   child: FilledButton.icon(
@@ -314,7 +401,9 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                                     label: Text(_submitting ? 'Sending…' : 'Send message'),
                                     style: FilledButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(vertical: 14),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -526,13 +615,11 @@ class _ActionTile extends StatelessWidget {
                 ],
               ),
             ),
-
             IconButton(
               tooltip: 'Full screen',
               icon: Icon(Icons.open_in_full, color: cs.onSurfaceVariant),
               onPressed: onFullScreen,
             ),
-
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
               transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
@@ -612,6 +699,66 @@ class _Field extends StatelessWidget {
                 borderSide: BorderSide(color: cs.primary.withOpacity(0.9), width: 1.6),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhoneField extends StatelessWidget {
+  final String label;
+  final String initialCountryCode;
+  final void Function(PhoneNumber phone) onChanged;
+  final String? Function(PhoneNumber?)? validator;
+
+  const _PhoneField({
+    required this.label,
+    required this.initialCountryCode,
+    required this.onChanged,
+    this.validator,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12))
+                .copyWith(color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 6),
+          IntlPhoneField(
+            initialCountryCode: initialCountryCode,
+            dropdownIconPosition: IconPosition.trailing,
+            style: TextStyle(color: cs.onSurface),
+            decoration: InputDecoration(
+              hintText: 'Enter phone number',
+              filled: true,
+              fillColor: cs.surface.withOpacity(0.65),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: cs.outlineVariant.withOpacity(0.65)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: cs.outlineVariant.withOpacity(0.65)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: cs.primary.withOpacity(0.9), width: 1.6),
+              ),
+            ),
+            onChanged: onChanged,
+            validator: validator,
           ),
         ],
       ),
