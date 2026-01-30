@@ -16,30 +16,49 @@ class ApiClient {
     return v;
   }
 
-Future<Map<String, dynamic>> getJson(String path) async {
-  final cookie = await _getOrCreateJinnCookie();
+  /// ✅ MERGED: optional query support
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, String>? query,
+  }) async {
+    final cookie = await _getOrCreateJinnCookie();
+    final safePath = path.startsWith('/') ? path : '/$path';
 
-  final safePath = path.startsWith('/') ? path : '/$path';
+    Uri uri = Uri.parse(baseUrl).resolve(safePath);
+    if (query != null && query.isNotEmpty) {
+      uri = uri.replace(queryParameters: query);
+    }
 
-  final uri = Uri.parse(baseUrl).resolve(safePath);
+    final res = await http.get(
+      uri,
+      headers: {
+        'Accept': 'application/json',
+        'Cookie': 'jinntv=$cookie',
+      },
+    );
 
-  final res = await http.get(
-    uri,
-    headers: {
-      'Accept': 'application/json',
-      'Cookie': 'jinntv=$cookie',
-    },
-  );
+    if (res.statusCode != 200) {
+      throw Exception('HTTP ${res.statusCode}: ${res.body}');
+    }
 
-  if (res.statusCode != 200) {
-    throw Exception('HTTP ${res.statusCode}: ${res.body}');
+    final decoded = jsonDecode(res.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('Invalid JSON response');
+    }
+    return decoded;
   }
 
-  final decoded = jsonDecode(res.body);
-  if (decoded is! Map<String, dynamic>) {
-    throw Exception('Invalid JSON response');
+  /// ✅ NEW: catalog API helper
+  Future<Map<String, dynamic>> fetchCatalog({
+    int categoryId = 0,
+    String q = "",
+  }) {
+    return getJson(
+      "/api_forApp/catalog.php",
+      query: {
+        "category_id": categoryId.toString(),
+        "q": q,
+      },
+    );
   }
-  return decoded;
-}
-
 }
