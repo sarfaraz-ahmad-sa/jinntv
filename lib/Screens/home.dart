@@ -51,7 +51,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String? _activeUserId;
 
-  String _chip = "Series";
+  String _chip = "All";
+
+  // ✅ Catalog Categories (YouTube style chips)
+  List<CatalogCategory> _catalogCats = [];
+  bool _catalogLoading = false;
+  String? _catalogError;
+
+  int _selectedCategoryId = 0; // 0 = All
+  List<HomeVideoItem> _categoryItems = []; // selected category videos
 
   static const Color _bg = Color(0xFF0B0F14);
   static const Color _appBar = Color(0xFF0F1723);
@@ -67,12 +75,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _pageController = PageController();
+
+    // ✅ keep your baseUrl style
     repo = HomeRepository(ApiClient(baseUrl: "https://www.jinntv.com"));
 
     _futureHome = repo.fetchHomeWithLog();
 
     _initUser();
     _loadCacheThenRefresh();
+
+    // ✅ NEW: load categories for chips
+    _loadCatalogCategories();
 
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted) return;
@@ -109,6 +122,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _reloadAll() async {
     _reloadSlider();
     await _refreshSectionsFromApi();
+
+    // Optional: refresh categories too
+    await _loadCatalogCategories();
   }
 
   String _absUrl(String raw) {
@@ -243,6 +259,74 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // ✅ NEW: Load categories from catalog API
+Future<void> _loadCatalogCategories() async {
+  try {
+    final resp = await repo.fetchCatalog(categoryId: 0, q: "");
+    if (!mounted) return;
+
+    final filtered = resp.categories.where((c) => c.items.isNotEmpty).toList();
+    filtered.sort((a, b) => b.items.length.compareTo(a.items.length));
+
+    setState(() {
+      _catalogCats = filtered;
+      _catalogError = null;
+    });
+  } catch (e) {
+    if (!mounted) return;
+    setState(() => _catalogError = e.toString());
+  }
+}
+
+
+
+
+  // ✅ NEW: Select category like YouTube
+  Future<void> _selectCategory(int categoryId, String label) async {
+    setState(() {
+      _selectedCategoryId = categoryId;
+      _chip = label;
+      _catalogLoading = true;
+      _catalogError = null;
+      _categoryItems = [];
+    });
+
+    // All => show normal home sections
+    if (categoryId == 0) {
+      setState(() => _catalogLoading = false);
+      return;
+    }
+
+    try {
+      final resp = await repo.fetchCatalog(categoryId: categoryId, q: "");
+      if (!mounted) return;
+
+      CatalogCategory? cat;
+      for (final c in resp.categories) {
+        if (c.id == categoryId) {
+          cat = c;
+          break;
+        }
+      }
+      cat ??= resp.categories.isNotEmpty ? resp.categories.first : null;
+
+      final items = (cat?.items ?? const <Map<String, dynamic>>[])
+          .map((m) => _videoFromMap(m))
+          .toList();
+
+      setState(() {
+        _categoryItems = items;
+        _catalogLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _catalogLoading = false;
+        _catalogError = e.toString();
+      });
+    }
+  }
+
   /// ✅ Hero/Slider ke niche ad (sirf below_slider_ad)
   Widget _belowHeroAd() {
     if (!_hasBelowSliderAd || _belowSliderAd == null) {
@@ -251,8 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final ad = _belowSliderAd!;
     final screenW = MediaQuery.of(context).size.width;
-    final h =
-        ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
+    final h = ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -301,9 +384,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         children: ads.map((ad) {
           final screenW = MediaQuery.of(context).size.width;
-          final h = ad.size.trim().isEmpty
-              ? 60.0
-              : _adHeightFromSize(ad.size, screenW);
+          final h = ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
 
           return GestureDetector(
             onTap: () async {
@@ -408,8 +489,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _noopAsync() async {}
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -420,30 +499,22 @@ class _HomeScreenState extends State<HomeScreen> {
           Navigator.pop(context);
           switch (route) {
             case 'contact':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ContactUsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactUsScreen()));
               break;
             case 'support':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
             case 'logs':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
               break;
             case 'about':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const AboutUsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-              );
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
               break;
             case 'profile':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
               break;
           }
         },
@@ -459,7 +530,6 @@ class _HomeScreenState extends State<HomeScreen> {
           }
 
           final slider = homeSnap.data?.slider ?? [];
-
           if (slider.isEmpty) {
             return _emptyBlock("Home slider empty", onReload: _reloadAll);
           }
@@ -481,8 +551,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   leadingWidth: 145,
                   leading: Builder(
                     builder: (context) => IconButton(
-                      icon: Image.asset('assets/images/jinn-tv-logo.png',
-                          height: 40),
+                      icon: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
                       onPressed: () => Scaffold.of(context).openDrawer(),
                     ),
                   ),
@@ -510,12 +579,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+
+                // ✅ YouTube style categories row
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
                     child: _topflixChips(),
                   ),
                 ),
+
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -526,92 +598,118 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (_hasBelowSliderAd && _belowSliderAd != null)
                   SliverToBoxAdapter(child: _belowHeroAd()),
 
-                if (_sectionsError != null)
+                // ✅ Category mode OR normal sections
+                if (_catalogError != null)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
-                      child: _errorInline(_sectionsError!),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      child: _errorInline(_catalogError!),
                     ),
                   ),
-                if (_loadingSections)
+
+                if (_catalogLoading)
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: Center(child: CircularProgressIndicator()),
                     ),
                   )
-                else if (_sectionsUi.isEmpty)
+                else if (_selectedCategoryId != 0)
                   SliverToBoxAdapter(
                     child: Column(
                       children: [
-                        _rowHeaderText("New Releases", onSeeAll: () {}),
-                        _emptyRow("No sections available"),
+                        _rowHeaderText(_chip, onSeeAll: () {}),
+                        _categoryItems.isEmpty
+                            ? _emptyRow("No videos in this category")
+                            : _posterRow(_categoryItems),
                       ],
                     ),
                   )
-                else
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final sec = _sectionsUi[index];
-                        final key = sec.key.toLowerCase().trim();
-                        final title = sec.title.toLowerCase().trim();
+                else ...[
+                  if (_sectionsError != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        child: _errorInline(_sectionsError!),
+                      ),
+                    ),
+                  if (_loadingSections)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    )
+                  else if (_sectionsUi.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Column(
+                        children: [
+                          _rowHeaderText("New Releases", onSeeAll: () {}),
+                          _emptyRow("No sections available"),
+                        ],
+                      ),
+                    )
+                  else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final sec = _sectionsUi[index];
+                          final key = sec.key.toLowerCase().trim();
+                          final title = sec.title.toLowerCase().trim();
 
-                        final hideMyList = title == "my list" ||
-                            title.contains("my list") ||
-                            key == "my_list" ||
-                            key.contains("my list") ||
-                            key.contains("my_list");
+                          final hideMyList = title == "my list" ||
+                              title.contains("my list") ||
+                              key == "my_list" ||
+                              key.contains("my list") ||
+                              key.contains("my_list");
 
-                        final hideContinueWatching =
-                            title.contains("continue watching") ||
-                                (title.contains("continue") &&
-                                    title.contains("watch")) ||
-                                (key.contains("continue") &&
-                                    key.contains("watch")) ||
-                                key.contains("continue_watching");
+                          final hideContinueWatching =
+                              title.contains("continue watching") ||
+                                  (title.contains("continue") &&
+                                      title.contains("watch")) ||
+                                  (key.contains("continue") &&
+                                      key.contains("watch")) ||
+                                  key.contains("continue_watching");
 
-                        if (hideMyList || hideContinueWatching) {
-                          return const SizedBox.shrink();
-                        }
+                          if (hideMyList || hideContinueWatching) {
+                            return const SizedBox.shrink();
+                          }
 
-                        final isTop10 = title.contains("top 10") ||
-                            key.contains("top10world") ||
-                            key.contains("top_10world");
+                          final isTop10 = title.contains("top 10") ||
+                              key.contains("top10world") ||
+                              key.contains("top_10world");
 
-                        return Column(
-                          children: [
+                          return Column(
+                            children: [
                             _rowHeader(sec, onSeeAll: () => _openViewAll(sec)),
-                            isTop10
-                                ? _top10Row(sec.items)
-                                : _posterRow(sec.items),
 
-                            if (sec.ads.isNotEmpty) ...[
-                              const SizedBox(height: 14),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(15, 0, 12, 2),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    "Advertisements",
-                                    style: TextStyle(
-                                      color: Colors.white.withOpacity(0.85),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
+                              isTop10 ? _top10Row(sec.items) : _posterRow(sec.items),
+                              if (sec.ads.isNotEmpty) ...[
+                                const SizedBox(height: 14),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(15, 0, 12, 2),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      "Advertisements",
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.85),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              _sectionAds(sec.ads),
+                                _sectionAds(sec.ads),
+                              ],
                             ],
-                          ],
-                        );
-                      },
-                      childCount: _sectionsUi.length,
+                          );
+                        },
+                        childCount: _sectionsUi.length,
+                      ),
                     ),
-                  ),
+                ],
+
                 const SliverToBoxAdapter(child: SizedBox(height: 18)),
               ],
             ),
@@ -620,69 +718,117 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+Widget _topflixChips() {
+  const topCount = 4;
+  final top = _catalogCats.take(topCount).toList();
 
-  Widget _topflixChips() {
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        physics: _netPhysics,
-        children: [
-          _chipBtn("Series"),
-          const SizedBox(width: 10),
-          _chipBtn("Films"),
-          const SizedBox(width: 10),
-          _chipMenu(),
-        ],
-      ),
-    );
-  }
+  return SizedBox(
+    height: 32,
+    child: Row(
+      children: [
+        // ✅ left scroll chips
+        Expanded(
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            physics: _netPhysics,
+            padding: const EdgeInsets.only(left: 10, right: 8),
+            children: [
+              _chipBtnDyn(
+                "All",
+                isSelected: _selectedCategoryId == 0,
+                onTap: () => _selectCategory(0, "All"),
+                isPrimary: true,
+              ),
+              const SizedBox(width: 8),
+              ...top.expand((c) => [
+                    _chipBtnDyn(
+                      c.name,
+                      isSelected: _selectedCategoryId == c.id,
+                      onTap: () => _selectCategory(c.id, c.name),
+                    ),
+                    const SizedBox(width: 8),
+                  ]),
+            ],
+          ),
+        ),
 
-  Widget _chipBtn(String text) {
-    final selected = _chip == text;
+        Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: (_catalogCats.length > topCount)
+              ? _moreButtonFixed()
+              : const SizedBox.shrink(),
+        ),
+      ],
+    ),
+  );
+}
+
+
+
+
+  Widget _chipBtnDyn(
+    String text, {
+    required bool isSelected,
+    required VoidCallback onTap,
+    bool isPrimary = false,
+  }) {
+    final bgColor = isSelected
+        ? Colors.white
+        : (isPrimary ? const Color(0xFF1E293B) : const Color(0xFF111827));
+
+    final txtColor = isSelected ? Colors.black : Colors.white;
+
     return InkWell(
-      onTap: () => setState(() => _chip = text),
+      onTap: onTap,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
+          color: bgColor,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white24),
-          color: selected ? Colors.white12 : Colors.transparent,
+          border: Border.all(
+            color: isSelected ? Colors.transparent : Colors.white12,
+            width: 1,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.22),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  )
+                ]
+              : null,
         ),
         child: Text(
           text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+          style: TextStyle(
+            color: txtColor,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+            height: 1,
           ),
         ),
       ),
     );
   }
 
-  Widget _chipMenu() {
-    return PopupMenuButton<String>(
-      onSelected: (v) => setState(() => _chip = v),
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: "Categories", child: Text("Categories")),
-        PopupMenuItem(value: "Trending", child: Text("Trending")),
-        PopupMenuItem(value: "New", child: Text("New")),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white24),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text("Categories",
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-            SizedBox(width: 6),
-            Icon(Icons.keyboard_arrow_down, color: Colors.white),
-          ],
+  Widget _chipHint(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111827),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: Colors.white.withOpacity(0.75),
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
         ),
       ),
     );
@@ -708,8 +854,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
-                      child:
-                          _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
+                      child: _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
                     ),
                     Container(
                       decoration: BoxDecoration(
@@ -760,8 +905,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.black,
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 11),
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -780,8 +924,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   icon: const Icon(Icons.play_arrow, size: 26),
                                   label: const Text(
                                     "Play",
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w900, fontSize: 15),
+                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -790,25 +933,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
-                                    side: BorderSide(
-                                        color: Colors.white.withOpacity(0.25)),
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 11),
+                                    side: BorderSide(color: Colors.white.withOpacity(0.25)),
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   onPressed: () {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                          content: Text("Added to My List")),
+                                      const SnackBar(content: Text("Added to My List")),
                                     );
                                   },
                                   icon: const Icon(Icons.add, size: 26),
                                   label: const Text(
                                     "My List",
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w900, fontSize: 15),
+                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -827,6 +966,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ✅ your existing row widgets remain same (no changes)
   Widget _rowHeader(HomeSection sec, {required VoidCallback onSeeAll}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(15, 10, 8, 3),
@@ -870,43 +1010,243 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _rowHeaderText(String title, {required VoidCallback onSeeAll}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 19,
-              ),
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 19,
             ),
           ),
-          InkWell(
-            onTap: onSeeAll,
-            borderRadius: BorderRadius.circular(10),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              child: Row(
-                children: [
-                  Text(
-                    "View All",
-                    style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
+        ),
+        InkWell(
+          onTap: onSeeAll,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            child: Row(
+              children: const [
+                Text(
+                  "All",
+                  style: TextStyle(
+                    color: _accent,
+                    fontWeight: FontWeight.w700,
                   ),
-                  SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: _accent),
+                ),
+                SizedBox(width: 6),
+                Icon(Icons.chevron_right, color: _accent),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+
+void _openAllCategoriesSheet() {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: const Color(0xFF0B0F14),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+    ),
+    builder: (_) {
+      String q = "";
+      return StatefulBuilder(
+        builder: (context, setSheet) {
+          final list = _catalogCats.where((c) {
+            if (q.trim().isEmpty) return true;
+            return c.name.toLowerCase().contains(q.toLowerCase());
+          }).toList();
+
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: 14,
+                right: 14,
+                top: 12,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 14,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 5,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "All Categories",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close, color: Colors.white70),
+                      )
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    onChanged: (v) => setSheet(() => q = v),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: "Search category...",
+                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.45)),
+                      prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                      filled: true,
+                      fillColor: const Color(0xFF111827),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: list.length + 1,
+                      separatorBuilder: (_, __) => Divider(
+                        height: 1,
+                        color: Colors.white.withOpacity(0.06),
+                      ),
+                      itemBuilder: (_, i) {
+                        if (i == 0) {
+                          final selected = _selectedCategoryId == 0;
+                          return ListTile(
+                            dense: true,
+                            title: Text(
+                              "All",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                              ),
+                            ),
+                            trailing: selected
+                                ? const Icon(Icons.check, color: Colors.white)
+                                : null,
+                            onTap: () {
+                              Navigator.pop(context);
+                              _selectCategory(0, "All");
+                            },
+                          );
+                        }
+
+                        final c = list[i - 1];
+                        final selected = _selectedCategoryId == c.id;
+
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            c.name,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            "${c.items.length} videos",
+                            style: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 12),
+                          ),
+                          trailing: selected
+                              ? const Icon(Icons.check, color: Colors.white)
+                              : const Icon(Icons.chevron_right, color: Colors.white38),
+                          onTap: () {
+                            Navigator.pop(context);
+                            _selectCategory(c.id, c.name);
+                          },
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+Widget _moreButtonFixed() {
+  return InkWell(
+    onTap: _openAllCategoriesSheet,
+    borderRadius: BorderRadius.circular(22),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111827),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.apps,
+            size: 16,
+            color: Colors.white,
+          ),
+          SizedBox(width: 8),
+          Text(
+            "",
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              height: 1,
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
+
+
+
+Widget _moreChip() {
+  return InkWell(
+    onTap: _openAllCategoriesSheet,
+    borderRadius: BorderRadius.circular(22),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.redAccent, // ✅ debug color
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: const Text(
+        "MORE",
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
+      ),
+    ),
+  );
+}
+
+
 
   Widget _posterRow(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
@@ -1107,9 +1447,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(msg,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white)),
+            Text(msg, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
             const SizedBox(height: 12),
             ElevatedButton(onPressed: onRetry, child: const Text("Retry")),
           ],
