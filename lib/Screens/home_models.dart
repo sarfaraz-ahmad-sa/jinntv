@@ -1,61 +1,26 @@
-class HomeResponse {
-  final List<HomeSliderItem> slider;
+// lib/Screens/home_models.dart
 
-  HomeResponse({required this.slider});
-
-  factory HomeResponse.fromJson(Map<String, dynamic> json) {
-    final sliderList =
-        (json['slider'] is List) ? json['slider'] as List : const [];
-
-    return HomeResponse(
-      slider: sliderList
-          .whereType<Map>()
-          .map((m) => HomeSliderItem.fromJson(m.cast<String, dynamic>()))
-          .toList(),
-    );
-  }
-}
-
-/* ================= ADS MODEL ================= */
-
-class HomeAdItem {
-  final String image;
-  final String link;
-  final String size;
-
-  HomeAdItem({
-    required this.image,
-    required this.link,
-    required this.size,
-  });
-
-  factory HomeAdItem.fromJson(Map<String, dynamic> json) {
-    return HomeAdItem(
-      image: (json['image'] ?? '').toString(),
-      link: (json['link'] ?? '').toString(),
-      size: (json['size'] ?? '').toString(),
-    );
-  }
-}
-
-/* ================= SECTIONS RESPONSE ================= */
-
-class HomeSectionsResponse {
+class HomeBundle {
   final bool ok;
   final String message;
+  final String base; // data.base
+  final List<HomeSliderItem> slider;
   final HomeAdItem? belowSliderAd;
   final List<HomeSection> sections;
 
-  HomeSectionsResponse({
+  HomeBundle({
     required this.ok,
     required this.message,
+    required this.base,
+    required this.slider,
     required this.belowSliderAd,
     required this.sections,
   });
 
-  factory HomeSectionsResponse.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] as Map? ?? {};
-    final sectionsJson = data['sections'] as List? ?? [];
+  factory HomeBundle.fromJson(Map<String, dynamic> json) {
+    final data = (json['data'] as Map?)?.cast<String, dynamic>() ?? {};
+    final sliderJson = (data['slider'] as List? ?? []);
+    final sectionsJson = (data['sections'] as List? ?? []);
     final below = data['below_slider_ad'];
 
     HomeAdItem? belowAd;
@@ -63,9 +28,14 @@ class HomeSectionsResponse {
       belowAd = HomeAdItem.fromJson(below.cast<String, dynamic>());
     }
 
-    return HomeSectionsResponse(
+    return HomeBundle(
       ok: json['ok'] == true,
       message: (json['message'] ?? '').toString(),
+      base: (data['base'] ?? '').toString(),
+      slider: sliderJson
+          .whereType<Map>()
+          .map((e) => HomeSliderItem.fromJson(e.cast<String, dynamic>()))
+          .toList(),
       belowSliderAd: belowAd,
       sections: sectionsJson
           .whereType<Map>()
@@ -73,30 +43,102 @@ class HomeSectionsResponse {
           .toList(),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      "ok": ok,
+      "message": message,
+      "data": {
+        "base": base,
+        "slider": slider.map((s) => s.toJson()).toList(),
+        "below_slider_ad": belowSliderAd?.toJson(),
+        "sections": sections.map((s) => s.toJson()).toList(),
+      }
+    };
+  }
+}
+
+/* ================= ADS ================= */
+
+class HomeAdItem {
+  final int position;
+  final int adId;
+  final String adType; // image/video
+  final String size;
+  final String link;
+  final String description;
+  final String image;
+  final String video;
+
+  HomeAdItem({
+    required this.position,
+    required this.adId,
+    required this.adType,
+    required this.size,
+    required this.link,
+    required this.description,
+    required this.image,
+    required this.video,
+  });
+
+  factory HomeAdItem.fromJson(Map<String, dynamic> json) {
+    int _toInt(dynamic v) => int.tryParse('$v') ?? 0;
+    String _toStr(dynamic v) => (v ?? '').toString();
+
+    return HomeAdItem(
+      position: _toInt(json['position']),
+      adId: _toInt(json['ad_id']),
+      adType: _toStr(json['ad_type']),
+      size: _toStr(json['size']),
+      link: _toStr(json['link']),
+      description: _toStr(json['description']),
+      image: _toStr(json['image']),
+      video: _toStr(json['video']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        "position": position,
+        "ad_id": adId,
+        "ad_type": adType,
+        "size": size,
+        "link": link,
+        "description": description,
+        "image": image,
+        "video": video,
+      };
 }
 
 /* ================= SECTION ================= */
 
 class HomeSection {
-  final String key;
+  final int tagId;
   final String title;
+  final String layout;
+  final bool needsUser;
   final List<HomeVideoItem> items;
   final List<HomeAdItem> ads;
 
   HomeSection({
-    required this.key,
+    required this.tagId,
     required this.title,
+    required this.layout,
+    required this.needsUser,
     required this.items,
     required this.ads,
   });
 
   factory HomeSection.fromJson(Map<String, dynamic> json) {
+    int _toInt(dynamic v) => int.tryParse('$v') ?? 0;
+
     final itemsJson = json['items'] as List? ?? [];
     final adsJson = json['ads'] as List? ?? [];
 
     return HomeSection(
-      key: (json['tag_id'] ?? '').toString(),
+      tagId: _toInt(json['tag_id']),
       title: (json['title'] ?? '').toString(),
+      layout: (json['layout'] ?? 'style2').toString(),
+      needsUser: json['needs_user'] == true,
       items: itemsJson
           .whereType<Map>()
           .map((e) => HomeVideoItem.fromJson(e.cast<String, dynamic>()))
@@ -107,17 +149,32 @@ class HomeSection {
           .toList(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        "tag_id": tagId,
+        "title": title,
+        "layout": layout,
+        "needs_user": needsUser,
+        "items": items.map((v) => v.toJson()).toList(),
+        "ads": ads.map((a) => a.toJson()).toList(),
+      };
 }
 
-/* ================= VIDEO ITEM ================= */
+/* ================= VIDEO ================= */
 
 class HomeVideoItem {
   final int id;
   final String slug;
   final String title;
+  final String description;
   final String thumb;
   final String youtubeId;
   final String mp4Url;
+
+  final String videoKind; // subscribed/unsubscribed
+  final String videoType; // homepage...
+  final int videoCategoryId;
+
   final String episodeHeading;
   final String seasonHeading;
 
@@ -125,12 +182,19 @@ class HomeVideoItem {
     required this.id,
     required this.slug,
     required this.title,
+    required this.description,
     required this.thumb,
     required this.youtubeId,
     required this.mp4Url,
+    required this.videoKind,
+    required this.videoType,
+    required this.videoCategoryId,
     required this.episodeHeading,
     required this.seasonHeading,
   });
+
+  bool get hasYoutube => youtubeId.trim().isNotEmpty;
+  bool get hasMp4 => mp4Url.trim().isNotEmpty;
 
   factory HomeVideoItem.fromJson(Map<String, dynamic> json) {
     int _toInt(dynamic v) => int.tryParse('$v') ?? 0;
@@ -140,16 +204,35 @@ class HomeVideoItem {
       id: _toInt(json['id']),
       slug: _toStr(json['slug']),
       title: _toStr(json['title']),
+      description: _toStr(json['description']),
       thumb: _toStr(json['thumb']),
       youtubeId: _toStr(json['youtube_id']),
       mp4Url: _toStr(json['mp4_url']),
+      videoKind: _toStr(json['video_kind']),
+      videoType: _toStr(json['video_type']),
+      videoCategoryId: _toInt(json['video_category_id']),
       episodeHeading: _toStr(json['episode_heading']),
       seasonHeading: _toStr(json['season_heading']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        "id": id,
+        "slug": slug,
+        "title": title,
+        "description": description,
+        "thumb": thumb,
+        "youtube_id": youtubeId,
+        "mp4_url": mp4Url,
+        "video_kind": videoKind,
+        "video_type": videoType,
+        "video_category_id": videoCategoryId,
+        "episode_heading": episodeHeading,
+        "season_heading": seasonHeading,
+      };
 }
 
-/* ================= SLIDER ITEM ================= */
+/* ================= SLIDER ================= */
 
 class HomeSliderItem {
   final int id;
@@ -161,7 +244,7 @@ class HomeSliderItem {
   final String backgroundImage;
   final int videoId;
   final String sliderTitle;
-  final String page_title;
+  final String pageTitle;
 
   HomeSliderItem({
     required this.id,
@@ -173,8 +256,12 @@ class HomeSliderItem {
     required this.backgroundImage,
     required this.videoId,
     required this.sliderTitle,
-    required this.page_title,
+    required this.pageTitle,
   });
+
+  // ✅ Backward compatible getters (old UI)
+  String get page_title => pageTitle;
+  String get slider_title => sliderTitle;
 
   factory HomeSliderItem.fromJson(Map<String, dynamic> json) {
     int _toInt(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
@@ -190,18 +277,31 @@ class HomeSliderItem {
       backgroundImage: _toStr(json['background_image']),
       videoId: _toInt(json['video_id']),
       sliderTitle: _toStr(json['slider_title']),
-      page_title: _toStr(json['page_title']),
+      pageTitle: _toStr(json['page_title']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        "id": id,
+        "position": position,
+        "url_type": urlType,
+        "url": url,
+        "is_play": isPlay,
+        "slider_type": sliderType,
+        "background_image": backgroundImage,
+        "video_id": videoId,
+        "slider_title": sliderTitle,
+        "page_title": pageTitle,
+      };
 }
 
-/* ================= CATALOG (NEW) ================= */
+/* ================= CATALOG (TYPED) ================= */
 
 class CatalogResponse {
   final bool ok;
   final String message;
   final List<CatalogCategory> categories;
-  final int categoryId; // filters.category_id (0 = All)
+  final int categoryId;
 
   CatalogResponse({
     required this.ok,
@@ -214,7 +314,6 @@ class CatalogResponse {
     final data = (json['data'] as Map?)?.cast<String, dynamic>() ?? {};
     final catsJson = (data['categories'] as List? ?? []);
     final filters = (data['filters'] as Map?)?.cast<String, dynamic>() ?? {};
-
     int _toInt(dynamic v) => int.tryParse('$v') ?? 0;
 
     return CatalogResponse(
@@ -233,9 +332,7 @@ class CatalogCategory {
   final int id;
   final String name;
   final String slug;
-
-  /// API keeps items as raw maps (same shape as HomeVideoItem)
-  final List<Map<String, dynamic>> items;
+  final List<HomeVideoItem> items;
 
   CatalogCategory({
     required this.id,
@@ -246,15 +343,15 @@ class CatalogCategory {
 
   factory CatalogCategory.fromJson(Map<String, dynamic> json) {
     int _toInt(dynamic v) => int.tryParse('$v') ?? 0;
-
     final itemsJson = (json['items'] as List? ?? []);
+
     return CatalogCategory(
       id: _toInt(json['id']),
       name: (json['name'] ?? '').toString(),
       slug: (json['slug'] ?? '').toString(),
       items: itemsJson
           .whereType<Map>()
-          .map((e) => e.cast<String, dynamic>())
+          .map((e) => HomeVideoItem.fromJson(e.cast<String, dynamic>()))
           .toList(),
     );
   }

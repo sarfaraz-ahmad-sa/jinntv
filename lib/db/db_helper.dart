@@ -1,5 +1,5 @@
+// lib/db/db_helper.dart
 import 'dart:convert';
-
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
@@ -24,7 +24,7 @@ class DBHelper {
 
     return openDatabase(
       path,
-      version: 2, // keep 2 (home cache)
+      version: 3, // ✅ bump to 3 (kv_cache + stable)
       onCreate: (db, version) async {
         // SESSION TABLE
         await db.execute('''
@@ -35,6 +35,9 @@ class DBHelper {
             login_time TEXT
           )
         ''');
+
+        // ✅ KV CACHE (HomeBundle cache-first)
+        await _createKvCache(db);
 
         // LOGS TABLE
         await db.execute('''
@@ -85,47 +88,76 @@ class DBHelper {
             status TEXT
           )
         ''');
-
-        // ✅ home cache only (likes removed)
-        await _createHomeCacheTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) {
-          await _createHomeCacheTables(db);
+        // If coming from old DB, ensure kv_cache exists
+        if (oldVersion < 3) {
+          await _createKvCache(db);
         }
       },
     );
   }
 
-  static Future<void> _createHomeCacheTables(Database db) async {
+  static Future<void> _createKvCache(Database db) async {
     await db.execute('''
-      CREATE TABLE IF NOT EXISTS home_sections(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        section_key TEXT UNIQUE,
-        title TEXT,
-        updated_at TEXT
+      CREATE TABLE IF NOT EXISTS kv_cache(
+        cache_key TEXT PRIMARY KEY,
+        json TEXT,
+        saved_at INTEGER,
+        ttl_seconds INTEGER
       )
     ''');
+  }
 
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS home_videos(
-        id INTEGER PRIMARY KEY,
-        section_key TEXT,
-        slug TEXT,
-        title TEXT,
-        thumb TEXT,
-        youtube_id TEXT,
-        mp4_url TEXT,
-        episode_heading TEXT,
-        season_heading TEXT,
-        updated_at TEXT
-      )
-    ''');
+  // ================= HOME BUNDLE CACHE (KV) =================
 
-    // ✅ Likes table removed (not created anymore)
-    await db.execute(
-      'CREATE INDEX IF NOT EXISTS idx_home_videos_section ON home_videos(section_key)',
+  static Future<void> setCachedBundle(
+    String key,
+    HomeBundle bundle, {
+    required int ttlSeconds,
+  }) async {
+    final database = await db;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+    await database.insert(
+      'kv_cache',
+      {
+        'cache_key': key,
+        // ✅ store full original-like json (ok/message/data)
+        'json': jsonEncode(bundle.toJson()),
+        'saved_at': nowMs,
+        'ttl_seconds': ttlSeconds,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
+  }
+
+  static Future<HomeBundle?> getCachedBundle(String key) async {
+    final database = await db;
+
+    final rows = await database.query(
+      'kv_cache',
+      where: 'cache_key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+
+    final row = rows.first;
+    final jsonStr = (row['json'] ?? '').toString();
+    if (jsonStr.trim().isEmpty) return null;
+
+    final decoded = jsonDecode(jsonStr);
+    if (decoded is! Map<String, dynamic>) return null;
+
+    // We ignore TTL here intentionally (cache-first feel)
+    // Repo decides whether to refresh in background.
+    return HomeBundle.fromJson(decoded);
+  }
+
+  static Future<void> deleteCacheKey(String key) async {
+    final database = await db;
+    await database.delete('kv_cache', where: 'cache_key = ?', whereArgs: [key]);
   }
 
   // ================= PASSWORD =================
@@ -298,64 +330,5 @@ class DBHelper {
     };
 
     await addLog(jsonEncode(payload));
-  }
-
-  // ================= HOME CACHE: SAVE =================
-  static Future<void> saveHomeSectionsToCache(HomeSectionsResponse resp) async {
-    final database = await db;
-    final now = DateTime.now().toIso8601String();
-
-    await database.transaction((txn) async {
-      for (final sec in resp.sections) {
-        await txn.insert(
-          'home_sections',
-          {
-            'section_key': sec.key,
-            'title': sec.title,
-            'updated_at': now,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
-
-        for (final v in sec.items) {
-          await txn.insert(
-            'home_videos',
-            {
-              'id': v.id,
-              'section_key': sec.key,
-              'slug': v.slug,
-              'title': v.title,
-              'thumb': v.thumb,
-              'youtube_id': v.youtubeId,
-              'mp4_url': v.mp4Url,
-              'episode_heading': v.episodeHeading,
-              'season_heading': v.seasonHeading,
-              'updated_at': now,
-            },
-            conflictAlgorithm: ConflictAlgorithm.replace,
-          );
-        }
-      }
-    });
-  }
-
-  // ================= HOME CACHE: READ =================
-  static Future<List<Map<String, dynamic>>> fetchCachedSections() async {
-    final database = await db;
-    return database.query('home_sections', orderBy: 'id ASC');
-  }
-
-  static Future<List<Map<String, dynamic>>> fetchCachedVideosBySection(
-    String sectionKey, {
-    int limit = 30,
-  }) async {
-    final database = await db;
-    return database.query(
-      'home_videos',
-      where: 'section_key = ?',
-      whereArgs: [sectionKey],
-      orderBy: 'id DESC',
-      limit: limit,
-    );
   }
 }

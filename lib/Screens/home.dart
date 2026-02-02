@@ -1,4 +1,3 @@
-// lib/Screens/home.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -17,7 +16,7 @@ import 'home_models.dart';
 import 'SectionViewAllScreen.dart';
 
 import 'widgets/sidebar.dart';
-import 'widgets/More_menu.dart';
+// import 'widgets/More_menu.dart'; // (agar use nahi ho raha to comment/ remove)
 
 import 'api_client.dart';
 import 'home_repo.dart';
@@ -30,30 +29,21 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
   int _currentSlide = 0;
 
   late final PageController _pageController;
   Timer? _timer;
 
-  /// ✅ Hero ke niche sirf tab show hoga jab API me `below_slider_ad` ho
-  HomeAdItem? _belowSliderAd;
-  bool _hasBelowSliderAd = false;
-
+  // ✅ Home bundle (slider + sections + belowAd) cache-first
   late final HomeRepository repo;
-  Future<HomeResponse>? _futureHome;
+  Future<HomeBundle>? _futureHome;
 
   int _sliderCount = 0;
 
-  List<HomeSection> _sectionsUi = [];
-  bool _loadingSections = true;
-  String? _sectionsError;
-
   String? _activeUserId;
 
+  // ✅ Chips/Catalog
   String _chip = "All";
-
-  // ✅ Catalog Categories (YouTube style chips)
   List<CatalogCategory> _catalogCats = [];
   bool _catalogLoading = false;
   String? _catalogError;
@@ -62,9 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<HomeVideoItem> _categoryItems = []; // selected category videos
 
   static const Color _bg = Color(0xFF0B0F14);
-  static const Color _appBar = Color(0xFF0F1723);
   static const Color _accent = Color(0xFFB58BFF);
-
   static const ScrollPhysics _netPhysics = ClampingScrollPhysics();
 
   static const String _base = "https://www.jinntv.com/";
@@ -76,15 +64,13 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _pageController = PageController();
 
-    // ✅ keep your baseUrl style
+    // ✅ baseUrl same
     repo = HomeRepository(ApiClient(baseUrl: "https://www.jinntv.com"));
 
-    _futureHome = repo.fetchHomeWithLog();
+    // ✅ cache-first home bundle
+    _futureHome = repo.fetchHomeCacheFirst();
 
     _initUser();
-    _loadCacheThenRefresh();
-
-    // ✅ NEW: load categories for chips
     _loadCatalogCategories();
 
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -115,15 +101,12 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _activeUserId = uid);
   }
 
-  void _reloadSlider() {
-    setState(() => _futureHome = repo.fetchHomeWithLog());
+  void _reloadHome() {
+    setState(() => _futureHome = repo.fetchHomeCacheFirst());
   }
 
   Future<void> _reloadAll() async {
-    _reloadSlider();
-    await _refreshSectionsFromApi();
-
-    // Optional: refresh categories too
+    _reloadHome();
     await _loadCatalogCategories();
   }
 
@@ -181,159 +164,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  HomeVideoItem _videoFromMap(Map<String, dynamic> m) {
-    int _toInt(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
-    String _toStr(dynamic v) => (v ?? '').toString();
+  // ✅ Hero/Slider ke niche ad (sirf below_slider_ad)
+  Widget _belowHeroAd(HomeAdItem? ad) {
+    if (ad == null) return const SizedBox.shrink();
 
-    return HomeVideoItem(
-      id: _toInt(m['id']),
-      slug: _toStr(m['slug']),
-      title: _toStr(m['title']),
-      thumb: _toStr(m['thumb']),
-      youtubeId: _toStr(m['youtube_id']),
-      mp4Url: _toStr(m['mp4_url']),
-      episodeHeading: _toStr(m['episode_heading']),
-      seasonHeading: _toStr(m['season_heading']),
-    );
-  }
-
-  Future<List<HomeSection>> _loadSectionsFromCache() async {
-    final secs = await DBHelper.fetchCachedSections();
-    if (secs.isEmpty) return <HomeSection>[];
-
-    final futures = secs.map((s) async {
-      final key = (s['section_key'] ?? '').toString();
-      final title = (s['title'] ?? '').toString();
-      final vids = await DBHelper.fetchCachedVideosBySection(key, limit: 30);
-
-      return HomeSection(
-        key: key,
-        title: title,
-        items: vids.map(_videoFromMap).toList(),
-        ads: const <HomeAdItem>[],
-      );
-    }).toList();
-
-    return Future.wait(futures);
-  }
-
-  Future<void> _loadCacheThenRefresh() async {
-    setState(() {
-      _loadingSections = true;
-      _sectionsError = null;
-    });
-
-    try {
-      final cached = await _loadSectionsFromCache();
-      if (mounted && cached.isNotEmpty) {
-        setState(() {
-          _sectionsUi = cached;
-          _loadingSections = false;
-        });
-      }
-    } catch (_) {}
-
-    await _refreshSectionsFromApi();
-  }
-
-  Future<void> _refreshSectionsFromApi() async {
-    try {
-      final resp = await repo.fetchHomeSectionsAndCache();
-      if (!mounted) return;
-
-      final below = resp.belowSliderAd;
-      setState(() {
-        _sectionsUi = resp.sections;
-        _loadingSections = false;
-        _sectionsError = null;
-
-        _belowSliderAd = below;
-        _hasBelowSliderAd = below != null;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loadingSections = false;
-        _sectionsError = e.toString();
-      });
-    }
-  }
-
-  // ✅ NEW: Load categories from catalog API
-Future<void> _loadCatalogCategories() async {
-  try {
-    final resp = await repo.fetchCatalog(categoryId: 0, q: "");
-    if (!mounted) return;
-
-    final filtered = resp.categories.where((c) => c.items.isNotEmpty).toList();
-    filtered.sort((a, b) => b.items.length.compareTo(a.items.length));
-
-    setState(() {
-      _catalogCats = filtered;
-      _catalogError = null;
-    });
-  } catch (e) {
-    if (!mounted) return;
-    setState(() => _catalogError = e.toString());
-  }
-}
-
-
-
-
-  // ✅ NEW: Select category like YouTube
-  Future<void> _selectCategory(int categoryId, String label) async {
-    setState(() {
-      _selectedCategoryId = categoryId;
-      _chip = label;
-      _catalogLoading = true;
-      _catalogError = null;
-      _categoryItems = [];
-    });
-
-    // All => show normal home sections
-    if (categoryId == 0) {
-      setState(() => _catalogLoading = false);
-      return;
-    }
-
-    try {
-      final resp = await repo.fetchCatalog(categoryId: categoryId, q: "");
-      if (!mounted) return;
-
-      CatalogCategory? cat;
-      for (final c in resp.categories) {
-        if (c.id == categoryId) {
-          cat = c;
-          break;
-        }
-      }
-      cat ??= resp.categories.isNotEmpty ? resp.categories.first : null;
-
-      final items = (cat?.items ?? const <Map<String, dynamic>>[])
-          .map((m) => _videoFromMap(m))
-          .toList();
-
-      setState(() {
-        _categoryItems = items;
-        _catalogLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _catalogLoading = false;
-        _catalogError = e.toString();
-      });
-    }
-  }
-
-  /// ✅ Hero/Slider ke niche ad (sirf below_slider_ad)
-  Widget _belowHeroAd() {
-    if (!_hasBelowSliderAd || _belowSliderAd == null) {
-      return const SizedBox.shrink();
-    }
-
-    final ad = _belowSliderAd!;
     final screenW = MediaQuery.of(context).size.width;
     final h = ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
 
@@ -489,6 +323,62 @@ Future<void> _loadCatalogCategories() async {
     );
   }
 
+  // ✅ Load categories from catalog API (typed)
+  Future<void> _loadCatalogCategories() async {
+    try {
+      final resp = await repo.fetchCatalog(categoryId: 0, q: "");
+      if (!mounted) return;
+
+      final filtered = resp.categories.where((c) => c.items.isNotEmpty).toList();
+      filtered.sort((a, b) => b.items.length.compareTo(a.items.length));
+
+      setState(() {
+        _catalogCats = filtered;
+        _catalogError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _catalogError = e.toString());
+    }
+  }
+
+  // ✅ Select category like YouTube (typed)
+  Future<void> _selectCategory(int categoryId, String label) async {
+    setState(() {
+      _selectedCategoryId = categoryId;
+      _chip = label;
+      _catalogLoading = true;
+      _catalogError = null;
+      _categoryItems = [];
+    });
+
+    if (categoryId == 0) {
+      setState(() => _catalogLoading = false);
+      return;
+    }
+
+    try {
+      final resp = await repo.fetchCatalog(categoryId: categoryId, q: "");
+      if (!mounted) return;
+
+      final cat = resp.categories.where((c) => c.id == categoryId).cast<CatalogCategory?>().firstWhere(
+            (c) => c != null,
+            orElse: () => resp.categories.isNotEmpty ? resp.categories.first : null,
+          );
+
+      setState(() {
+        _categoryItems = cat?.items ?? const <HomeVideoItem>[];
+        _catalogLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _catalogLoading = false;
+        _catalogError = e.toString();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -499,37 +389,50 @@ Future<void> _loadCatalogCategories() async {
           Navigator.pop(context);
           switch (route) {
             case 'contact':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ContactUsScreen()));
               break;
             case 'support':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
             case 'logs':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
               break;
             case 'about':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
               break;
             case 'profile':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()));
               break;
           }
         },
       ),
-      body: FutureBuilder<HomeResponse>(
+      body: FutureBuilder<HomeBundle>(
         future: _futureHome,
-        builder: (context, homeSnap) {
-          if (homeSnap.connectionState != ConnectionState.done) {
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (homeSnap.hasError) {
-            return _errorBlock("${homeSnap.error}", onRetry: _reloadAll);
+          if (snap.hasError) {
+            return _errorBlock("${snap.error}", onRetry: _reloadAll);
           }
 
-          final slider = homeSnap.data?.slider ?? [];
+          final bundle = snap.data;
+          if (bundle == null) {
+            return _emptyBlock("Home data missing", onReload: _reloadAll);
+          }
+
+          final slider = bundle.slider;
+          final sections = bundle.sections;
+
           if (slider.isEmpty) {
             return _emptyBlock("Home slider empty", onReload: _reloadAll);
           }
@@ -595,10 +498,9 @@ Future<void> _loadCatalogCategories() async {
                   ),
                 ),
 
-                if (_hasBelowSliderAd && _belowSliderAd != null)
-                  SliverToBoxAdapter(child: _belowHeroAd()),
+                if (bundle.belowSliderAd != null)
+                  SliverToBoxAdapter(child: _belowHeroAd(bundle.belowSliderAd)),
 
-                // ✅ Category mode OR normal sections
                 if (_catalogError != null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -625,90 +527,61 @@ Future<void> _loadCatalogCategories() async {
                       ],
                     ),
                   )
-                else ...[
-                  if (_sectionsError != null)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        child: _errorInline(_sectionsError!),
-                      ),
+                else if (sections.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        _rowHeaderText("New Releases", onSeeAll: () {}),
+                        _emptyRow("No sections available"),
+                      ],
                     ),
-                  if (_loadingSections)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    )
-                  else if (_sectionsUi.isEmpty)
-                    SliverToBoxAdapter(
-                      child: Column(
-                        children: [
-                          _rowHeaderText("New Releases", onSeeAll: () {}),
-                          _emptyRow("No sections available"),
-                        ],
-                      ),
-                    )
-                  else
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final sec = _sectionsUi[index];
-                          final key = sec.key.toLowerCase().trim();
-                          final title = sec.title.toLowerCase().trim();
+                  )
+                else
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final sec = sections[index];
+                        final title = sec.title.toLowerCase().trim();
 
-                          final hideMyList = title == "my list" ||
-                              title.contains("my list") ||
-                              key == "my_list" ||
-                              key.contains("my list") ||
-                              key.contains("my_list");
+                        final hideMyList = title == "my list" || title.contains("my list");
+                        final hideContinueWatching =
+                            title.contains("continue watching") ||
+                            (title.contains("continue") && title.contains("watch"));
 
-                          final hideContinueWatching =
-                              title.contains("continue watching") ||
-                                  (title.contains("continue") &&
-                                      title.contains("watch")) ||
-                                  (key.contains("continue") &&
-                                      key.contains("watch")) ||
-                                  key.contains("continue_watching");
+                        if (hideMyList || hideContinueWatching) {
+                          return const SizedBox.shrink();
+                        }
 
-                          if (hideMyList || hideContinueWatching) {
-                            return const SizedBox.shrink();
-                          }
+                        final isTop10 = title.contains("top 10");
 
-                          final isTop10 = title.contains("top 10") ||
-                              key.contains("top10world") ||
-                              key.contains("top_10world");
-
-                          return Column(
-                            children: [
+                        return Column(
+                          children: [
                             _rowHeader(sec, onSeeAll: () => _openViewAll(sec)),
-
-                              isTop10 ? _top10Row(sec.items) : _posterRow(sec.items),
-                              if (sec.ads.isNotEmpty) ...[
-                                const SizedBox(height: 14),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(15, 0, 12, 2),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      "Advertisements",
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.85),
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                            isTop10 ? _top10Row(sec.items) : _posterRow(sec.items),
+                            if (sec.ads.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(15, 0, 12, 2),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    "Advertisements",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
-                                _sectionAds(sec.ads),
-                              ],
+                              ),
+                              _sectionAds(sec.ads),
                             ],
-                          );
-                        },
-                        childCount: _sectionsUi.length,
-                      ),
+                          ],
+                        );
+                      },
+                      childCount: sections.length,
                     ),
-                ],
+                  ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 18)),
               ],
@@ -718,53 +591,51 @@ Future<void> _loadCatalogCategories() async {
       ),
     );
   }
-Widget _topflixChips() {
-  const topCount = 4;
-  final top = _catalogCats.take(topCount).toList();
 
-  return SizedBox(
-    height: 32,
-    child: Row(
-      children: [
-        // ✅ left scroll chips
-        Expanded(
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            physics: _netPhysics,
-            padding: const EdgeInsets.only(left: 10, right: 8),
-            children: [
-              _chipBtnDyn(
-                "All",
-                isSelected: _selectedCategoryId == 0,
-                onTap: () => _selectCategory(0, "All"),
-                isPrimary: true,
-              ),
-              const SizedBox(width: 8),
-              ...top.expand((c) => [
-                    _chipBtnDyn(
-                      c.name,
-                      isSelected: _selectedCategoryId == c.id,
-                      onTap: () => _selectCategory(c.id, c.name),
-                    ),
-                    const SizedBox(width: 8),
-                  ]),
-            ],
+  // ===================== CHIPS =====================
+
+  Widget _topflixChips() {
+    const topCount = 4;
+    final top = _catalogCats.take(topCount).toList();
+
+    return SizedBox(
+      height: 32,
+      child: Row(
+        children: [
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: _netPhysics,
+              padding: const EdgeInsets.only(left: 10, right: 8),
+              children: [
+                _chipBtnDyn(
+                  "All",
+                  isSelected: _selectedCategoryId == 0,
+                  onTap: () => _selectCategory(0, "All"),
+                  isPrimary: true,
+                ),
+                const SizedBox(width: 8),
+                ...top.expand((c) => [
+                      _chipBtnDyn(
+                        c.name,
+                        isSelected: _selectedCategoryId == c.id,
+                        onTap: () => _selectCategory(c.id, c.name),
+                      ),
+                      const SizedBox(width: 8),
+                    ]),
+              ],
+            ),
           ),
-        ),
-
-        Padding(
-          padding: const EdgeInsets.only(right: 10),
-          child: (_catalogCats.length > topCount)
-              ? _moreButtonFixed()
-              : const SizedBox.shrink(),
-        ),
-      ],
-    ),
-  );
-}
-
-
-
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: (_catalogCats.length > topCount)
+                ? _moreButtonFixed()
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _chipBtnDyn(
     String text, {
@@ -815,24 +686,165 @@ Widget _topflixChips() {
     );
   }
 
-  Widget _chipHint(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: const Color(0xFF111827),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white12),
+  void _openAllCategoriesSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0B0F14),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: Colors.white.withOpacity(0.75),
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
+      builder: (_) {
+        String q = "";
+        return StatefulBuilder(
+          builder: (context, setSheet) {
+            final list = _catalogCats.where((c) {
+              if (q.trim().isEmpty) return true;
+              return c.name.toLowerCase().contains(q.toLowerCase());
+            }).toList();
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 14,
+                  right: 14,
+                  top: 12,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 14,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(100),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "All Categories",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                        )
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      onChanged: (v) => setSheet(() => q = v),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: "Search category...",
+                        hintStyle: TextStyle(color: Colors.white.withOpacity(0.45)),
+                        prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                        filled: true,
+                        fillColor: const Color(0xFF111827),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: list.length + 1,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          color: Colors.white.withOpacity(0.06),
+                        ),
+                        itemBuilder: (_, i) {
+                          if (i == 0) {
+                            final selected = _selectedCategoryId == 0;
+                            return ListTile(
+                              dense: true,
+                              title: Text(
+                                "All",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                                ),
+                              ),
+                              trailing: selected
+                                  ? const Icon(Icons.check, color: Colors.white)
+                                  : null,
+                              onTap: () {
+                                Navigator.pop(context);
+                                _selectCategory(0, "All");
+                              },
+                            );
+                          }
+
+                          final c = list[i - 1];
+                          final selected = _selectedCategoryId == c.id;
+
+                          return ListTile(
+                            dense: true,
+                            title: Text(
+                              c.name,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              "${c.items.length} videos",
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.45),
+                                fontSize: 12,
+                              ),
+                            ),
+                            trailing: selected
+                                ? const Icon(Icons.check, color: Colors.white)
+                                : const Icon(Icons.chevron_right, color: Colors.white38),
+                            onTap: () {
+                              Navigator.pop(context);
+                              _selectCategory(c.id, c.name);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _moreButtonFixed() {
+    return InkWell(
+      onTap: _openAllCategoriesSheet,
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+        decoration: BoxDecoration(
+          color: const Color(0xFF111827),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white12),
         ),
+        child: const Icon(Icons.apps, size: 16, color: Colors.white),
       ),
     );
   }
+
+  // ===================== HERO =====================
 
   Widget _heroCard(List<HomeSliderItem> slider) {
     final screenHeight = MediaQuery.of(context).size.height;
@@ -888,6 +900,8 @@ Widget _topflixChips() {
                           ),
                           const SizedBox(height: 6),
                           Text(
+                            // ✅ MUST exist in model:
+                            // String get page_title => pageTitle;
                             s.page_title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -924,7 +938,10 @@ Widget _topflixChips() {
                                   icon: const Icon(Icons.play_arrow, size: 26),
                                   label: const Text(
                                     "Play",
-                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -947,7 +964,10 @@ Widget _topflixChips() {
                                   icon: const Icon(Icons.add, size: 26),
                                   label: const Text(
                                     "My List",
-                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -966,7 +986,8 @@ Widget _topflixChips() {
     );
   }
 
-  // ✅ your existing row widgets remain same (no changes)
+  // ===================== ROWS =====================
+
   Widget _rowHeader(HomeSection sec, {required VoidCallback onSeeAll}) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(15, 10, 8, 3),
@@ -994,12 +1015,12 @@ Widget _topflixChips() {
                   Text(
                     "All",
                     style: TextStyle(
-                      color: Color(0xFFB58BFF),
-                      fontWeight: FontWeight.w500,
+                      color: _accent,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: Color(0xFFB58BFF)),
+                  Icon(Icons.chevron_right, color: _accent),
                 ],
               ),
             ),
@@ -1010,243 +1031,48 @@ Widget _topflixChips() {
   }
 
   Widget _rowHeaderText(String title, {required VoidCallback onSeeAll}) {
-  return Padding(
-    padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 19,
-            ),
-          ),
-        ),
-        InkWell(
-          onTap: onSeeAll,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Row(
-              children: const [
-                Text(
-                  "All",
-                  style: TextStyle(
-                    color: _accent,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(width: 6),
-                Icon(Icons.chevron_right, color: _accent),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-
-void _openAllCategoriesSheet() {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: const Color(0xFF0B0F14),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-    ),
-    builder: (_) {
-      String q = "";
-      return StatefulBuilder(
-        builder: (context, setSheet) {
-          final list = _catalogCats.where((c) {
-            if (q.trim().isEmpty) return true;
-            return c.name.toLowerCase().contains(q.toLowerCase());
-          }).toList();
-
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: 14,
-                right: 14,
-                top: 12,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 14,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 19,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+            ),
+          ),
+          InkWell(
+            onTap: onSeeAll,
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(
                 children: [
-                  Container(
-                    width: 46,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(100),
+                  Text(
+                    "All",
+                    style: TextStyle(
+                      color: _accent,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          "All Categories",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close, color: Colors.white70),
-                      )
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    onChanged: (v) => setSheet(() => q = v),
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      hintText: "Search category...",
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.45)),
-                      prefixIcon: const Icon(Icons.search, color: Colors.white54),
-                      filled: true,
-                      fillColor: const Color(0xFF111827),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: list.length + 1,
-                      separatorBuilder: (_, __) => Divider(
-                        height: 1,
-                        color: Colors.white.withOpacity(0.06),
-                      ),
-                      itemBuilder: (_, i) {
-                        if (i == 0) {
-                          final selected = _selectedCategoryId == 0;
-                          return ListTile(
-                            dense: true,
-                            title: Text(
-                              "All",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
-                              ),
-                            ),
-                            trailing: selected
-                                ? const Icon(Icons.check, color: Colors.white)
-                                : null,
-                            onTap: () {
-                              Navigator.pop(context);
-                              _selectCategory(0, "All");
-                            },
-                          );
-                        }
-
-                        final c = list[i - 1];
-                        final selected = _selectedCategoryId == c.id;
-
-                        return ListTile(
-                          dense: true,
-                          title: Text(
-                            c.name,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
-                            ),
-                          ),
-                          subtitle: Text(
-                            "${c.items.length} videos",
-                            style: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 12),
-                          ),
-                          trailing: selected
-                              ? const Icon(Icons.check, color: Colors.white)
-                              : const Icon(Icons.chevron_right, color: Colors.white38),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _selectCategory(c.id, c.name);
-                          },
-                        );
-                      },
-                    ),
-                  ),
+                  SizedBox(width: 6),
+                  Icon(Icons.chevron_right, color: _accent),
                 ],
               ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-Widget _moreButtonFixed() {
-  return InkWell(
-    onTap: _openAllCategoriesSheet,
-    borderRadius: BorderRadius.circular(22),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-      decoration: BoxDecoration(
-        color: const Color(0xFF111827),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.apps,
-            size: 16,
-            color: Colors.white,
-          ),
-          SizedBox(width: 8),
-          Text(
-            "",
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
-              height: 1,
             ),
           ),
         ],
       ),
-    ),
-  );
-}
+    );
+  }
 
-
-
-Widget _moreChip() {
-  return InkWell(
-    onTap: _openAllCategoriesSheet,
-    borderRadius: BorderRadius.circular(22),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.redAccent, // ✅ debug color
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: const Text(
-        "MORE",
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
-      ),
-    ),
-  );
-}
-
-
+  // ===================== LISTS =====================
 
   Widget _posterRow(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
@@ -1439,6 +1265,8 @@ Widget _moreChip() {
       ),
     );
   }
+
+  // ===================== STATES =====================
 
   Widget _errorBlock(String msg, {required Future<void> Function() onRetry}) {
     return Center(

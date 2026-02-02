@@ -1,6 +1,8 @@
+// lib/Screens/home.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'privacy_policy.dart';
 import 'profile.dart';
@@ -10,116 +12,16 @@ import 'ContactUs.dart';
 import 'SupportUs.dart';
 import 'AboutUs.dart';
 import 'video_player_screen.dart';
+import 'SearchScreen.dart';
 import 'home_models.dart';
+import 'SectionViewAllScreen.dart';
 
 import 'widgets/sidebar.dart';
+// import 'widgets/More_menu.dart'; // (agar use nahi ho raha to comment/ remove)
+
 import 'api_client.dart';
 import 'home_repo.dart';
 import '../db/db_helper.dart';
-
-class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
-  @override
-  State<SearchScreen> createState() => _SearchScreenState();
-}
-
-class _SearchScreenState extends State<SearchScreen> {
-  final _controller = TextEditingController();
-  String _q = "";
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  static const Color _bg = Color(0xFF0B0F14);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: TextField(
-          controller: _controller,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          cursorColor: Colors.white,
-          decoration: InputDecoration(
-            hintText: "Search movies, series, videos...",
-            hintStyle: TextStyle(color: Colors.white.withOpacity(0.55)),
-            border: InputBorder.none,
-          ),
-          onChanged: (v) => setState(() => _q = v.trim()),
-        ),
-        actions: [
-          if (_q.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () {
-                _controller.clear();
-                setState(() => _q = "");
-              },
-            ),
-        ],
-      ),
-      body: _q.isEmpty ? _searchEmpty() : _searchResultsPlaceholder(_q),
-    );
-  }
-
-  Widget _searchEmpty() {
-    return Center(
-      child: Text(
-        "Search for something to watch",
-        style: TextStyle(color: Colors.white.withOpacity(0.7)),
-      ),
-    );
-  }
-
-  Widget _searchResultsPlaceholder(String q) {
-    return ListView(
-      physics: const ClampingScrollPhysics(),
-      children: [
-        const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            'Results for "$q"',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        ...List.generate(
-          8,
-          (i) => ListTile(
-            leading: Container(
-              width: 90,
-              height: 54,
-              decoration: BoxDecoration(
-                color: Colors.white12,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.play_circle_fill, color: Colors.white54),
-            ),
-            title: Text("Video Title ${i + 1}",
-                style: const TextStyle(color: Colors.white)),
-            subtitle: Text("Category • Genre",
-                style: TextStyle(color: Colors.white.withOpacity(0.55))),
-            trailing: const Icon(Icons.chevron_right, color: Colors.white54),
-            onTap: () {},
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -128,48 +30,49 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
   int _currentSlide = 0;
 
   late final PageController _pageController;
   Timer? _timer;
 
+  // ✅ Home bundle (slider + sections + belowAd) cache-first
   late final HomeRepository repo;
-  Future<HomeResponse>? _futureHome;
+  Future<HomeBundle>? _futureHome;
 
   int _sliderCount = 0;
 
-  List<HomeSection> _sectionsUi = [];
-  bool _loadingSections = true;
-  String? _sectionsError;
-
   String? _activeUserId;
 
-  String _chip = "Series";
+  // ✅ Chips/Catalog
+  String _chip = "All";
+  List<CatalogCategory> _catalogCats = [];
+  bool _catalogLoading = false;
+  String? _catalogError;
+
+  int _selectedCategoryId = 0; // 0 = All
+  List<HomeVideoItem> _categoryItems = []; // selected category videos
 
   static const Color _bg = Color(0xFF0B0F14);
-  static const Color _appBar = Color(0xFF0F1723);
   static const Color _accent = Color(0xFFB58BFF);
-
   static const ScrollPhysics _netPhysics = ClampingScrollPhysics();
 
   static const String _base = "https://www.jinntv.com/";
   static const String _thumbBase =
       "https://www.jinntv.com/jinn-tv-admin/uploads/videos/thumbs/";
 
-  final Map<int, bool> _liked = {};
-  final Map<int, Future<bool>> _likedFuture = {};
-
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+
+    // ✅ baseUrl same
     repo = HomeRepository(ApiClient(baseUrl: "https://www.jinntv.com"));
 
-    _futureHome = repo.fetchHomeWithLog();
+    // ✅ cache-first home bundle
+    _futureHome = repo.fetchHomeCacheFirst();
 
     _initUser();
-    _loadCacheThenRefresh();
+    _loadCatalogCategories();
 
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted) return;
@@ -199,13 +102,13 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _activeUserId = uid);
   }
 
-  void _reloadSlider() {
-    setState(() => _futureHome = repo.fetchHomeWithLog());
+  void _reloadHome() {
+    setState(() => _futureHome = repo.fetchHomeCacheFirst());
   }
 
   Future<void> _reloadAll() async {
-    _reloadSlider();
-    await _refreshSectionsFromApi();
+    _reloadHome();
+    await _loadCatalogCategories();
   }
 
   String _absUrl(String raw) {
@@ -224,15 +127,24 @@ class _HomeScreenState extends State<HomeScreen> {
     return _thumbBase + t;
   }
 
-  Widget _netImage(
-    String url, {
-    BoxFit fit = BoxFit.cover,
-  }) {
+  double _adHeightFromSize(String size, double screenW) {
+    final s = size.trim().toLowerCase();
+    final parts = s.split('x');
+    if (parts.length != 2) return 60;
+
+    final w = double.tryParse(parts[0]) ?? 970;
+    final h = double.tryParse(parts[1]) ?? 90;
+
+    final availableW = screenW - 16;
+    return availableW * (h / w);
+  }
+
+  Widget _netImage(String url, {BoxFit fit = BoxFit.cover}) {
     return CachedNetworkImage(
       imageUrl: url,
       fit: fit,
       fadeInDuration: const Duration(milliseconds: 120),
-      memCacheWidth: 900, 
+      memCacheWidth: 900,
       placeholder: (_, __) => Container(
         color: Colors.white10,
         alignment: Alignment.center,
@@ -253,110 +165,98 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  HomeVideoItem _videoFromMap(Map<String, dynamic> m) {
-    int _toInt(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
-    String _toStr(dynamic v) => (v ?? '').toString();
+  // ✅ Hero/Slider ke niche ad (sirf below_slider_ad)
+  Widget _belowHeroAd(HomeAdItem? ad) {
+    if (ad == null) return const SizedBox.shrink();
 
-    return HomeVideoItem(
-      id: _toInt(m['id']),
-      slug: _toStr(m['slug']),
-      title: _toStr(m['title']),
-      thumb: _toStr(m['thumb']),
-      youtubeId: _toStr(m['youtube_id']),
-      mp4Url: _toStr(m['mp4_url']),
-      episodeHeading: _toStr(m['episode_heading']),
-      seasonHeading: _toStr(m['season_heading']),
+    final screenW = MediaQuery.of(context).size.width;
+    final h = ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      child: GestureDetector(
+        onTap: () async {
+          final link = ad.link.trim();
+          if (link.isEmpty) return;
+          final url = Uri.tryParse(link);
+          if (url != null && await canLaunchUrl(url)) {
+            await launchUrl(url, mode: LaunchMode.externalApplication);
+          }
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            color: Colors.black,
+            padding: const EdgeInsets.all(8),
+            child: CachedNetworkImage(
+              imageUrl: ad.image,
+              height: h,
+              fit: BoxFit.contain,
+              placeholder: (_, __) => SizedBox(
+                height: h,
+                child: const Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              ),
+              errorWidget: (_, __, ___) => SizedBox(height: h),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  Future<List<HomeSection>> _loadSectionsFromCache() async {
-    final secs = await DBHelper.fetchCachedSections();
-    final out = <HomeSection>[];
+  /// ✅ Section ke niche ads (sections[i].ads)
+  Widget _sectionAds(List<HomeAdItem> ads) {
+    if (ads.isEmpty) return const SizedBox.shrink();
 
-    for (final s in secs) {
-      final key = (s['section_key'] ?? '').toString();
-      final title = (s['title'] ?? '').toString();
-      final vids = await DBHelper.fetchCachedVideosBySection(key, limit: 30);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(9, 0, 9, 0),
+      child: Column(
+        children: ads.map((ad) {
+          final screenW = MediaQuery.of(context).size.width;
+          final h = ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
 
-      out.add(HomeSection(
-        key: key,
-        title: title,
-        items: vids.map(_videoFromMap).toList(),
-      ));
-    }
-    return out;
-  }
-
-  Future<void> _loadCacheThenRefresh() async {
-    setState(() {
-      _loadingSections = true;
-      _sectionsError = null;
-    });
-
-    try {
-      final cached = await _loadSectionsFromCache();
-      if (mounted && cached.isNotEmpty) {
-        setState(() {
-          _sectionsUi = cached;
-          _loadingSections = false;
-        });
-      }
-    } catch (_) {}
-
-    await _refreshSectionsFromApi();
-  }
-
-  Future<void> _refreshSectionsFromApi() async {
-    try {
-      final resp = await repo.fetchHomeSectionsAndCache();
-      if (!mounted) return;
-      setState(() {
-        _sectionsUi = resp.sections;
-        _loadingSections = false;
-        _sectionsError = null;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loadingSections = false;
-        _sectionsError = e.toString();
-      });
-    }
-  }
-
-  Future<bool> _getLiked(int videoId) {
-    final uid = _activeUserId;
-    if (uid == null) return Future.value(false);
-
-    final cached = _liked[videoId];
-    if (cached != null) return Future.value(cached);
-
-    final inflight = _likedFuture[videoId];
-    if (inflight != null) return inflight;
-
-    final f = DBHelper.isLiked(uid, videoId).then((v) {
-      _liked[videoId] = v;
-      _likedFuture.remove(videoId);
-      return v;
-    });
-
-    _likedFuture[videoId] = f;
-    return f;
-  }
-
-  Future<void> _toggleLike(int videoId) async {
-    final uid = _activeUserId;
-    if (uid == null) return;
-
-    final current = _liked[videoId] ?? false;
-    final next = !current;
-
-    setState(() => _liked[videoId] = next);
-
-    await DBHelper.setLike(
-      userid: uid,
-      videoId: videoId,
-      liked: next,
+          return GestureDetector(
+            onTap: () async {
+              final link = ad.link.trim();
+              if (link.isEmpty) return;
+              final url = Uri.tryParse(link);
+              if (url != null && await canLaunchUrl(url)) {
+                await launchUrl(url, mode: LaunchMode.externalApplication);
+              }
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                color: Colors.transparent,
+                padding: const EdgeInsets.all(8),
+                margin: const EdgeInsets.only(bottom: 10),
+                child: CachedNetworkImage(
+                  imageUrl: ad.image,
+                  height: h,
+                  fit: BoxFit.contain,
+                  placeholder: (_, __) => SizedBox(
+                    height: h,
+                    child: const Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  ),
+                  errorWidget: (_, __, ___) => SizedBox(height: h),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
     );
   }
 
@@ -387,31 +287,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openMoreSlide() {
-    Navigator.of(context).push(_slideUpRoute(const MoreScreen())).then((_) {
-      if (mounted) setState(() => _currentIndex = 0);
-    });
-  }
-
-  Route _slideUpRoute(Widget page) {
-    return PageRouteBuilder(
-      pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 260),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
-      transitionsBuilder: (_, animation, __, child) {
-        final tween = Tween<Offset>(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeOutCubic));
-
-        return SlideTransition(
-          position: animation.drive(tween),
-          child: child,
-        );
-      },
-    );
-  }
-
   void _openViewAll(HomeSection sec) {
     Navigator.of(context).push(
       _netflixRoute(
@@ -419,9 +294,6 @@ class _HomeScreenState extends State<HomeScreen> {
           title: sec.title,
           items: sec.items,
           thumbToBg: _thumbToBg,
-          activeUserId: _activeUserId,
-          getLiked: _getLiked,
-          toggleLike: _toggleLike,
         ),
       ),
     );
@@ -450,6 +322,62 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+  }
+
+  // ✅ Load categories from catalog API (typed)
+  Future<void> _loadCatalogCategories() async {
+    try {
+      final resp = await repo.fetchCatalog(categoryId: 0, q: "");
+      if (!mounted) return;
+
+      final filtered = resp.categories.where((c) => c.items.isNotEmpty).toList();
+      filtered.sort((a, b) => b.items.length.compareTo(a.items.length));
+
+      setState(() {
+        _catalogCats = filtered;
+        _catalogError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _catalogError = e.toString());
+    }
+  }
+
+  // ✅ Select category like YouTube (typed)
+  Future<void> _selectCategory(int categoryId, String label) async {
+    setState(() {
+      _selectedCategoryId = categoryId;
+      _chip = label;
+      _catalogLoading = true;
+      _catalogError = null;
+      _categoryItems = [];
+    });
+
+    if (categoryId == 0) {
+      setState(() => _catalogLoading = false);
+      return;
+    }
+
+    try {
+      final resp = await repo.fetchCatalog(categoryId: categoryId, q: "");
+      if (!mounted) return;
+
+      final cat = resp.categories.where((c) => c.id == categoryId).cast<CatalogCategory?>().firstWhere(
+            (c) => c != null,
+            orElse: () => resp.categories.isNotEmpty ? resp.categories.first : null,
+          );
+
+      setState(() {
+        _categoryItems = cat?.items ?? const <HomeVideoItem>[];
+        _catalogLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _catalogLoading = false;
+        _catalogError = e.toString();
+      });
+    }
   }
 
   @override
@@ -488,17 +416,24 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         },
       ),
-      body: FutureBuilder<HomeResponse>(
+      body: FutureBuilder<HomeBundle>(
         future: _futureHome,
-        builder: (context, homeSnap) {
-          if (homeSnap.connectionState != ConnectionState.done) {
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (homeSnap.hasError) {
-            return _errorBlock("${homeSnap.error}", onRetry: _reloadAll);
+          if (snap.hasError) {
+            return _errorBlock("${snap.error}", onRetry: _reloadAll);
           }
 
-          final slider = homeSnap.data?.slider ?? [];
+          final bundle = snap.data;
+          if (bundle == null) {
+            return _emptyBlock("Home data missing", onReload: _reloadAll);
+          }
+
+          final slider = bundle.slider;
+          final sections = bundle.sections;
+
           if (slider.isEmpty) {
             return _emptyBlock("Home slider empty", onReload: _reloadAll);
           }
@@ -517,11 +452,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   pinned: true,
                   floating: true,
                   snap: true,
-                  leadingWidth: 140,
+                  leadingWidth: 145,
                   leading: Builder(
                     builder: (context) => IconButton(
-                      icon: Image.asset('assets/images/jinn-tv-logo.png',
-                          height: 34),
+                      icon: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
                       onPressed: () => Scaffold.of(context).openDrawer(),
                     ),
                   ),
@@ -550,12 +484,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
+                // ✅ YouTube style categories row
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
                     child: _topflixChips(),
                   ),
                 ),
+
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -563,23 +499,36 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                if (_sectionsError != null)
+                if (bundle.belowSliderAd != null)
+                  SliverToBoxAdapter(child: _belowHeroAd(bundle.belowSliderAd)),
+
+                if (_catalogError != null)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
-                      child: _errorInline(_sectionsError!),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      child: _errorInline(_catalogError!),
                     ),
                   ),
 
-                if (_loadingSections)
+                if (_catalogLoading)
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: Center(child: CircularProgressIndicator()),
                     ),
                   )
-                else if (_sectionsUi.isEmpty)
+                else if (_selectedCategoryId != 0)
+                  SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        _rowHeaderText(_chip, onSeeAll: () {}),
+                        _categoryItems.isEmpty
+                            ? _emptyRow("No videos in this category")
+                            : _posterRow(_categoryItems),
+                      ],
+                    ),
+                  )
+                else if (sections.isEmpty)
                   SliverToBoxAdapter(
                     child: Column(
                       children: [
@@ -592,42 +541,46 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
-                        final sec = _sectionsUi[index];
-                        final key = sec.key.toLowerCase().trim();
+                        final sec = sections[index];
                         final title = sec.title.toLowerCase().trim();
 
-                        final hideMyList = title == "my list" ||
-                            title.contains("my list") ||
-                            key == "my_list" ||
-                            key.contains("my list") ||
-                            key.contains("my_list");
-
+                        final hideMyList = title == "my list" || title.contains("my list");
                         final hideContinueWatching =
                             title.contains("continue watching") ||
-                                (title.contains("continue") &&
-                                    title.contains("watch")) ||
-                                (key.contains("continue") &&
-                                    key.contains("watch")) ||
-                                key.contains("continue_watching");
+                            (title.contains("continue") && title.contains("watch"));
 
                         if (hideMyList || hideContinueWatching) {
                           return const SizedBox.shrink();
                         }
 
-                        final isTop10 = title.contains("top 10") ||
-                            key.contains("top10world") ||
-                            key.contains("top_10world");
+                        final isTop10 = title.contains("top 10");
 
                         return Column(
                           children: [
                             _rowHeader(sec, onSeeAll: () => _openViewAll(sec)),
-                            isTop10
-                                ? _top10Row(sec.items)
-                                : _posterRow(sec.items),
+                            isTop10 ? _top10Row(sec.items) : _posterRow(sec.items),
+                            if (sec.ads.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(15, 0, 12, 2),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    "Advertisements",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _sectionAds(sec.ads),
+                            ],
                           ],
                         );
                       },
-                      childCount: _sectionsUi.length,
+                      childCount: sections.length,
                     ),
                   ),
 
@@ -637,125 +590,262 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: _bg,
-        type: BottomNavigationBarType.fixed,
-        currentIndex: _currentIndex,
-        selectedItemColor: Colors.white,
-        unselectedItemColor: Colors.white54,
-        onTap: (i) {
-          setState(() => _currentIndex = i);
-
-          if (i == 0) return;
-
-          if (i == 1) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ).then((_) => mounted ? setState(() => _currentIndex = 0) : null);
-            return;
-          }
-
-          if (i == 2) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AboutUsScreen()),
-            ).then((_) => mounted ? setState(() => _currentIndex = 0) : null);
-            return;
-          }
-
-          if (i == 3) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SupportUsScreen()),
-            ).then((_) => mounted ? setState(() => _currentIndex = 0) : null);
-            return;
-          }
-
-          if (i == 4) {
-            _openMoreSlide();
-            return;
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
-          BottomNavigationBarItem(icon: Icon(Icons.info_outline), label: 'About'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.favorite_border), label: 'Support'),
-          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
-        ],
-      ),
     );
   }
+
+  // ===================== CHIPS =====================
 
   Widget _topflixChips() {
+    const topCount = 4;
+    final top = _catalogCats.take(topCount).toList();
+
     return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        physics: _netPhysics,
+      height: 32,
+      child: Row(
         children: [
-          _chipBtn("Series"),
-          const SizedBox(width: 10),
-          _chipBtn("Films"),
-          const SizedBox(width: 10),
-          _chipMenu(),
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: _netPhysics,
+              padding: const EdgeInsets.only(left: 10, right: 8),
+              children: [
+                _chipBtnDyn(
+                  "All",
+                  isSelected: _selectedCategoryId == 0,
+                  onTap: () => _selectCategory(0, "All"),
+                  isPrimary: true,
+                ),
+                const SizedBox(width: 8),
+                ...top.expand((c) => [
+                      _chipBtnDyn(
+                        c.name,
+                        isSelected: _selectedCategoryId == c.id,
+                        onTap: () => _selectCategory(c.id, c.name),
+                      ),
+                      const SizedBox(width: 8),
+                    ]),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: (_catalogCats.length > topCount)
+                ? _moreButtonFixed()
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
   }
 
-  Widget _chipBtn(String text) {
-    final selected = _chip == text;
+  Widget _chipBtnDyn(
+    String text, {
+    required bool isSelected,
+    required VoidCallback onTap,
+    bool isPrimary = false,
+  }) {
+    final bgColor = isSelected
+        ? Colors.white
+        : (isPrimary ? const Color(0xFF1E293B) : const Color(0xFF111827));
+
+    final txtColor = isSelected ? Colors.black : Colors.white;
+
     return InkWell(
-      onTap: () => setState(() => _chip = text),
+      onTap: onTap,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
+          color: bgColor,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white24),
-          color: selected ? Colors.white12 : Colors.transparent,
+          border: Border.all(
+            color: isSelected ? Colors.transparent : Colors.white12,
+            width: 1,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.22),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  )
+                ]
+              : null,
         ),
         child: Text(
           text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+          style: TextStyle(
+            color: txtColor,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+            height: 1,
           ),
         ),
       ),
     );
   }
 
-  Widget _chipMenu() {
-    return PopupMenuButton<String>(
-      onSelected: (v) => setState(() => _chip = v),
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: "Categories", child: Text("Categories")),
-        PopupMenuItem(value: "Trending", child: Text("Trending")),
-        PopupMenuItem(value: "New", child: Text("New")),
-      ],
+  void _openAllCategoriesSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0B0F14),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (_) {
+        String q = "";
+        return StatefulBuilder(
+          builder: (context, setSheet) {
+            final list = _catalogCats.where((c) {
+              if (q.trim().isEmpty) return true;
+              return c.name.toLowerCase().contains(q.toLowerCase());
+            }).toList();
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 14,
+                  right: 14,
+                  top: 12,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 14,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(100),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "All Categories",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                        )
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      onChanged: (v) => setSheet(() => q = v),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: "Search category...",
+                        hintStyle: TextStyle(color: Colors.white.withOpacity(0.45)),
+                        prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                        filled: true,
+                        fillColor: const Color(0xFF111827),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: list.length + 1,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          color: Colors.white.withOpacity(0.06),
+                        ),
+                        itemBuilder: (_, i) {
+                          if (i == 0) {
+                            final selected = _selectedCategoryId == 0;
+                            return ListTile(
+                              dense: true,
+                              title: Text(
+                                "All",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                                ),
+                              ),
+                              trailing: selected
+                                  ? const Icon(Icons.check, color: Colors.white)
+                                  : null,
+                              onTap: () {
+                                Navigator.pop(context);
+                                _selectCategory(0, "All");
+                              },
+                            );
+                          }
+
+                          final c = list[i - 1];
+                          final selected = _selectedCategoryId == c.id;
+
+                          return ListTile(
+                            dense: true,
+                            title: Text(
+                              c.name,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              "${c.items.length} videos",
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.45),
+                                fontSize: 12,
+                              ),
+                            ),
+                            trailing: selected
+                                ? const Icon(Icons.check, color: Colors.white)
+                                : const Icon(Icons.chevron_right, color: Colors.white38),
+                            onTap: () {
+                              Navigator.pop(context);
+                              _selectCategory(c.id, c.name);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _moreButtonFixed() {
+    return InkWell(
+      onTap: _openAllCategoriesSheet,
+      borderRadius: BorderRadius.circular(22),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
         decoration: BoxDecoration(
+          color: const Color(0xFF111827),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white24),
+          border: Border.all(color: Colors.white12),
         ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text("Categories",
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w700)),
-            SizedBox(width: 6),
-            Icon(Icons.keyboard_arrow_down, color: Colors.white),
-          ],
-        ),
+        child: const Icon(Icons.apps, size: 16, color: Colors.white),
       ),
     );
   }
+
+  // ===================== HERO =====================
 
   Widget _heroCard(List<HomeSliderItem> slider) {
     final screenHeight = MediaQuery.of(context).size.height;
@@ -777,8 +867,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
-                      child: _netImage(_absUrl(s.backgroundImage),
-                          fit: BoxFit.cover),
+                      child: _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
                     ),
                     Container(
                       decoration: BoxDecoration(
@@ -812,6 +901,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
+                            // ✅ MUST exist in model:
+                            // String get page_title => pageTitle;
                             s.page_title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -829,8 +920,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.black,
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 11),
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -846,13 +936,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                     );
                                   },
-                                  icon:
-                                      const Icon(Icons.play_arrow, size: 26),
+                                  icon: const Icon(Icons.play_arrow, size: 26),
                                   label: const Text(
                                     "Play",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15),
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -861,26 +951,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
-                                    side: BorderSide(
-                                        color: Colors.white.withOpacity(0.25)),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 11),
+                                    side: BorderSide(color: Colors.white.withOpacity(0.25)),
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   onPressed: () {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                          content: Text("Added to My List")),
+                                      const SnackBar(content: Text("Added to My List")),
                                     );
                                   },
                                   icon: const Icon(Icons.add, size: 26),
                                   label: const Text(
                                     "My List",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15),
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -898,12 +986,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-  Widget _rowHeader(
-    HomeSection sec, {
-    required VoidCallback onSeeAll,
-  }) {
+
+  // ===================== ROWS =====================
+
+  Widget _rowHeader(HomeSection sec, {required VoidCallback onSeeAll}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 17, 9, 9),
+      padding: const EdgeInsets.fromLTRB(15, 10, 8, 3),
       child: Row(
         children: [
           Expanded(
@@ -914,7 +1002,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w500,
-                fontSize: 19,
+                fontSize: 18,
               ),
             ),
           ),
@@ -928,12 +1016,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     "All",
                     style: TextStyle(
-                      color: Color(0xFFB58BFF),
-                      fontWeight: FontWeight.w500,
+                      color: _accent,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: Color(0xFFB58BFF)),
+                  Icon(Icons.chevron_right, color: _accent),
                 ],
               ),
             ),
@@ -968,9 +1056,11 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(
                 children: [
                   Text(
-                    "View All",
-                    style:
-                        TextStyle(color: _accent, fontWeight: FontWeight.w700),
+                    "All",
+                    style: TextStyle(
+                      color: _accent,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   SizedBox(width: 6),
                   Icon(Icons.chevron_right, color: _accent),
@@ -983,21 +1073,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ===================== LISTS =====================
+
   Widget _posterRow(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
     return SizedBox(
-      height: 162,
+      height: 130,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: _netPhysics,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 9),
         itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 9),
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, index) {
           final v = items[index];
           final bg = _thumbToBg(v.thumb);
           return _posterCard(
-            videoId: v.id,
             title: v.title,
             backgroundUrl: bg,
             onTap: () {
@@ -1020,25 +1111,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _posterCard({
-    required int videoId,
     required String title,
     required String backgroundUrl,
     required VoidCallback onTap,
   }) {
-    final uid = _activeUserId;
-
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        width: 195,
+        width: 185,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: AspectRatio(
-                aspectRatio: 15 / 9,
+                aspectRatio: 15 / 8,
                 child: RepaintBoundary(
                   child: Stack(
                     fit: StackFit.expand,
@@ -1053,45 +1141,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      if (uid != null)
-                        Positioned(
-                          top: 10,
-                          right: 10,
-                          child: FutureBuilder<bool>(
-                            future: _getLiked(videoId),
-                            builder: (_, snap) {
-                              final liked = snap.data == true;
-                              return InkWell(
-                                onTap: () => _toggleLike(videoId),
-                                child: Container(
-                                  padding: const EdgeInsets.all(7),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.35),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.12),
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    liked
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                    size: 18,
-                                    color: liked
-                                        ? Colors.redAccent
-                                        : Colors.white,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
                     ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 5),
             Text(
               title,
               maxLines: 2,
@@ -1099,7 +1154,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w400,
-                fontSize: 14,
+                fontSize: 12,
                 height: 1,
               ),
             ),
@@ -1108,6 +1163,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
   Widget _top10Row(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
     final list = items.take(10).toList();
@@ -1126,7 +1182,6 @@ class _HomeScreenState extends State<HomeScreen> {
           final rank = index + 1;
 
           return _top10Card(
-            videoId: v.id,
             backgroundUrl: bg,
             rank: rank,
             onTap: () {
@@ -1149,13 +1204,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _top10Card({
-    required int videoId,
     required String backgroundUrl,
     required int rank,
     required VoidCallback onTap,
   }) {
-    final uid = _activeUserId;
-
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
@@ -1204,39 +1256,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      if (uid != null)
-                        Positioned(
-                          top: 10,
-                          right: 10,
-                          child: FutureBuilder<bool>(
-                            future: _getLiked(videoId),
-                            builder: (_, snap) {
-                              final liked = snap.data == true;
-                              return InkWell(
-                                onTap: () => _toggleLike(videoId),
-                                child: Container(
-                                  padding: const EdgeInsets.all(7),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.35),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.12),
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    liked
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                    size: 18,
-                                    color: liked
-                                        ? Colors.redAccent
-                                        : Colors.white,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -1248,6 +1267,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ===================== STATES =====================
+
   Widget _errorBlock(String msg, {required Future<void> Function() onRetry}) {
     return Center(
       child: Padding(
@@ -1255,9 +1276,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(msg,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white)),
+            Text(msg, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
             const SizedBox(height: 12),
             ElevatedButton(onPressed: onRetry, child: const Text("Retry")),
           ],
@@ -1292,453 +1311,6 @@ class _HomeScreenState extends State<HomeScreen> {
       height: 90,
       child: Center(
         child: Text(msg, style: const TextStyle(color: Colors.white70)),
-      ),
-    );
-  }
-}
-
-class SectionViewAllScreen extends StatefulWidget {
-  final String title;
-  final List<HomeVideoItem> items;
-  final String Function(String) thumbToBg;
-  final String? activeUserId;
-
-  final Future<bool> Function(int videoId) getLiked;
-  final Future<void> Function(int videoId) toggleLike;
-
-  const SectionViewAllScreen({
-    super.key,
-    required this.title,
-    required this.items,
-    required this.thumbToBg,
-    required this.activeUserId,
-    required this.getLiked,
-    required this.toggleLike,
-  });
-
-  @override
-  State<SectionViewAllScreen> createState() => _SectionViewAllScreenState();
-}
-
-class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
-  static const Color _bg = Color(0xFF0B0F14);
-  static const Color _appBar = Color(0xFF0F1723);
-
-  final _searchCtrl = TextEditingController();
-  String _q = "";
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  List<HomeVideoItem> get _filtered {
-    final q = _q.trim().toLowerCase();
-    if (q.isEmpty) return widget.items;
-
-    return widget.items.where((v) {
-      final t = (v.title).toLowerCase();
-      final slug = (v.slug).toLowerCase();
-      return t.contains(q) || slug.contains(q);
-    }).toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final items = _filtered;
-
-    return Scaffold(
-      backgroundColor: _bg,
-      body: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: ClampingScrollPhysics(),
-        ),
-        slivers: [
-          SliverAppBar(
-            backgroundColor: _appBar,
-            elevation: 0,
-            pinned: true,
-            foregroundColor: Colors.white,
-            titleSpacing: 12,
-            title: Text(
-              widget.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
-            ),
-          ),
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 12),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchCtrl,
-                        style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w600),
-                        cursorColor: Colors.white,
-                        decoration: InputDecoration(
-                          hintText: "Search in ${widget.title}",
-                          hintStyle:
-                              TextStyle(color: Colors.white.withOpacity(0.55)),
-                          border: InputBorder.none,
-                        ),
-                        onChanged: (v) => setState(() => _q = v),
-                      ),
-                    ),
-                    if (_q.trim().isNotEmpty)
-                      IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white70),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _q = "");
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Text(
-                _q.trim().isEmpty
-                    ? "${widget.items.length} items"
-                    : "${items.length} results for \"${_q.trim()}\"",
-                style: TextStyle(
-                    color: Colors.white.withOpacity(0.6),
-                    fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-
-          if (items.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 40),
-                child: Center(
-                  child: Text(
-                    "No results found",
-                    style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
-                        fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 16 / 12,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final v = items[index];
-                    final bg = widget.thumbToBg(v.thumb);
-
-                    return _ViewAllPosterCard(
-                      videoId: v.id,
-                      title: v.title,
-                      backgroundUrl: bg,
-                      activeUserId: widget.activeUserId,
-                      getLiked: widget.getLiked,
-                      toggleLike: widget.toggleLike,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => VideoPlayerScreen(
-                              title: v.title,
-                              youtubeId: v.youtubeId,
-                              mp4Url: v.mp4Url,
-                              videoId: v.id,
-                            ),
-                          ),
-                        );
-                      },
-                      onLikeChanged: () => setState(() {}),
-                    );
-                  },
-                  childCount: items.length,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ViewAllPosterCard extends StatelessWidget {
-  final int videoId;
-  final String title;
-  final String backgroundUrl;
-  final String? activeUserId;
-  final VoidCallback onTap;
-  final VoidCallback onLikeChanged;
-
-  final Future<bool> Function(int videoId) getLiked;
-  final Future<void> Function(int videoId) toggleLike;
-
-  const _ViewAllPosterCard({
-    required this.videoId,
-    required this.title,
-    required this.backgroundUrl,
-    required this.activeUserId,
-    required this.onTap,
-    required this.onLikeChanged,
-    required this.getLiked,
-    required this.toggleLike,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: RepaintBoundary(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CachedNetworkImage(
-                      imageUrl: backgroundUrl,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 900,
-                      fadeInDuration: const Duration(milliseconds: 120),
-                      placeholder: (_, __) => Container(
-                        color: Colors.white10,
-                        alignment: Alignment.center,
-                        child: const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                      errorWidget: (_, __, ___) => Container(
-                        color: Colors.white10,
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.white54,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [Colors.transparent, Colors.transparent],
-                        ),
-                      ),
-                    ),
-                    if (activeUserId != null)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: FutureBuilder<bool>(
-                          future: getLiked(videoId),
-                          builder: (_, snap) {
-                            final liked = snap.data == true;
-
-                            return InkWell(
-                              onTap: () async {
-                                await toggleLike(videoId);
-                                onLikeChanged();
-                              },
-                              borderRadius: BorderRadius.circular(22),
-                              child: Container(
-                                padding: const EdgeInsets.all(7),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.35),
-                                  borderRadius: BorderRadius.circular(22),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.12),
-                                  ),
-                                ),
-                                child: Icon(
-                                  liked
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
-                                  size: 18,
-                                  color:
-                                      liked ? Colors.redAccent : Colors.white,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              height: 1.15,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-Widget moreTile({
-  required IconData icon,
-  required String title,
-  required VoidCallback onTap,
-  bool destructive = false,
-}) {
-  final color = destructive ? Colors.redAccent : Colors.white;
-  return ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(icon, color: color),
-    title: Text(title,
-        style: TextStyle(color: color, fontWeight: FontWeight.w700)),
-    trailing: const Icon(Icons.chevron_right, color: Colors.white54),
-    onTap: onTap,
-  );
-}
-
-class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B0F14),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0B0F14),
-        elevation: 0,
-        foregroundColor: Colors.white,
-        title: const Text("More", style: TextStyle(fontWeight: FontWeight.w800)),
-      ),
-      body: ListView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white10,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white12),
-            ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 22,
-                  backgroundColor: Colors.white12,
-                  child: Icon(Icons.person, color: Colors.white70),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    "Profile",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                  ),
-                  child: const Text("Open"),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Divider(color: Colors.white.withOpacity(0.12)),
-          moreTile(
-            icon: Icons.favorite_border,
-            title: "Support Us",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SupportUsScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.info_outline,
-            title: "About Us",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AboutUsScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.privacy_tip_outlined,
-            title: "Privacy Policy",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.call_outlined,
-            title: "Contact Us",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ContactUsScreen()),
-            ),
-          ),
-          moreTile(
-            icon: Icons.receipt_long_outlined,
-            title: "SQL Logs",
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
-            ),
-          ),
-          const SizedBox(height: 10),
-          moreTile(
-            icon: Icons.logout,
-            title: "Logout",
-            destructive: true,
-            onTap: () {
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (_) => false,
-              );
-            },
-          ),
-        ],
       ),
     );
   }
