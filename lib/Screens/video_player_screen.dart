@@ -14,14 +14,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+
 import 'SearchScreen.dart';
-
-
 import 'video_hero_player.dart'; // your hero player (PlayerMode, VideoHeroPlayer, Mp4FullScreenPage)
 
 const String kYouTubeApiKey = "AIzaSyDbjc5NU_fXtSRevHe-1QIKBxyh765H8mc";
 
 class EpisodeItem {
+  final int? videoId; // ✅ needed for API navigation
   final String title;
   final String thumbUrl;
   final String? youtubeId;
@@ -31,6 +31,7 @@ class EpisodeItem {
   final Duration? duration;
 
   const EpisodeItem({
+    this.videoId,
     required this.title,
     required this.thumbUrl,
     this.youtubeId,
@@ -39,6 +40,42 @@ class EpisodeItem {
     this.tags = const [],
     this.duration,
   });
+
+  static String _s(dynamic v) => (v ?? "").toString().trim();
+  static int? _i(dynamic v) => int.tryParse((v ?? "").toString().trim());
+
+  factory EpisodeItem.fromApi(Map<String, dynamic> j) {
+    // API keys can be either youtube_id or video_youtube_id
+    final yt = _s(j["youtube_id"]).isEmpty ? _s(j["video_youtube_id"]) : _s(j["youtube_id"]);
+    final mp4 = _s(j["mp4_url"]);
+
+    // tags from page_meta_keywords if present
+    final keywords = _s(j["page_meta_keywords"]);
+    final parsedTags = keywords.isEmpty
+        ? const <String>[]
+        : keywords
+            .split(",")
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .take(12)
+            .toList();
+
+    return EpisodeItem(
+      videoId: _i(j["id"]),
+      title: _s(j["video_title"]).isEmpty ? _s(j["title"]) : _s(j["video_title"]),
+      thumbUrl: _s(j["thumbnail_image"]).isEmpty ? _s(j["video_thumbnail_image"]) : _s(j["thumbnail_image"]),
+      youtubeId: yt.isEmpty ? null : yt,
+      mp4Url: mp4.isEmpty ? null : mp4,
+      description: _s(j["video_description"]).isEmpty ? _s(j["description"]) : _s(j["video_description"]),
+      tags: parsedTags,
+    );
+  }
+
+  bool get isPlayable {
+    final yt = (youtubeId ?? "").trim();
+    final mp4 = (mp4Url ?? "").trim();
+    return yt.isNotEmpty || mp4.isNotEmpty;
+  }
 }
 
 class VideoPlayerScreen extends StatefulWidget {
@@ -51,7 +88,7 @@ class VideoPlayerScreen extends StatefulWidget {
   final String? description;
   final List<String>? tags;
 
-  // Optional lists for UI like screenshot
+  // Optional lists (if you pass from other screen)
   final List<EpisodeItem>? moreEpisodes;
   final List<EpisodeItem>? moreLikeThis;
 
@@ -72,8 +109,7 @@ class VideoPlayerScreen extends StatefulWidget {
   State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
 }
 
-class _VideoPlayerScreenState extends State<VideoPlayerScreen>
-    with WidgetsBindingObserver {
+class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindingObserver {
   // Controllers
   PlayerMode _mode = PlayerMode.none;
   YoutubePlayerController? _yt;
@@ -107,41 +143,27 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   // Theme
   final Color _accent = const Color(0xFFE53935);
 
-  // Currently selected item (for episodes switching)
+  // Current selected item
   late EpisodeItem _current;
 
+  // ✅ API-driven lists
+  List<EpisodeItem> _apiEpisodes = [];
+  List<EpisodeItem> _apiRelated = [];
+
   List<EpisodeItem> get _episodes =>
-      widget.moreEpisodes ??
-      const [
-        EpisodeItem(
-          title: "Episode 1 - Islamic Teachings",
-          thumbUrl: "",
-          youtubeId: null,
-          mp4Url: null,
-          description: "",
-          tags: ["Kids", "Education", "Islamic Studies", "Animation"],
-        ),
-      ];
+      _apiEpisodes.isNotEmpty ? _apiEpisodes : (widget.moreEpisodes ?? const []);
 
   List<EpisodeItem> get _moreLike =>
-      widget.moreLikeThis ??
-      const [
-        EpisodeItem(
-          title: "More Like This #1",
-          thumbUrl: "",
-          youtubeId: null,
-          mp4Url: null,
-          description: "",
-          tags: ["Kids", "Education"],
-        ),
-      ];
+      _apiRelated.isNotEmpty ? _apiRelated : (widget.moreLikeThis ?? const []);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
+    // initial from passed args (will be replaced by API if videoId exists)
     _current = EpisodeItem(
+      videoId: widget.videoId,
       title: (widget.title ?? "Video").trim(),
       thumbUrl: (widget.thumbUrl ?? "").trim(),
       youtubeId: (widget.youtubeId ?? "").trim().isEmpty ? null : widget.youtubeId,
@@ -194,8 +216,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
       try {
         _yt?.pause();
       } catch (_) {}
@@ -234,6 +255,67 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     });
   }
 
+  // ✅ fetch detail + related videos from your API
+  Future<void> _fetchVideoDetail(int gen) async {
+    final vid = _current.videoId ?? widget.videoId;
+    if (vid == null || vid <= 0) return;
+
+    final uri = Uri.parse("https://jinntv.com/api_forApp/video_detail.php?vid=$vid");
+    final res = await http.get(uri).timeout(const Duration(seconds: 12));
+    if (_disposed || gen != _loadGen) return;
+
+    if (res.statusCode != 200) {
+      throw Exception("Video detail API failed (${res.statusCode})");
+    }
+
+    final decoded = jsonDecode(res.body);
+    if (decoded is! Map) throw Exception("Invalid API response");
+
+    final ok = decoded["ok"] == true;
+    if (!ok) throw Exception(decoded["message"]?.toString() ?? "API error");
+
+    final data = decoded["data"];
+    if (data is! Map) throw Exception("API data missing");
+
+    final video = data["video"];
+    if (video is! Map) throw Exception("Video not found");
+
+    final related = (data["related_videos"] as List?) ?? [];
+    final episodes = (data["more_episodes"] as List?) ?? [];
+
+    final current = EpisodeItem.fromApi(Map<String, dynamic>.from(video));
+    // keep videoId if not returned (safety)
+    final mergedCurrent = EpisodeItem(
+      videoId: current.videoId ?? vid,
+      title: current.title,
+      thumbUrl: current.thumbUrl,
+      youtubeId: current.youtubeId,
+      mp4Url: current.mp4Url,
+      description: current.description,
+      tags: current.tags.isNotEmpty ? current.tags : (_current.tags),
+    );
+
+    final relList = related
+        .whereType<Map>()
+        .map((e) => EpisodeItem.fromApi(Map<String, dynamic>.from(e)))
+        .where((e) => e.isPlayable) // ✅ filter broken items like youtube/mp4 empty
+        .toList();
+
+    final epList = episodes
+        .whereType<Map>()
+        .map((e) => EpisodeItem.fromApi(Map<String, dynamic>.from(e)))
+        .where((e) => e.isPlayable)
+        .toList();
+
+    if (!mounted || gen != _loadGen) return;
+
+    setState(() {
+      _current = mergedCurrent;
+      _apiRelated = relList;
+      _apiEpisodes = epList;
+    });
+  }
+
   Future<void> _load() async {
     final gen = ++_loadGen;
 
@@ -248,6 +330,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _brightness = await _safeGetBrightness();
       if (_disposed || gen != _loadGen) return;
 
+      // ✅ 1) fill screen data (title/desc/thumb + related lists)
+      await _fetchVideoDetail(gen);
+      if (_disposed || gen != _loadGen) return;
+
+      // ✅ 2) prepare player from updated _current
       await _preparePlayer(gen);
       if (_disposed || gen != _loadGen) return;
 
@@ -291,8 +378,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           mute: false,
           enableCaption: true,
           forceHD: true,
-          // NOTE: YouTube watermark/plugin internal branding cannot be fully removed (policy),
-          // but we are not showing any extra "YouTube tag" in our UI.
         ),
       );
       _mode = PlayerMode.youtube;
@@ -332,8 +417,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (id.isEmpty) return;
     if (_disposed || gen != _loadGen) return;
 
-    if (kYouTubeApiKey.trim().isEmpty ||
-        kYouTubeApiKey.contains("PASTE_YOUR")) return;
+    if (kYouTubeApiKey.trim().isEmpty || kYouTubeApiKey.contains("PASTE_YOUR")) return;
 
     try {
       final uri = Uri.https("www.googleapis.com", "/youtube/v3/videos", {
@@ -416,8 +500,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _openYoutubeSubscribe() async {
     final ch = _channelId;
     if (ch == null || ch.isEmpty) return;
-    final uri =
-        Uri.parse("https://www.youtube.com/channel/$ch?sub_confirmation=1");
+    final uri = Uri.parse("https://www.youtube.com/channel/$ch?sub_confirmation=1");
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -442,8 +525,24 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
-  void _selectEpisode(EpisodeItem ep) async {
-    // Smooth episode switch
+  // ✅ Related/Episode tap behavior:
+  // - If item has videoId => open NEW screen (so it fetches its own related videos)
+  // - Else fallback: switch inside same screen (works for lists you manually passed)
+  Future<void> _openItem(EpisodeItem item) async {
+    final vid = item.videoId;
+    if (vid != null && vid > 0) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VideoPlayerScreen(videoId: vid),
+        ),
+      );
+      return;
+    }
+    _selectEpisodeInPlace(item);
+  }
+
+  void _selectEpisodeInPlace(EpisodeItem ep) async {
     setState(() {
       _current = ep;
       loading = true;
@@ -451,6 +550,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _views = 0;
       _likes = 0;
       _comments = 0;
+      _liked = false;
+      _disliked = false;
+      _addedToList = false;
+
+      // keep API lists as-is (no reset)
     });
 
     await _load();
@@ -458,11 +562,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   Widget build(BuildContext context) {
-    // PROOF: uncomment next line to verify new file loads
-    // print("✅ NEW VideoPlayerScreen BUILD LOADED");
-
-    final title = (_current.title).trim();
-
     return WillPopScope(
       onWillPop: () async {
         await _handleBack();
@@ -477,23 +576,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: _handleBack,
           ),
-          
-          // title: Text(
-          //   title.isEmpty ? "Video" : title,
-          //   maxLines: 1,
-          //   overflow: TextOverflow.ellipsis,
-          //   style: const TextStyle(fontWeight: FontWeight.w800),
-          // ),
-                actions: [
-                    IconButton(
-                      icon: const Icon(Icons.search, color: Colors.white),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const SearchScreen()),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.search, color: Colors.white),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SearchScreen()),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
         ),
         body: Stack(
           children: [
@@ -533,7 +625,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         const SizedBox(height: 18),
         _moreEpisodes(),
         const SizedBox(height: 18),
-        _moreLikeThis(),
+        _relatedVideos(),
         const SizedBox(height: 24),
       ],
     );
@@ -588,8 +680,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Colors.white10),
                     ),
-                    child: const Icon(Icons.fullscreen,
-                        color: Colors.white, size: 18),
+                    child: const Icon(Icons.fullscreen, color: Colors.white, size: 18),
                   ),
                 ),
               ),
@@ -627,8 +718,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text("${_fmt(_views)} views",
-                  style: const TextStyle(color: Colors.white70)),
+              Text("${_fmt(_views)} views", style: const TextStyle(color: Colors.white70)),
               const Text("2026", style: TextStyle(color: Colors.white54)),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -638,10 +728,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 ),
                 child: const Text(
                   "HD",
-                  style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800),
+                  style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -711,7 +798,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
             ],
             const SizedBox(width: 5),
-            // comments count (simple)
             _pill(
               icon: Icons.comment_outlined,
               label: _fmt(_comments),
@@ -823,7 +909,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _moreEpisodes() {
-    final list = _episodes;
+    final list = _episodes.where((e) => e.isPlayable).toList();
     if (list.isEmpty) return const SizedBox.shrink();
 
     return Padding(
@@ -857,7 +943,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   Widget _episodeTile(EpisodeItem ep) {
     return InkWell(
-      onTap: () => _selectEpisode(ep),
+      onTap: () => _openItem(ep),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
@@ -905,15 +991,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               ),
             ),
             const SizedBox(width: 10),
-            const Text("45m", style: TextStyle(color: Colors.white54)),
+            const Text(" ", style: TextStyle(color: Colors.white54)),
           ],
         ),
       ),
     );
   }
 
-  Widget _moreLikeThis() {
-    final list = _moreLike;
+  Widget _relatedVideos() {
+    final list = _moreLike.where((e) => e.isPlayable).toList();
     if (list.isEmpty) return const SizedBox.shrink();
 
     return Padding(
@@ -922,7 +1008,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            "More Like This",
+            "Related Videos",
             style: TextStyle(
               color: Colors.white,
               fontSize: 20,
@@ -949,7 +1035,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   Widget _poster(EpisodeItem v) {
     return InkWell(
-      onTap: () => _selectEpisode(v),
+      onTap: () => _openItem(v),
       borderRadius: BorderRadius.circular(14),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
@@ -957,8 +1043,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           fit: StackFit.expand,
           children: [
             Container(color: Colors.white10),
-            if (v.thumbUrl.trim().isNotEmpty)
-              Image.network(v.thumbUrl, fit: BoxFit.cover),
+            if (v.thumbUrl.trim().isNotEmpty) Image.network(v.thumbUrl, fit: BoxFit.cover),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -1023,8 +1108,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               const SizedBox(width: 10),
               Text(
                 "${(_brightness * 100).round()}%",
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w900),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
               ),
             ],
           ),
