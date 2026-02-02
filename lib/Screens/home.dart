@@ -1,3 +1,4 @@
+// lib/Screens/home.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -16,7 +17,7 @@ import 'home_models.dart';
 import 'SectionViewAllScreen.dart';
 
 import 'widgets/sidebar.dart';
-// import 'widgets/More_menu.dart'; // (agar use nahi ho raha to comment/ remove)
+import 'widgets/More_menu.dart';
 
 import 'api_client.dart';
 import 'home_repo.dart';
@@ -29,6 +30,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  int _currentIndex = 0;
   int _currentSlide = 0;
 
   late final PageController _pageController;
@@ -39,7 +41,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<HomeBundle>? _futureHome;
 
   int _sliderCount = 0;
-
   String? _activeUserId;
 
   // ✅ Chips/Catalog
@@ -52,7 +53,9 @@ class _HomeScreenState extends State<HomeScreen> {
   List<HomeVideoItem> _categoryItems = []; // selected category videos
 
   static const Color _bg = Color(0xFF0B0F14);
+  static const Color _appBar = Color(0xFF0F1723);
   static const Color _accent = Color(0xFFB58BFF);
+
   static const ScrollPhysics _netPhysics = ClampingScrollPhysics();
 
   static const String _base = "https://www.jinntv.com/";
@@ -64,15 +67,27 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _pageController = PageController();
 
-    // ✅ baseUrl same
     repo = HomeRepository(ApiClient(baseUrl: "https://www.jinntv.com"));
 
-    // ✅ cache-first home bundle
     _futureHome = repo.fetchHomeCacheFirst();
 
     _initUser();
     _loadCatalogCategories();
 
+    // ✅ start slider timer (will be paused when opening video)
+    _startSliderTimer();
+  }
+
+  @override
+  void dispose() {
+    _stopSliderTimer();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  // ✅ BIG FIX: start/stop slider timer
+  void _startSliderTimer() {
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted) return;
       if (!_pageController.hasClients) return;
@@ -84,15 +99,14 @@ class _HomeScreenState extends State<HomeScreen> {
         duration: const Duration(milliseconds: 520),
         curve: Curves.easeOutCubic,
       );
-      setState(() => _currentSlide = next);
+
+      if (mounted) setState(() => _currentSlide = next);
     });
   }
 
-  @override
-  void dispose() {
+  void _stopSliderTimer() {
     _timer?.cancel();
-    _pageController.dispose();
-    super.dispose();
+    _timer = null;
   }
 
   Future<void> _initUser() async {
@@ -108,6 +122,30 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _reloadAll() async {
     _reloadHome();
     await _loadCatalogCategories();
+  }
+
+  // ✅ One safe method to open video (pauses slider timer)
+  Future<void> _openVideoPlayer({
+    String? title,
+    String? youtubeId,
+    String? mp4Url,
+    int? videoId,
+  }) async {
+    _stopSliderTimer();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VideoPlayerScreen(
+          title: title,
+          youtubeId: youtubeId,
+          mp4Url: mp4Url,
+          videoId: videoId,
+        ),
+      ),
+    );
+
+    if (mounted) _startSliderTimer();
   }
 
   String _absUrl(String raw) {
@@ -164,7 +202,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ✅ Hero/Slider ke niche ad (sirf below_slider_ad)
   Widget _belowHeroAd(HomeAdItem? ad) {
     if (ad == null) return const SizedBox.shrink();
 
@@ -209,7 +246,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// ✅ Section ke niche ads (sections[i].ads)
   Widget _sectionAds(List<HomeAdItem> ads) {
     if (ads.isEmpty) return const SizedBox.shrink();
 
@@ -323,7 +359,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ✅ Load categories from catalog API (typed)
   Future<void> _loadCatalogCategories() async {
     try {
       final resp = await repo.fetchCatalog(categoryId: 0, q: "");
@@ -342,7 +377,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // ✅ Select category like YouTube (typed)
   Future<void> _selectCategory(int categoryId, String label) async {
     setState(() {
       _selectedCategoryId = categoryId;
@@ -361,13 +395,19 @@ class _HomeScreenState extends State<HomeScreen> {
       final resp = await repo.fetchCatalog(categoryId: categoryId, q: "");
       if (!mounted) return;
 
-      final cat = resp.categories.where((c) => c.id == categoryId).cast<CatalogCategory?>().firstWhere(
-            (c) => c != null,
-            orElse: () => resp.categories.isNotEmpty ? resp.categories.first : null,
-          );
+      CatalogCategory? cat;
+      for (final c in resp.categories) {
+        if (c.id == categoryId) {
+          cat = c;
+          break;
+        }
+      }
+      cat ??= resp.categories.isNotEmpty ? resp.categories.first : null;
+
+      final items = cat?.items ?? const <HomeVideoItem>[];
 
       setState(() {
-        _categoryItems = cat?.items ?? const <HomeVideoItem>[];
+        _categoryItems = items;
         _catalogLoading = false;
       });
     } catch (e) {
@@ -389,28 +429,22 @@ class _HomeScreenState extends State<HomeScreen> {
           Navigator.pop(context);
           switch (route) {
             case 'contact':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ContactUsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactUsScreen()));
               break;
             case 'support':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
             case 'logs':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
               break;
             case 'about':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const AboutUsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
               break;
             case 'profile':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
               break;
           }
         },
@@ -483,7 +517,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                // ✅ YouTube style categories row
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
@@ -521,9 +554,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       children: [
                         _rowHeaderText(_chip, onSeeAll: () {}),
-                        _categoryItems.isEmpty
-                            ? _emptyRow("No videos in this category")
-                            : _posterRow(_categoryItems),
+                        _categoryItems.isEmpty ? _emptyRow("No videos in this category") : _posterRow(_categoryItems),
                       ],
                     ),
                   )
@@ -541,18 +572,29 @@ class _HomeScreenState extends State<HomeScreen> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         final sec = sections[index];
+
+                        final key = sec.tagId.toString().toLowerCase().trim();
                         final title = sec.title.toLowerCase().trim();
 
-                        final hideMyList = title == "my list" || title.contains("my list");
+                        final hideMyList = title == "my list" ||
+                            title.contains("my list") ||
+                            key == "my_list" ||
+                            key.contains("my list") ||
+                            key.contains("my_list");
+
                         final hideContinueWatching =
                             title.contains("continue watching") ||
-                            (title.contains("continue") && title.contains("watch"));
+                                (title.contains("continue") && title.contains("watch")) ||
+                                (key.contains("continue") && key.contains("watch")) ||
+                                key.contains("continue_watching");
 
                         if (hideMyList || hideContinueWatching) {
                           return const SizedBox.shrink();
                         }
 
-                        final isTop10 = title.contains("top 10");
+                        final isTop10 = title.contains("top 10") ||
+                            key.contains("top10world") ||
+                            key.contains("top_10world");
 
                         return Column(
                           children: [
@@ -628,9 +670,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
-            child: (_catalogCats.length > topCount)
-                ? _moreButtonFixed()
-                : const SizedBox.shrink(),
+            child: (_catalogCats.length > topCount) ? _moreButtonFixed() : const SizedBox.shrink(),
           ),
         ],
       ),
@@ -643,10 +683,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
     bool isPrimary = false,
   }) {
-    final bgColor = isSelected
-        ? Colors.white
-        : (isPrimary ? const Color(0xFF1E293B) : const Color(0xFF111827));
-
+    final bgColor = isSelected ? Colors.white : (isPrimary ? const Color(0xFF1E293B) : const Color(0xFF111827));
     final txtColor = isSelected ? Colors.black : Colors.white;
 
     return InkWell(
@@ -682,6 +719,22 @@ class _HomeScreenState extends State<HomeScreen> {
             height: 1,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _moreButtonFixed() {
+    return InkWell(
+      onTap: _openAllCategoriesSheet,
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+        decoration: BoxDecoration(
+          color: const Color(0xFF111827),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: const Icon(Icons.apps, size: 16, color: Colors.white),
       ),
     );
   }
@@ -778,9 +831,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
                                 ),
                               ),
-                              trailing: selected
-                                  ? const Icon(Icons.check, color: Colors.white)
-                                  : null,
+                              trailing: selected ? const Icon(Icons.check, color: Colors.white) : null,
                               onTap: () {
                                 Navigator.pop(context);
                                 _selectCategory(0, "All");
@@ -802,10 +853,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             subtitle: Text(
                               "${c.items.length} videos",
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.45),
-                                fontSize: 12,
-                              ),
+                              style: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 12),
                             ),
                             trailing: selected
                                 ? const Icon(Icons.check, color: Colors.white)
@@ -825,22 +873,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         );
       },
-    );
-  }
-
-  Widget _moreButtonFixed() {
-    return InkWell(
-      onTap: _openAllCategoriesSheet,
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-        decoration: BoxDecoration(
-          color: const Color(0xFF111827),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white12),
-        ),
-        child: const Icon(Icons.apps, size: 16, color: Colors.white),
-      ),
     );
   }
 
@@ -900,8 +932,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            // ✅ MUST exist in model:
-                            // String get page_title => pageTitle;
                             s.page_title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -924,24 +954,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => VideoPlayerScreen(
-                                          videoId: s.videoId,
-                                          title: s.sliderTitle,
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  onPressed: () => _openVideoPlayer(
+                                    videoId: s.videoId,
+                                    title: s.sliderTitle,
+                                  ),
                                   icon: const Icon(Icons.play_arrow, size: 26),
                                   label: const Text(
                                     "Play",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
-                                    ),
+                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -964,10 +984,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   icon: const Icon(Icons.add, size: 26),
                                   label: const Text(
                                     "My List",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
-                                    ),
+                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -1015,12 +1032,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     "All",
                     style: TextStyle(
-                      color: _accent,
-                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFB58BFF),
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: _accent),
+                  Icon(Icons.chevron_right, color: Color(0xFFB58BFF)),
                 ],
               ),
             ),
@@ -1072,8 +1089,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ===================== LISTS =====================
-
   Widget _posterRow(List<HomeVideoItem> items) {
     if (items.isEmpty) return _emptyRow("No videos");
     return SizedBox(
@@ -1090,19 +1105,12 @@ class _HomeScreenState extends State<HomeScreen> {
           return _posterCard(
             title: v.title,
             backgroundUrl: bg,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => VideoPlayerScreen(
-                    title: v.title,
-                    youtubeId: v.youtubeId,
-                    mp4Url: v.mp4Url,
-                    videoId: v.id,
-                  ),
-                ),
-              );
-            },
+            onTap: () => _openVideoPlayer(
+              title: v.title,
+              youtubeId: v.youtubeId,
+              mp4Url: v.mp4Url,
+              videoId: v.id,
+            ),
           );
         },
       ),
@@ -1131,15 +1139,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     fit: StackFit.expand,
                     children: [
                       _netImage(backgroundUrl, fit: BoxFit.cover),
-                      Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Colors.transparent, Colors.transparent],
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -1183,19 +1182,12 @@ class _HomeScreenState extends State<HomeScreen> {
           return _top10Card(
             backgroundUrl: bg,
             rank: rank,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => VideoPlayerScreen(
-                    title: v.title,
-                    youtubeId: v.youtubeId,
-                    mp4Url: v.mp4Url,
-                    videoId: v.id,
-                  ),
-                ),
-              );
-            },
+            onTap: () => _openVideoPlayer(
+              title: v.title,
+              youtubeId: v.youtubeId,
+              mp4Url: v.mp4Url,
+              videoId: v.id,
+            ),
           );
         },
       ),
@@ -1246,15 +1238,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     fit: StackFit.expand,
                     children: [
                       _netImage(backgroundUrl, fit: BoxFit.cover),
-                      Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Colors.transparent, Colors.transparent],
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
