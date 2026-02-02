@@ -1,19 +1,45 @@
+// lib/Screens/video_player_screen.dart
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:video_player/video_player.dart';
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:http/http.dart' as http;
 import 'package:screen_brightness/screen_brightness.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'SearchScreen.dart';
 
-import 'api_client.dart';
 
-enum _PlayerMode { none, youtube, mp4 }
-enum PlayerMode { none, youtube, mp4 }
+import 'video_hero_player.dart'; // your hero player (PlayerMode, VideoHeroPlayer, Mp4FullScreenPage)
+
+const String kYouTubeApiKey = "AIzaSyDbjc5NU_fXtSRevHe-1QIKBxyh765H8mc";
+
+class EpisodeItem {
+  final String title;
+  final String thumbUrl;
+  final String? youtubeId;
+  final String? mp4Url;
+  final String? description;
+  final List<String> tags;
+  final Duration? duration;
+
+  const EpisodeItem({
+    required this.title,
+    required this.thumbUrl,
+    this.youtubeId,
+    this.mp4Url,
+    this.description,
+    this.tags = const [],
+    this.duration,
+  });
+}
 
 class VideoPlayerScreen extends StatefulWidget {
   final String? title;
@@ -21,1574 +47,995 @@ class VideoPlayerScreen extends StatefulWidget {
   final String? mp4Url;
   final int? videoId;
 
+  final String? thumbUrl;
+  final String? description;
+  final List<String>? tags;
+
+  // Optional lists for UI like screenshot
+  final List<EpisodeItem>? moreEpisodes;
+  final List<EpisodeItem>? moreLikeThis;
+
   const VideoPlayerScreen({
     super.key,
     this.title,
     this.youtubeId,
     this.mp4Url,
     this.videoId,
+    this.thumbUrl,
+    this.description,
+    this.tags,
+    this.moreEpisodes,
+    this.moreLikeThis,
   });
 
   @override
   State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
 }
 
-class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
-  final api = ApiClient(baseUrl: "https://jinntv.com");
-
-  static const Color _bg = Colors.black;
-  static const Color _accent = Color(0xFFE50914);
+class _VideoPlayerScreenState extends State<VideoPlayerScreen>
+    with WidgetsBindingObserver {
+  // Controllers
+  PlayerMode _mode = PlayerMode.none;
+  YoutubePlayerController? _yt;
+  VideoPlayerController? _vp;
 
   bool loading = true;
   String? err;
 
-  Map<String, dynamic> _video = {};
-  List<dynamic> _languages = [];
-  List<dynamic> _moreEpisodes = [];
-  List<dynamic> _relatedVideos = [];
-  String _selectedLang = "";
+  // Guards
+  int _loadGen = 0;
+  bool _popping = false;
+  bool _disposed = false;
 
-  YoutubePlayerController? _yt;
-  VideoPlayerController? _vp;
-  _PlayerMode _mode = _PlayerMode.none;
-
-  int _ytErrorCode = 0;
-  bool get _ytHasError => _ytErrorCode != 0;
-  int _lastYtError = 0;
-
-  bool _descExpanded = false;
-  bool _inMyList = false;
-  bool _relatedEnsured = false;
-
-  // Brightness
+  // Brightness overlay
   double _brightness = 0.5;
-  bool _brightnessLoaded = false;
+  bool _showBrightnessOverlay = false;
+  Timer? _brightnessOverlayTimer;
 
-  bool _portraitLocked = false;
+  // YT stats
+  Timer? _debounceStats;
+  int _views = 0;
+  int _likes = 0;
+  int _comments = 0;
+  String? _channelId;
 
-  // ✅ CRITICAL: cancel token to avoid "fast back" stuck
-  int _loadToken = 0;
-  bool _disposing = false;
+  // UI state for actions
+  bool _liked = false;
+  bool _disliked = false;
+  bool _addedToList = false;
 
-  int _nextToken() => ++_loadToken;
-  bool _isStale(int token) => _disposing || !mounted || token != _loadToken;
+  // Theme
+  final Color _accent = const Color(0xFFE53935);
 
-  // ---------- helpers ----------
-  String _s(dynamic v) => (v ?? '').toString().trim();
-  int _i(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
+  // Currently selected item (for episodes switching)
+  late EpisodeItem _current;
 
-  String _makeAbsoluteUrl(String baseUrl, String url) {
-    final s = url.trim();
-    if (s.isEmpty) return '';
-    final uri = Uri.tryParse(s);
-    if (uri != null && uri.hasScheme) return s;
-    return Uri.parse(baseUrl).resolve(s).toString();
-  }
+  List<EpisodeItem> get _episodes =>
+      widget.moreEpisodes ??
+      const [
+        EpisodeItem(
+          title: "Episode 1 - Islamic Teachings",
+          thumbUrl: "",
+          youtubeId: null,
+          mp4Url: null,
+          description: "",
+          tags: ["Kids", "Education", "Islamic Studies", "Animation"],
+        ),
+      ];
 
-  String _extractYoutubeId(String input) {
-    final s = input.trim();
-    if (s.isEmpty) return '';
+  List<EpisodeItem> get _moreLike =>
+      widget.moreLikeThis ??
+      const [
+        EpisodeItem(
+          title: "More Like This #1",
+          thumbUrl: "",
+          youtubeId: null,
+          mp4Url: null,
+          description: "",
+          tags: ["Kids", "Education"],
+        ),
+      ];
 
-    final idLike = RegExp(r'^[a-zA-Z0-9_-]{11}$');
-    if (idLike.hasMatch(s)) return s;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
-    final uri = Uri.tryParse(s);
-    if (uri == null) return '';
-
-    if (uri.host.contains('youtu.be') && uri.pathSegments.isNotEmpty) {
-      return uri.pathSegments.first;
-    }
-
-    final v = uri.queryParameters['v'];
-    if (v != null && v.isNotEmpty) return v;
-
-    if (uri.pathSegments.length >= 2) {
-      final a = uri.pathSegments[0];
-      final b = uri.pathSegments[1];
-      if (a == 'shorts' || a == 'embed') return b;
-    }
-
-    return '';
-  }
-
-  List<Map<String, dynamic>> _normalizedLanguages() {
-    final out = <Map<String, dynamic>>[];
-
-    for (final it in _languages) {
-      if (it is! Map) continue;
-
-      final lang = _s(it["language"]);
-      if (lang.isEmpty) continue;
-
-      final y = _s(it["youtube_id"] ?? it["video_youtube_id"] ?? it["youtubeId"]);
-      final mp4 = _s(it["mp4_url"] ?? it["video_url"] ?? it["mp4Url"]);
-
-      out.add({
-        "language": lang,
-        "youtube_id": y,
-        "mp4_url": mp4,
-      });
-    }
-
-    final seen = <String>{};
-    return out.where((m) {
-      final key = _s(m["language"]).toLowerCase();
-      if (seen.contains(key)) return false;
-      seen.add(key);
-      return true;
-    }).toList();
-  }
-
-  String _pickYoutubeRawForLang() {
-    final langs = _normalizedLanguages();
-    if (langs.isNotEmpty && _selectedLang.isNotEmpty) {
-      for (final m in langs) {
-        final lang = _s(m["language"]);
-        if (lang.toLowerCase() == _selectedLang.toLowerCase()) {
-          final y = _s(m["youtube_id"]);
-          if (y.isNotEmpty) return y;
-        }
-      }
-    }
-    return _s(_video["youtube_id"] ?? _video["video_youtube_id"] ?? widget.youtubeId ?? "");
-  }
-
-  String _pickMp4Url() {
-    final langs = _normalizedLanguages();
-    if (langs.isNotEmpty && _selectedLang.isNotEmpty) {
-      for (final m in langs) {
-        final lang = _s(m["language"]);
-        if (lang.toLowerCase() == _selectedLang.toLowerCase()) {
-          final mp4raw = _s(m["mp4_url"]);
-          final abs = _makeAbsoluteUrl(api.baseUrl, mp4raw);
-          if (abs.isNotEmpty) return abs;
-        }
-      }
-    }
-    final raw = _s(_video["mp4_url"] ?? _video["video_url"] ?? widget.mp4Url ?? "");
-    return _makeAbsoluteUrl(api.baseUrl, raw);
-  }
-
-  String _pickThumbUrl() {
-    final raw = _s(
-      _video["thumbnail_image"] ??
-          _video["video_thumbnail_image"] ??
-          _video["thumb"] ??
-          _video["background_image"] ??
-          _video["video_thumbnail_image_homepage"] ??
-          _video["video_thumbnail_image_netflix"] ??
-          _video["video_thumbnail_image_homepage_netflix"] ??
-          "",
+    _current = EpisodeItem(
+      title: (widget.title ?? "Video").trim(),
+      thumbUrl: (widget.thumbUrl ?? "").trim(),
+      youtubeId: (widget.youtubeId ?? "").trim().isEmpty ? null : widget.youtubeId,
+      mp4Url: (widget.mp4Url ?? "").trim().isEmpty ? null : widget.mp4Url,
+      description: (widget.description ?? "").trim(),
+      tags: widget.tags ?? const ["Kids", "Education", "Islamic Studies"],
     );
-    return raw.isEmpty ? '' : _makeAbsoluteUrl(api.baseUrl, raw);
+
+    _lockPortraitUi();
+    _load();
   }
 
-  String _pickPosterFromItem(Map item) {
-    final raw = _s(
-      item["video_thumbnail_image"] ??
-          item["thumbnail_image"] ??
-          item["thumb"] ??
-          item["background_image"] ??
-          item["video_thumbnail_image_homepage"] ??
-          item["video_thumbnail_image_netflix"] ??
-          item["video_thumbnail_image_homepage_netflix"] ??
-          "",
-    );
-    return raw.isEmpty ? '' : _makeAbsoluteUrl(api.baseUrl, raw);
-  }
+  @override
+  void dispose() {
+    _disposed = true;
+    WidgetsBinding.instance.removeObserver(this);
 
-  // ---------- share ----------
-  String _currentShareUrl() {
-    final yRaw = _pickYoutubeRawForLang();
-    final yId = _extractYoutubeId(yRaw);
-    if (yId.isNotEmpty) return "https://www.youtube.com/watch?v=$yId";
+    _debounceStats?.cancel();
+    _brightnessOverlayTimer?.cancel();
 
-    final mp4 = _pickMp4Url();
-    if (mp4.isNotEmpty) return mp4;
-
-    final slug = _s(_video["slug"]);
-    if (slug.isNotEmpty) return "https://www.jinntv.com/video/$slug";
-
-    return "https://www.jinntv.com";
-  }
-
-  Future<void> _shareCurrent() async {
-    final url = _currentShareUrl();
-    final title = _s(_video["title"] ?? _video["video_title"] ?? widget.title);
-    final text = title.isNotEmpty ? "$title\n$url" : url;
-    await Share.share(text);
-  }
-
-  // ---------- brightness ----------
-  Future<void> _loadBrightnessOnce() async {
-    if (_brightnessLoaded) return;
-    _brightnessLoaded = true;
     try {
-      final v = await ScreenBrightness().current;
-      _brightness = v.clamp(0.0, 1.0);
-      if (mounted) setState(() {});
+      _yt?.pause();
     } catch (_) {}
+    try {
+      _vp?.pause();
+    } catch (_) {}
+
+    _yt?.dispose();
+    _vp?.dispose();
+    _yt = null;
+    _vp = null;
+
+    WakelockPlus.disable();
+
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    super.dispose();
+  }
+
+  @override
+  void deactivate() {
+    try {
+      _yt?.pause();
+    } catch (_) {}
+    try {
+      _vp?.pause();
+    } catch (_) {}
+    super.deactivate();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      try {
+        _yt?.pause();
+      } catch (_) {}
+      try {
+        _vp?.pause();
+      } catch (_) {}
+    }
+  }
+
+  void _lockPortraitUi() {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+
+  Future<double> _safeGetBrightness() async {
+    try {
+      return await ScreenBrightness().current;
+    } catch (_) {
+      return 0.5;
+    }
   }
 
   Future<void> _setBrightness(double v) async {
-    final nv = v.clamp(0.0, 1.0);
-    _brightness = nv;
-    if (mounted) setState(() {});
+    _brightness = v.clamp(0.0, 1.0);
     try {
-      await ScreenBrightness().setScreenBrightness(nv);
+      await ScreenBrightness().setScreenBrightness(_brightness);
+    } catch (_) {}
+
+    if (!mounted) return;
+    setState(() => _showBrightnessOverlay = true);
+
+    _brightnessOverlayTimer?.cancel();
+    _brightnessOverlayTimer = Timer(const Duration(milliseconds: 850), () {
+      if (!mounted) return;
+      setState(() => _showBrightnessOverlay = false);
+    });
+  }
+
+  Future<void> _load() async {
+    final gen = ++_loadGen;
+
+    if (!_disposed) {
+      setState(() {
+        loading = true;
+        err = null;
+      });
+    }
+
+    try {
+      _brightness = await _safeGetBrightness();
+      if (_disposed || gen != _loadGen) return;
+
+      await _preparePlayer(gen);
+      if (_disposed || gen != _loadGen) return;
+
+      _scheduleYoutubeStatsFetch(gen);
+
+      if (!mounted || gen != _loadGen) return;
+      setState(() => loading = false);
+    } catch (e) {
+      if (!mounted || gen != _loadGen) return;
+      setState(() {
+        loading = false;
+        err = e.toString();
+      });
+    }
+  }
+
+  Future<void> _preparePlayer(int gen) async {
+    if (_disposed || gen != _loadGen) return;
+
+    // dispose old fast
+    try {
+      _yt?.pause();
+    } catch (_) {}
+    try {
+      _vp?.pause();
+    } catch (_) {}
+    _yt?.dispose();
+    _vp?.dispose();
+    _yt = null;
+    _vp = null;
+    _mode = PlayerMode.none;
+
+    final youtubeId = (_current.youtubeId ?? "").trim();
+    final mp4Url = (_current.mp4Url ?? "").trim();
+
+    if (youtubeId.isNotEmpty) {
+      _yt = YoutubePlayerController(
+        initialVideoId: youtubeId,
+        flags: const YoutubePlayerFlags(
+          autoPlay: true,
+          mute: false,
+          enableCaption: true,
+          forceHD: true,
+          // NOTE: YouTube watermark/plugin internal branding cannot be fully removed (policy),
+          // but we are not showing any extra "YouTube tag" in our UI.
+        ),
+      );
+      _mode = PlayerMode.youtube;
+      await WakelockPlus.enable();
+      return;
+    }
+
+    if (mp4Url.isNotEmpty) {
+      final c = VideoPlayerController.networkUrl(Uri.parse(mp4Url));
+      _vp = c;
+
+      await c.initialize();
+      if (_disposed || gen != _loadGen) return;
+
+      await c.setLooping(true);
+      await WakelockPlus.enable();
+      await c.play();
+      _mode = PlayerMode.mp4;
+      return;
+    }
+
+    throw Exception("No playable source (youtubeId/mp4Url empty)");
+  }
+
+  void _scheduleYoutubeStatsFetch(int gen) {
+    final id = (_current.youtubeId ?? "").trim();
+    if (id.isEmpty) return;
+
+    _debounceStats?.cancel();
+    _debounceStats = Timer(const Duration(milliseconds: 350), () {
+      _fetchYoutubeStats(gen);
+    });
+  }
+
+  Future<void> _fetchYoutubeStats(int gen) async {
+    final id = (_current.youtubeId ?? "").trim();
+    if (id.isEmpty) return;
+    if (_disposed || gen != _loadGen) return;
+
+    if (kYouTubeApiKey.trim().isEmpty ||
+        kYouTubeApiKey.contains("PASTE_YOUR")) return;
+
+    try {
+      final uri = Uri.https("www.googleapis.com", "/youtube/v3/videos", {
+        "part": "statistics,snippet",
+        "id": id,
+        "key": kYouTubeApiKey,
+      });
+
+      final res = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (_disposed || gen != _loadGen) return;
+      if (res.statusCode != 200) return;
+
+      final decoded = jsonDecode(res.body);
+      final items = decoded["items"];
+      if (items is! List || items.isEmpty) return;
+
+      final item = items.first as Map<String, dynamic>;
+      final stats = (item["statistics"] ?? {}) as Map<String, dynamic>;
+      final snip = (item["snippet"] ?? {}) as Map<String, dynamic>;
+
+      int toInt(dynamic v) => int.tryParse("${v ?? 0}") ?? 0;
+
+      final views = toInt(stats["viewCount"]);
+      final likes = toInt(stats["likeCount"]);
+      final comments = toInt(stats["commentCount"]);
+      final chId = "${snip["channelId"] ?? ""}".trim();
+
+      if (!mounted || gen != _loadGen) return;
+      setState(() {
+        _views = views;
+        _likes = likes;
+        _comments = comments;
+        _channelId = chId.isEmpty ? null : chId;
+      });
     } catch (_) {}
   }
 
-  // ✅ stop players instantly (fix "fast back" stuck)
-  Future<void> _stopPlayersFast() async {
+  Future<void> _handleBack() async {
+    if (_popping) return;
+    _popping = true;
+
+    _loadGen++;
+    _debounceStats?.cancel();
+    _brightnessOverlayTimer?.cancel();
+
     try {
-      final vp = _vp;
-      if (vp != null) {
-        try {
-          await vp.pause();
-        } catch (_) {}
-      }
-      final yt = _yt;
-      if (yt != null) {
-        try {
-          yt.pause();
-        } catch (_) {}
-      }
-      await WakelockPlus.disable();
+      _yt?.pause();
     } catch (_) {}
+    try {
+      _vp?.pause();
+    } catch (_) {}
+
+    _yt?.dispose();
+    _vp?.dispose();
+    _yt = null;
+    _vp = null;
+
+    WakelockPlus.disable();
+
+    if (mounted) Navigator.of(context).pop();
   }
 
-  // ✅ MP4 fullscreen: same controller (no re-init)
+  void _share() {
+    final id = (_current.youtubeId ?? "").trim();
+    if (id.isNotEmpty) {
+      Share.share("https://www.youtube.com/watch?v=$id");
+      return;
+    }
+    final mp4 = (_current.mp4Url ?? "").trim();
+    if (mp4.isNotEmpty) Share.share(mp4);
+  }
+
+  Future<void> _openYoutubeVideo() async {
+    final id = (_current.youtubeId ?? "").trim();
+    if (id.isEmpty) return;
+    final uri = Uri.parse("https://www.youtube.com/watch?v=$id");
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _openYoutubeSubscribe() async {
+    final ch = _channelId;
+    if (ch == null || ch.isEmpty) return;
+    final uri =
+        Uri.parse("https://www.youtube.com/channel/$ch?sub_confirmation=1");
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   Future<void> _openMp4FullScreen() async {
-    if (_vp == null || !_vp!.value.isInitialized) return;
-    await _loadBrightnessOnce();
+    final vp = _vp;
+    if (vp == null || !vp.value.isInitialized) return;
+
+    final beforeBrightness = _brightness;
 
     await Navigator.of(context).push(
       PageRouteBuilder(
         opaque: true,
         pageBuilder: (_, __, ___) => Mp4FullScreenPage(
-          controller: _vp!,
+          controller: vp,
           accent: _accent,
-          initialBrightness: _brightness,
-          onBrightness: (v) => _setBrightness(v),
+          initialBrightness: beforeBrightness,
+          onBrightness: (v) async {
+            await _setBrightness(v);
+          },
         ),
-        transitionsBuilder: (_, anim, __, child) =>
-            FadeTransition(opacity: anim, child: child),
       ),
     );
+  }
+
+  void _selectEpisode(EpisodeItem ep) async {
+    // Smooth episode switch
+    setState(() {
+      _current = ep;
+      loading = true;
+      err = null;
+      _views = 0;
+      _likes = 0;
+      _comments = 0;
+    });
+
+    await _load();
   }
 
   @override
-  void initState() {
-    super.initState();
-    _lockPortraitOnce();
-    _load();
-  }
-
-  Future<void> _lockPortraitOnce() async {
-    if (_portraitLocked) return;
-    _portraitLocked = true;
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  }
-
-  @override
-  void dispose() {
-    _disposing = true;
-    _nextToken(); // invalidate any pending async
-    _stopPlayersFast();
-
-    _yt?.dispose();
-    _vp?.dispose();
-    _yt = null;
-    _vp = null;
-
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    super.dispose();
-  }
-
-  // ---------- Related fallback ----------
-  Future<void> _ensureRelatedNotEmpty() async {
-    if (_relatedEnsured) return;
-    _relatedEnsured = true;
-
-    if (_relatedVideos.isNotEmpty) return;
-
-    if (_moreEpisodes.isNotEmpty) {
-      _relatedVideos = List<dynamic>.from(_moreEpisodes);
-      return;
-    }
-
-    final fromSections = await _fetchFallbackFromHomeSections();
-    if (fromSections.isNotEmpty) {
-      _relatedVideos = fromSections;
-      return;
-    }
-
-    final fromHome = await _fetchFallbackFromHomeSlider();
-    if (fromHome.isNotEmpty) {
-      _relatedVideos = fromHome;
-      return;
-    }
-
-    _relatedVideos = [];
-  }
-
-  Future<List<dynamic>> _fetchFallbackFromHomeSections() async {
-    try {
-      final res = await api.getJson("/api_forApp/home_sections.php?limit=30");
-      if (res is! Map) return const [];
-      if (res["ok"] != true) return const [];
-
-      final data = res["data"];
-      if (data is! Map) return const [];
-
-      final sections = data["sections"];
-      if (sections is! List) return const [];
-
-      final out = <Map<String, dynamic>>[];
-
-      for (final sec in sections) {
-        if (sec is! Map) continue;
-        final items = sec["items"];
-        if (items is! List) continue;
-
-        for (final it in items) {
-          if (it is! Map) continue;
-
-          final id = _i(it["id"]);
-          if (id <= 0) continue;
-
-          final title = _s(it["title"]);
-          final thumb = _s(it["thumb"]);
-          final youtubeId = _s(it["youtube_id"]);
-          final mp4 = _s(it["mp4_url"]);
-
-          out.add({
-            "id": id,
-            "title": title,
-            "video_title": title,
-            "thumb": thumb,
-            "thumbnail_image": thumb,
-            "video_thumbnail_image": thumb,
-            "youtube_id": youtubeId,
-            "video_youtube_id": youtubeId,
-            "mp4_url": mp4,
-          });
-
-          if (out.length >= 60) break;
-        }
-        if (out.length >= 60) break;
-      }
-
-      return out;
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  Future<List<dynamic>> _fetchFallbackFromHomeSlider() async {
-    try {
-      final res = await api.getJson("/api_forApp/home.php");
-      if (res is! Map) return const [];
-      final slider = res["slider"];
-      if (slider is! List) return const [];
-
-      final out = <Map<String, dynamic>>[];
-
-      for (final it in slider) {
-        if (it is! Map) continue;
-
-        final vid = _i(it["video_id"]);
-        if (vid <= 0) continue;
-
-        final title = _s(it["slider_title"]).isNotEmpty
-            ? _s(it["slider_title"])
-            : _s(it["page_title"]);
-        final bg = _s(it["background_image"]);
-
-        out.add({
-          "id": vid,
-          "title": title,
-          "video_title": title,
-          "background_image": bg,
-          "thumb": bg,
-          "thumbnail_image": bg,
-          "video_thumbnail_image": bg,
-          "youtube_id": "",
-          "video_youtube_id": "",
-          "mp4_url": "",
-        });
-
-        if (out.length >= 60) break;
-      }
-
-      return out;
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  Future<void> _load() async {
-    final token = _nextToken();
-
-    if (mounted) {
-      setState(() {
-        loading = true;
-        err = null;
-      });
-    }
-
-    _relatedEnsured = false;
-    _ytErrorCode = 0;
-    _lastYtError = 0;
-
-    try {
-      final passedYoutube = _s(widget.youtubeId);
-      final passedMp4 = _makeAbsoluteUrl(api.baseUrl, _s(widget.mp4Url));
-      final passedTitle = _s(widget.title);
-
-      if (passedYoutube.isNotEmpty || passedMp4.isNotEmpty) {
-        _video = {
-          "title": passedTitle,
-          "youtube_id": passedYoutube,
-          "mp4_url": passedMp4,
-          "video_description": "",
-        };
-        _languages = [];
-        _moreEpisodes = [];
-        _relatedVideos = [];
-        _selectedLang = "";
-
-        await _preparePlayer(reuseIfSame: true, token: token);
-        if (_isStale(token)) return;
-
-        await _ensureRelatedNotEmpty();
-        if (_isStale(token)) return;
-
-        if (!mounted) return;
-        setState(() => loading = false);
-        return;
-      }
-
-      final vid = widget.videoId;
-      if (vid == null || vid <= 0) throw Exception("Missing videoId");
-
-      final res = await api.getJson("/api_forApp/video_detail.php?vid=$vid");
-      if (_isStale(token)) return;
-
-      if (res is! Map) throw Exception("Unexpected API response type");
-      if (res["ok"] != true) {
-        throw Exception(res["message"]?.toString() ?? "API error");
-      }
-
-      final data = (res["data"] is Map) ? (res["data"] as Map) : {};
-      final videoMap = (data["video"] is Map) ? (data["video"] as Map) : {};
-
-      _video = videoMap.cast<String, dynamic>();
-      _languages = (_video["languages"] is List) ? (_video["languages"] as List) : [];
-      _moreEpisodes = (data["more_episodes"] is List) ? (data["more_episodes"] as List) : [];
-      _relatedVideos = (data["related_videos"] is List) ? (data["related_videos"] as List) : [];
-
-      final langs = _normalizedLanguages();
-      _selectedLang = langs.isNotEmpty ? _s(langs.first["language"]) : "";
-
-      await _preparePlayer(reuseIfSame: true, token: token);
-      if (_isStale(token)) return;
-
-      await _ensureRelatedNotEmpty();
-      if (_isStale(token)) return;
-
-      if (!mounted) return;
-      setState(() => loading = false);
-    } catch (e) {
-      try {
-        await _ensureRelatedNotEmpty();
-      } catch (_) {}
-
-      if (!mounted) return;
-      setState(() {
-        loading = false;
-        err = e.toString();
-      });
-    }
-  }
-
-  Future<void> _preparePlayer({required bool reuseIfSame, required int token}) async {
-    if (_isStale(token)) return;
-
-    final youtubeRaw = _pickYoutubeRawForLang();
-    final youtubeId = _extractYoutubeId(youtubeRaw);
-    final mp4 = _pickMp4Url();
-
-    // reuse YouTube if same id
-    if (reuseIfSame &&
-        youtubeId.isNotEmpty &&
-        _mode == _PlayerMode.youtube &&
-        _yt != null) {
-      if (_yt!.initialVideoId == youtubeId) return;
-    }
-
-    // reuse MP4 if same url
-    if (reuseIfSame && mp4.isNotEmpty && _mode == _PlayerMode.mp4 && _vp != null) {
-      final cur = _vp!.dataSource;
-      if (cur == mp4 && _vp!.value.isInitialized) return;
-    }
-
-    _ytErrorCode = 0;
-    _lastYtError = 0;
-
-    // dispose old
-    _yt?.dispose();
-    _vp?.dispose();
-    _yt = null;
-    _vp = null;
-    _mode = _PlayerMode.none;
-
-    if (_isStale(token)) return;
-
-    if (youtubeId.isNotEmpty) {
-      final c = YoutubePlayerController(
-        initialVideoId: youtubeId,
-        flags: const YoutubePlayerFlags(
-          autoPlay: true,
-          mute: false,
-          disableDragSeek: false,
-          enableCaption: true,
-          isLive: false,
-          forceHD: true,
-        ),
-      );
-
-      c.addListener(() {
-        final v = c.value;
-        if (!v.hasError) return;
-        final code = v.errorCode;
-        if (code == 0 || code == _lastYtError) return;
-        _lastYtError = code;
-        if (mounted) setState(() => _ytErrorCode = code);
-      });
-
-      if (_isStale(token)) {
-        c.dispose();
-        return;
-      }
-
-      _yt = c;
-      _mode = _PlayerMode.youtube;
-      return;
-    }
-
-    if (mp4.isNotEmpty) {
-      final c = VideoPlayerController.networkUrl(
-        Uri.parse(mp4),
-        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-      );
-
-      _vp = c;
-
-      try {
-        await c.initialize();
-        if (_isStale(token)) {
-          try {
-            await c.dispose();
-          } catch (_) {}
-          if (identical(_vp, c)) _vp = null;
-          return;
-        }
-
-        await c.setLooping(true);
-        await WakelockPlus.enable();
-        await c.play();
-
-        if (_isStale(token)) {
-          try {
-            await c.pause();
-          } catch (_) {}
-          try {
-            await c.dispose();
-          } catch (_) {}
-          if (identical(_vp, c)) _vp = null;
-          await WakelockPlus.disable();
-          return;
-        }
-
-        _mode = _PlayerMode.mp4;
-        return;
-      } catch (e) {
-        try {
-          await c.dispose();
-        } catch (_) {}
-        if (identical(_vp, c)) _vp = null;
-        rethrow;
-      }
-    }
-
-    throw Exception("No playable source (youtube/mp4 empty)");
-  }
-
-  Future<void> _playFromItem(Map item) async {
-    final token = _nextToken();
-
-    if (mounted) {
-      setState(() {
-        loading = true;
-        err = null;
-      });
-    }
-
-    _relatedEnsured = false;
-
-    try {
-      final id = _i(item["id"]);
-      if (id > 0) {
-        final res = await api.getJson("/api_forApp/video_detail.php?vid=$id");
-        if (_isStale(token)) return;
-
-        if (res is! Map || res["ok"] != true) {
-          throw Exception(res is Map ? (res["message"]?.toString() ?? "Load error") : "Load error");
-        }
-
-        final data = (res["data"] is Map) ? (res["data"] as Map) : {};
-        final videoMap = (data["video"] is Map) ? (data["video"] as Map) : {};
-
-        _video = videoMap.cast<String, dynamic>();
-        _languages = (_video["languages"] is List) ? (_video["languages"] as List) : [];
-        _moreEpisodes = (data["more_episodes"] is List) ? (data["more_episodes"] as List) : _moreEpisodes;
-        _relatedVideos = (data["related_videos"] is List) ? (data["related_videos"] as List) : _relatedVideos;
-
-        final langs = _normalizedLanguages();
-        _selectedLang = langs.isNotEmpty ? _s(langs.first["language"]) : "";
-
-        await _preparePlayer(reuseIfSame: false, token: token);
-        if (_isStale(token)) return;
-
-        await _ensureRelatedNotEmpty();
-        if (_isStale(token)) return;
-      } else {
-        _video = item.cast<String, dynamic>();
-        _languages = [];
-        _moreEpisodes = [];
-        _selectedLang = "";
-
-        await _preparePlayer(reuseIfSame: false, token: token);
-        if (_isStale(token)) return;
-
-        await _ensureRelatedNotEmpty();
-        if (_isStale(token)) return;
-      }
-
-      if (!mounted) return;
-      setState(() => loading = false);
-    } catch (e) {
-      try {
-        await _ensureRelatedNotEmpty();
-      } catch (_) {}
-      if (!mounted) return;
-      setState(() {
-        loading = false;
-        err = e.toString();
-      });
-    }
-  }
-
-  // ---------- UI ----------
-  Widget _netImage(String url, {BoxFit fit = BoxFit.cover, int? memW}) {
-    final u = url.trim();
-    if (u.isEmpty) return Container(color: Colors.white10);
-    return CachedNetworkImage(
-      imageUrl: u,
-      fit: fit,
-      fadeInDuration: const Duration(milliseconds: 120),
-      memCacheWidth: memW ?? 700,
-      placeholder: (_, __) => Container(
-        color: Colors.white10,
-        alignment: Alignment.center,
-        child: const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      ),
-      errorWidget: (_, __, ___) => Container(
-        color: Colors.white10,
-        alignment: Alignment.center,
-        child: const Icon(Icons.image_not_supported_outlined, color: Colors.white54),
-      ),
-    );
-  }
-
-  Widget _titleRow(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-      child: Text(
-        title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
-      ),
-    );
-  }
-
-  Widget _descriptionBlock() {
-    final desc = _s(_video["video_description"] ?? _video["description"] ?? "");
-    if (desc.isEmpty) return const SizedBox.shrink();
-
-    final maxLines = _descExpanded ? 20 : 3;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            desc,
-            maxLines: maxLines,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white70, height: 1.35),
-          ),
-          const SizedBox(height: 6),
-          InkWell(
-            onTap: () => setState(() => _descExpanded = !_descExpanded),
-            child: Text(
-              _descExpanded ? "Less" : "More",
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _moreLikeThisTab() {
-    final items = _relatedVideos.whereType<Map>().toList();
-
-    if (items.isEmpty) {
-      return const Center(child: Text("No related videos", style: TextStyle(color: Colors.white70)));
-    }
-
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
-      physics: const BouncingScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.68,
-      ),
-      itemCount: items.length,
-      itemBuilder: (_, i) {
-        final m = items[i].cast<dynamic, dynamic>();
-        final name = _s(m["video_title"] ?? m["title"]);
-        final poster = _pickPosterFromItem(m.cast<String, dynamic>());
-
-        return InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => _playFromItem(m),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _netImage(poster, fit: BoxFit.cover, memW: 500),
-                Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Colors.black87, Colors.transparent],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  bottom: 8,
-                  child: Text(
-                    name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+  Widget build(BuildContext context) {
+    // PROOF: uncomment next line to verify new file loads
+    // print("✅ NEW VideoPlayerScreen BUILD LOADED");
+
+    final title = (_current.title).trim();
+
+    return WillPopScope(
+      onWillPop: () async {
+        await _handleBack();
+        return false;
       },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0B0F14),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0B0F14),
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: _handleBack,
+          ),
+          
+          // title: Text(
+          //   title.isEmpty ? "Video" : title,
+          //   maxLines: 1,
+          //   overflow: TextOverflow.ellipsis,
+          //   style: const TextStyle(fontWeight: FontWeight.w800),
+          // ),
+                actions: [
+                    IconButton(
+                      icon: const Icon(Icons.search, color: Colors.white),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SearchScreen()),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+        ),
+        body: Stack(
+          children: [
+            if (loading) const Center(child: CircularProgressIndicator()),
+            if (!loading && err != null) _error(err!),
+            if (!loading && err == null) _body(),
+            _brightnessOverlay(),
+          ],
+        ),
+      ),
     );
   }
 
-  PlayerMode _mapMode() {
-    if (_mode == _PlayerMode.youtube) return PlayerMode.youtube;
-    if (_mode == _PlayerMode.mp4) return PlayerMode.mp4;
-    return PlayerMode.none;
+  Widget _error(String e) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          e,
+          style: const TextStyle(color: Colors.redAccent),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
   }
 
-  Widget _heroSection() {
-    final thumb = _pickThumbUrl();
-
-    return Stack(
+  Widget _body() {
+    return ListView(
+      physics: const ClampingScrollPhysics(),
       children: [
-        VideoHeroPlayer(
-          mode: _mapMode(),
-          yt: _yt,
-          vp: _vp,
-          thumbUrl: thumb,
-          accent: _accent,
-          onYoutubeFullscreen: () {
-            if (_mode == _PlayerMode.youtube && _yt != null) _yt!.toggleFullScreenMode();
-          },
-          onMp4Fullscreen: () async {
-            if (_mode == _PlayerMode.mp4 && _vp != null) await _openMp4FullScreen();
-          },
-        ),
-
-        if (_mode == _PlayerMode.youtube && _ytHasError)
-          Positioned.fill(
-            child: Container(
-              color: Colors.black.withOpacity(0.65),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline, color: Colors.white70, size: 46),
-                  const SizedBox(height: 8),
-                  const Text(
-                    "This video is unavailable",
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text("Error code: $_ytErrorCode", style: const TextStyle(color: Colors.white60)),
-                ],
-              ),
-            ),
-          ),
+        _hero(),
+        _infoSection(),
+        const SizedBox(height: 10),
+        _actionRow(),
+        const SizedBox(height: 14),
+        _descriptionAndTags(),
+        const SizedBox(height: 18),
+        _moreEpisodes(),
+        const SizedBox(height: 18),
+        _moreLikeThis(),
+        const SizedBox(height: 24),
       ],
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final title = _s(_video["title"] ?? _video["video_title"] ?? widget.title);
+  Widget _hero() {
+    final radius = BorderRadius.circular(18);
+    final thumb = _current.thumbUrl.trim();
 
-    Widget body;
-
-    if (loading) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (err != null) {
-      body = Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
           children: [
-            Text(
-              title.isEmpty ? "Player" : title,
-              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+            VideoHeroPlayer(
+              mode: _mode,
+              yt: _yt,
+              vp: _vp,
+              thumbUrl: thumb,
+              accent: _accent,
+              onMp4Fullscreen: _openMp4FullScreen,
             ),
-            const SizedBox(height: 10),
-            Text(err!, style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _load,
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
-              child: const Text("Retry"),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.35),
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.35),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 14),
-            const Divider(color: Colors.white24),
-            const SizedBox(height: 8),
-            const Text(
-              "More like this",
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
-            ),
-            const SizedBox(height: 10),
-            Expanded(child: _moreLikeThisTab()),
+            if (_mode == PlayerMode.mp4)
+              Positioned(
+                right: 10,
+                bottom: 10,
+                child: InkWell(
+                  onTap: _openMp4FullScreen,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(.55),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white10),
+                    ),
+                    child: const Icon(Icons.fullscreen,
+                        color: Colors.white, size: 18),
+                  ),
+                ),
+              ),
           ],
         ),
-      );
-    } else {
-      body = Column(
-        children: [
-          _heroSection(),
-          _titleRow(title.isEmpty ? "Video" : title),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: Row(
-              children: [
-                _ActionIcon(icon: Icons.share_outlined, label: "Share", onTap: _shareCurrent),
-                const SizedBox(width: 14),
-                _ActionIcon(
-                  icon: _inMyList ? Icons.check : Icons.add,
-                  label: "My List",
-                  onTap: () => setState(() => _inMyList = !_inMyList),
-                ),
-                const Spacer(),
-                _ActionIcon(
-                  icon: Icons.fullscreen,
-                  label: "Full",
-                  onTap: () {
-                    if (_mode == _PlayerMode.youtube && _yt != null) {
-                      _yt!.toggleFullScreenMode();
-                    } else if (_mode == _PlayerMode.mp4 && _vp != null) {
-                      _openMp4FullScreen();
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-          _descriptionBlock(),
-          Expanded(child: _moreLikeThisTab()),
-        ],
-      );
-    }
-
-    return WillPopScope(
-      onWillPop: () async {
-        _nextToken(); // cancel any pending loads (fast back fix)
-        await _stopPlayersFast();
-        return true;
-      },
-      child: Scaffold(
-        backgroundColor: _bg,
-        appBar: AppBar(
-          backgroundColor: _bg,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () async {
-              _nextToken();
-              await _stopPlayersFast();
-              if (mounted) Navigator.of(context).maybePop();
-            },
-          ),
-        ),
-        body: body,
       ),
     );
   }
-}
 
-// ✅ Action Icon
-class _ActionIcon extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  Widget _infoSection() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _current.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 14,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                "98% Match",
+                style: TextStyle(
+                  color: Color(0xFF38D26A),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text("${_fmt(_views)} views",
+                  style: const TextStyle(color: Colors.white70)),
+              const Text("2026", style: TextStyle(color: Colors.white54)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.white24),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  "HD",
+                  style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-  const _ActionIcon({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  Widget _actionRow() {
+    final isYt = (_current.youtubeId ?? "").trim().isNotEmpty;
 
-  @override
-  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: [
+            _pill(
+              icon: Icons.thumb_up_alt_outlined,
+              label: _fmt(_likes == 0 ? 0 : _likes),
+              selected: _liked,
+              onTap: () {
+                setState(() {
+                  _liked = !_liked;
+                  if (_liked) _disliked = false;
+                });
+                if (isYt) _openYoutubeVideo();
+              },
+            ),
+            const SizedBox(width: 5),
+            _iconPill(
+              icon: Icons.thumb_down_alt_outlined,
+              selected: _disliked,
+              onTap: () {
+                setState(() {
+                  _disliked = !_disliked;
+                  if (_disliked) _liked = false;
+                });
+                if (isYt) _openYoutubeVideo();
+              },
+            ),
+            const SizedBox(width: 5),
+            _pill(
+              icon: _addedToList ? Icons.check : Icons.add,
+              label: "My List",
+              selected: _addedToList,
+              onTap: () => setState(() => _addedToList = !_addedToList),
+            ),
+            const SizedBox(width: 5),
+            _iconPill(icon: Icons.share, onTap: _share),
+            const SizedBox(width: 5),
+            _iconPill(
+              icon: Icons.brightness_6_outlined,
+              onTap: () async {
+                final next = min(1.0, _brightness + 0.15);
+                await _setBrightness(next);
+              },
+            ),
+            if (isYt) ...[
+              const SizedBox(width: 5),
+              _pill(
+                icon: Icons.subscriptions_outlined,
+                label: "Subscribe",
+                onTap: _openYoutubeSubscribe,
+              ),
+            ],
+            const SizedBox(width: 5),
+            // comments count (simple)
+            _pill(
+              icon: Icons.comment_outlined,
+              label: _fmt(_comments),
+              onTap: isYt ? _openYoutubeVideo : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pill({
+    required IconData icon,
+    required String label,
+    bool selected = false,
+    required VoidCallback? onTap,
+  }) {
+    final bg = selected ? Colors.white : Colors.white10;
+    final fg = selected ? Colors.black : Colors.white;
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Column(
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: Colors.white, size: 22),
-            const SizedBox(height: 4),
+            Icon(icon, color: fg, size: 18),
+            const SizedBox(width: 10),
             Text(
               label,
-              style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700),
+              style: TextStyle(color: fg, fontWeight: FontWeight.w800),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-/* ============================================================
-   VideoHeroPlayer (Merged)
-   ============================================================ */
+  Widget _iconPill({
+    required IconData icon,
+    bool selected = false,
+    required VoidCallback? onTap,
+  }) {
+    final bg = selected ? Colors.white : Colors.white10;
+    final fg = selected ? Colors.black : Colors.white;
 
-class VideoHeroPlayer extends StatefulWidget {
-  final PlayerMode mode;
-
-  final YoutubePlayerController? yt;
-  final VideoPlayerController? vp;
-
-  final String thumbUrl;
-  final Color accent;
-
-  final VoidCallback? onYoutubeFullscreen;
-  final Future<void> Function()? onMp4Fullscreen;
-
-  const VideoHeroPlayer({
-    super.key,
-    required this.mode,
-    required this.thumbUrl,
-    required this.accent,
-    this.yt,
-    this.vp,
-    this.onYoutubeFullscreen,
-    this.onMp4Fullscreen,
-  });
-
-  @override
-  State<VideoHeroPlayer> createState() => _VideoHeroPlayerState();
-}
-
-class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
-  bool _mp4OverlayVisible = true;
-  Timer? _overlayTimer;
-
-  bool _showSeekToast = false;
-  String _seekToastText = "";
-  Timer? _seekToastTimer;
-
-  @override
-  void didUpdateWidget(covariant VideoHeroPlayer oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final becameMp4 = widget.mode == PlayerMode.mp4 && oldWidget.mode != PlayerMode.mp4;
-    if (becameMp4) _showMp4Overlay(autoHide: true);
-  }
-
-  @override
-  void dispose() {
-    _overlayTimer?.cancel();
-    _seekToastTimer?.cancel();
-    super.dispose();
-  }
-
-  Widget _netImage(String url, {BoxFit fit = BoxFit.cover, int? memW}) {
-    final u = url.trim();
-    if (u.isEmpty) return Container(color: Colors.white10);
-
-    return CachedNetworkImage(
-      imageUrl: u,
-      fit: fit,
-      fadeInDuration: const Duration(milliseconds: 120),
-      memCacheWidth: memW ?? 900,
-      placeholder: (_, __) => Container(
-        color: Colors.white10,
-        alignment: Alignment.center,
-        child: const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white10),
         ),
-      ),
-      errorWidget: (_, __, ___) => Container(
-        color: Colors.white10,
-        alignment: Alignment.center,
-        child: const Icon(Icons.image_not_supported_outlined, color: Colors.white54),
+        child: Icon(icon, color: fg, size: 18),
       ),
     );
   }
 
-  void _showSeekToastNow(String text) {
-    _seekToastTimer?.cancel();
-    if (!mounted) return;
-    setState(() {
-      _seekToastText = text;
-      _showSeekToast = true;
-    });
-    _seekToastTimer = Timer(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      setState(() => _showSeekToast = false);
-    });
+  Widget _descriptionAndTags() {
+    final desc = (_current.description ?? widget.description ?? "").trim();
+    final tags = _current.tags.isNotEmpty
+        ? _current.tags
+        : (widget.tags ?? const ["Kids", "Education", "Islamic Studies", "Animation"]);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (desc.isNotEmpty)
+            Text(
+              desc,
+              style: const TextStyle(color: Colors.white70, height: 1.5),
+            ),
+          if (desc.isNotEmpty) const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: tags.take(12).map((t) => _tag(t)).toList(),
+          ),
+        ],
+      ),
+    );
   }
 
-  void _showMp4Overlay({bool autoHide = true}) {
-    _overlayTimer?.cancel();
-    if (!mounted) return;
-    if (!_mp4OverlayVisible) setState(() => _mp4OverlayVisible = true);
-
-    if (autoHide) {
-      _overlayTimer = Timer(const Duration(seconds: 3), () {
-        if (!mounted) return;
-        if (_mp4OverlayVisible) setState(() => _mp4OverlayVisible = false);
-      });
-    }
+  Widget _tag(String t) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white10,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: Text(
+        t,
+        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+      ),
+    );
   }
 
-  void _toggleMp4Overlay() {
-    if (!mounted) return;
-    final next = !_mp4OverlayVisible;
-    setState(() => _mp4OverlayVisible = next);
-    if (next) _showMp4Overlay(autoHide: true);
+  Widget _moreEpisodes() {
+    final list = _episodes;
+    if (list.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  "More Episodes",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {},
+                child: const Text("See All"),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...list.take(3).map((ep) => _episodeTile(ep)).toList(),
+        ],
+      ),
+    );
   }
 
-  Future<void> _toggleMp4PlayPause() async {
-    final c = widget.vp;
-    if (c == null) return;
-
-    if (c.value.isPlaying) {
-      await c.pause();
-      _showMp4Overlay(autoHide: false);
-    } else {
-      await c.play();
-      _showMp4Overlay(autoHide: true);
-    }
-    if (mounted) setState(() {});
+  Widget _episodeTile(EpisodeItem ep) {
+    return InkWell(
+      onTap: () => _selectEpisode(ep),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.white10,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: 120,
+                height: 70,
+                color: Colors.white10,
+                child: ep.thumbUrl.trim().isEmpty
+                    ? const Icon(Icons.image, color: Colors.white24)
+                    : Image.network(ep.thumbUrl, fit: BoxFit.cover),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ep.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    (ep.description ?? "").isEmpty ? " " : ep.description!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white54, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text("45m", style: TextStyle(color: Colors.white54)),
+          ],
+        ),
+      ),
+    );
   }
 
-  Future<void> _seekBy(Duration d) async {
-    final c = widget.vp;
-    if (c == null || !c.value.isInitialized) return;
+  Widget _moreLikeThis() {
+    final list = _moreLike;
+    if (list.isEmpty) return const SizedBox.shrink();
 
-    final pos = c.value.position;
-    final dur = c.value.duration;
-
-    var next = pos + d;
-    if (next < Duration.zero) next = Duration.zero;
-    if (next > dur) next = dur;
-
-    await c.seekTo(next);
-    _showMp4Overlay(autoHide: true);
-
-    final sec = d.inSeconds;
-    _showSeekToastNow(sec >= 0 ? "+${sec}s" : "${sec}s");
-
-    if (mounted) setState(() {});
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "More Like This",
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: min(9, list.length),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 2 / 3,
+            ),
+            itemBuilder: (_, i) => _poster(list[i]),
+          ),
+        ],
+      ),
+    );
   }
 
-  void _handleMp4DoubleTap(TapDownDetails details, BoxConstraints bc) {
-    final x = details.localPosition.dx;
-    if (x < bc.maxWidth / 2) {
-      _seekBy(const Duration(seconds: -10));
-    } else {
-      _seekBy(const Duration(seconds: 10));
-    }
+  Widget _poster(EpisodeItem v) {
+    return InkWell(
+      onTap: () => _selectEpisode(v),
+      borderRadius: BorderRadius.circular(14),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Container(color: Colors.white10),
+            if (v.thumbUrl.trim().isNotEmpty)
+              Image.network(v.thumbUrl, fit: BoxFit.cover),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.55),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 8,
+              child: Text(
+                v.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
-  Widget _seekToast() {
-    return AnimatedOpacity(
-      opacity: _showSeekToast ? 1.0 : 0.0,
-      duration: const Duration(milliseconds: 150),
+  Widget _brightnessOverlay() {
+    if (!_showBrightnessOverlay) return const SizedBox.shrink();
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: 90,
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.55),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white.withOpacity(0.10)),
+            color: Colors.black.withOpacity(.65),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white10),
           ),
-          child: Text(
-            _seekToastText,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.brightness_6, color: Colors.white),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 140,
+                child: LinearProgressIndicator(
+                  value: _brightness,
+                  backgroundColor: Colors.white10,
+                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                "${(_brightness * 100).round()}%",
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w900),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final thumb = widget.thumbUrl;
-
-    // ---- YOUTUBE ----
-    if (widget.mode == PlayerMode.youtube && widget.yt != null) {
-      return AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _netImage(thumb, fit: BoxFit.cover, memW: 900),
-            YoutubePlayerBuilder(
-              player: YoutubePlayer(
-                controller: widget.yt!,
-                showVideoProgressIndicator: true,
-                progressIndicatorColor: widget.accent,
-                bottomActions: const [
-                  CurrentPosition(),
-                  ProgressBar(isExpanded: true),
-                  RemainingDuration(),
-                  FullScreenButton(),
-                ],
-              ),
-              builder: (context, player) => player,
-            ),
-          ],
-        ),
-      );
-    }
-
-    // ---- MP4 ----
-    if (widget.mode == PlayerMode.mp4 && widget.vp != null && widget.vp!.value.isInitialized) {
-      return LayoutBuilder(
-        builder: (context, bc) {
-          return AspectRatio(
-            aspectRatio: 16 / 9,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _toggleMp4Overlay,
-              onDoubleTapDown: (d) => _handleMp4DoubleTap(d, bc),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _netImage(thumb, fit: BoxFit.cover, memW: 900),
-                  ClipRect(
-                    child: FittedBox(
-                      fit: BoxFit.cover,
-                      alignment: Alignment.center,
-                      child: SizedBox(
-                        width: widget.vp!.value.size.width,
-                        height: widget.vp!.value.size.height,
-                        child: VideoPlayer(widget.vp!),
-                      ),
-                    ),
-                  ),
-                  _seekToast(),
-                  AnimatedOpacity(
-                    opacity: _mp4OverlayVisible ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 180),
-                    child: IgnorePointer(
-                      ignoring: !_mp4OverlayVisible,
-                      child: Container(
-                        color: Colors.black.withOpacity(0.20),
-                        child: Stack(
-                          children: [
-                            Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    iconSize: 54,
-                                    color: Colors.white,
-                                    icon: const Icon(Icons.replay_10),
-                                    onPressed: () => _seekBy(const Duration(seconds: -10)),
-                                  ),
-                                  IconButton(
-                                    iconSize: 74,
-                                    color: Colors.white,
-                                    icon: Icon(
-                                      widget.vp!.value.isPlaying
-                                          ? Icons.pause_circle_outline
-                                          : Icons.play_circle_outline,
-                                    ),
-                                    onPressed: _toggleMp4PlayPause,
-                                  ),
-                                  IconButton(
-                                    iconSize: 54,
-                                    color: Colors.white,
-                                    icon: const Icon(Icons.forward_10),
-                                    onPressed: () => _seekBy(const Duration(seconds: 10)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Positioned(
-                              left: 10,
-                              right: 10,
-                              bottom: 6,
-                              child: VideoProgressIndicator(
-                                widget.vp!,
-                                allowScrubbing: true,
-                                colors: VideoProgressColors(
-                                  playedColor: widget.accent,
-                                  bufferedColor: Colors.white30,
-                                  backgroundColor: Colors.white12,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              right: 6,
-                              top: 6,
-                              child: IconButton(
-                                icon: const Icon(Icons.fullscreen, color: Colors.white),
-                                onPressed: () async {
-                                  _showMp4Overlay(autoHide: false);
-                                  await widget.onMp4Fullscreen?.call();
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    }
-
-    // ---- NONE ----
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _netImage(thumb, fit: BoxFit.cover, memW: 900),
-          Container(color: Colors.black.withOpacity(0.72)),
-          const Center(child: Icon(Icons.error_outline, color: Colors.white70, size: 46)),
-        ],
-      ),
-    );
-  }
-}
-
-/* ============================================================
-   MP4 Fullscreen Page (Merged)
-   ============================================================ */
-
-class Mp4FullScreenPage extends StatefulWidget {
-  final VideoPlayerController controller;
-  final Color accent;
-  final double initialBrightness;
-  final ValueChanged<double> onBrightness;
-
-  const Mp4FullScreenPage({
-    super.key,
-    required this.controller,
-    required this.accent,
-    required this.initialBrightness,
-    required this.onBrightness,
-  });
-
-  @override
-  State<Mp4FullScreenPage> createState() => _Mp4FullScreenPageState();
-}
-
-class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
-  bool overlay = true;
-  Timer? _overlayTimer;
-
-  double brightness = 0.5;
-
-  String toastText = "";
-  bool showToast = false;
-  Timer? toastTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    brightness = widget.initialBrightness;
-
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-
-    _showOverlay(autoHide: true);
-  }
-
-  @override
-  void dispose() {
-    _overlayTimer?.cancel();
-    toastTimer?.cancel();
-
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-
-    super.dispose();
-  }
-
-  void _showOverlay({bool autoHide = true}) {
-    _overlayTimer?.cancel();
-    if (!mounted) return;
-    if (!overlay) setState(() => overlay = true);
-
-    if (autoHide) {
-      _overlayTimer = Timer(const Duration(seconds: 3), () {
-        if (!mounted) return;
-        if (overlay) setState(() => overlay = false);
-      });
-    }
-  }
-
-  void _showSeekToast(String text) {
-    toastTimer?.cancel();
-    if (!mounted) return;
-    setState(() {
-      toastText = text;
-      showToast = true;
-    });
-    toastTimer = Timer(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      setState(() => showToast = false);
-    });
-  }
-
-  Future<void> _seekBy(Duration d) async {
-    final c = widget.controller;
-    if (!c.value.isInitialized) return;
-
-    final pos = c.value.position;
-    final dur = c.value.duration;
-
-    var next = pos + d;
-    if (next < Duration.zero) next = Duration.zero;
-    if (next > dur) next = dur;
-
-    await c.seekTo(next);
-
-    final sec = d.inSeconds;
-    _showSeekToast(sec >= 0 ? "+${sec}s" : "${sec}s");
-    _showOverlay(autoHide: true);
-
-    if (mounted) setState(() {});
-  }
-
-  void _handleDoubleTap(TapDownDetails d, BoxConstraints bc) {
-    final x = d.localPosition.dx;
-    if (x < bc.maxWidth / 2) {
-      _seekBy(const Duration(seconds: -10));
-    } else {
-      _seekBy(const Duration(seconds: 10));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.controller;
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: LayoutBuilder(
-        builder: (context, bc) {
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              setState(() => overlay = !overlay);
-              if (overlay) _showOverlay(autoHide: true);
-            },
-            onDoubleTapDown: (d) => _handleDoubleTap(d, bc),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned.fill(
-                  child: ClipRect(
-                    child: FittedBox(
-                      fit: BoxFit.cover,
-                      alignment: Alignment.center,
-                      child: SizedBox(
-                        width: c.value.size.width,
-                        height: c.value.size.height,
-                        child: VideoPlayer(c),
-                      ),
-                    ),
-                  ),
-                ),
-                AnimatedOpacity(
-                  opacity: showToast ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 150),
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.55),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withOpacity(0.10)),
-                      ),
-                      child: Text(
-                        toastText,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
-                      ),
-                    ),
-                  ),
-                ),
-                AnimatedOpacity(
-                  opacity: overlay ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  child: IgnorePointer(
-                    ignoring: !overlay,
-                    child: Container(
-                      color: Colors.black.withOpacity(0.25),
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            left: 10,
-                            right: 10,
-                            top: 18,
-                            child: Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                                  onPressed: () => Navigator.of(context).pop(),
-                                ),
-                                const Spacer(),
-                                const Icon(Icons.brightness_6, color: Colors.white70, size: 18),
-                                const SizedBox(width: 8),
-                                SizedBox(
-                                  width: 160,
-                                  child: Slider(
-                                    value: brightness,
-                                    min: 0,
-                                    max: 1,
-                                    onChanged: (v) {
-                                      setState(() => brightness = v);
-                                      widget.onBrightness(v);
-                                      _showOverlay(autoHide: true);
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Center(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  iconSize: 54,
-                                  color: Colors.white,
-                                  icon: const Icon(Icons.replay_10),
-                                  onPressed: () => _seekBy(const Duration(seconds: -10)),
-                                ),
-                                IconButton(
-                                  iconSize: 74,
-                                  color: Colors.white,
-                                  icon: Icon(
-                                    c.value.isPlaying ? Icons.pause_circle_outline : Icons.play_circle_outline,
-                                  ),
-                                  onPressed: () async {
-                                    if (c.value.isPlaying) {
-                                      await c.pause();
-                                      _showOverlay(autoHide: false);
-                                    } else {
-                                      await c.play();
-                                      _showOverlay(autoHide: true);
-                                    }
-                                    if (mounted) setState(() {});
-                                  },
-                                ),
-                                IconButton(
-                                  iconSize: 54,
-                                  color: Colors.white,
-                                  icon: const Icon(Icons.forward_10),
-                                  onPressed: () => _seekBy(const Duration(seconds: 10)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Positioned(
-                            left: 14,
-                            right: 14,
-                            bottom: 14 + bottomInset,
-                            child: VideoProgressIndicator(
-                              c,
-                              allowScrubbing: true,
-                              colors: VideoProgressColors(
-                                playedColor: widget.accent,
-                                bufferedColor: Colors.white30,
-                                backgroundColor: Colors.white12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+  String _fmt(int n) {
+    if (n >= 1000000) return "${(n / 1000000).toStringAsFixed(1)}M";
+    if (n >= 1000) return "${(n / 1000).toStringAsFixed(1)}K";
+    return "$n";
   }
 }
