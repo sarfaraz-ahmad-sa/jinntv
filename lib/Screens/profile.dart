@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../controllers/theme_controller.dart';
@@ -15,6 +16,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  static const Color _bg = Color(0xFF0B0F14);
+
   bool _loading = true;
   String? _error;
 
@@ -33,7 +36,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      // 1) session
       final session = await DBHelper.getSession();
       if (session == null || (session['userid'] ?? '').toString().isEmpty) {
         setState(() {
@@ -42,6 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
         return;
       }
+
       Map<String, dynamic>? user =
           await DBHelper.fetchUser(session['userid'].toString());
 
@@ -113,49 +116,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = context.watch<ThemeController>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        centerTitle: true,
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _loadProfile,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      backgroundColor: _bg,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : (_error != null)
-              ? _errorView(context)
-              : _profileView(context, theme),
+              ? _errorView()
+              : _profileView(theme),
     );
   }
 
-  Widget _errorView(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _error ?? 'Something went wrong',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _loadProfile,
-              child: const Text("Retry"),
-            ),
-          ],
+  Widget _errorView() {
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        backgroundColor: _bg,
+        elevation: 0,
+        foregroundColor: Colors.white,
+        title: const Text('You', style: TextStyle(fontWeight: FontWeight.w900)),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _error ?? 'Something went wrong',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.redAccent),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _loadProfile,
+                child: const Text("Retry"),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _profileView(BuildContext context, ThemeController theme) {
+  Widget _profileView(ThemeController theme) {
     final u = _user!;
 
     final name = (u['display_name']?.toString().trim().isNotEmpty == true)
@@ -169,238 +171,402 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final saved = (u['saved'] ?? 0).toString();
     final hours = (u['hours'] ?? 0).toString();
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _profileHeader(
-          context,
-          name: name,
-          email: email,
-          watched: watched,
-          saved: saved,
-          hours: hours,
+    return CustomScrollView(
+      physics: const ClampingScrollPhysics(),
+      slivers: [
+        SliverAppBar(
+          pinned: true,
+          backgroundColor: _bg,
+          elevation: 0,
+          foregroundColor: Colors.white,
+          title: const Text('You', style: TextStyle(fontWeight: FontWeight.w900)),
+          actions: [
+            IconButton(
+              tooltip: 'Refresh',
+              onPressed: _loadProfile,
+              icon: const Icon(Icons.refresh),
+            ),
+            IconButton(
+              tooltip: 'Logout',
+              onPressed: _confirmLogout,
+              icon: const Icon(Icons.logout),
+            ),
+          ],
         ),
-        const SizedBox(height: 24),
-        _sectionTitle(context, 'Account Details'),
-        _accountDetails(
-          context,
-          name: name,
-          email: email,
-          phone: phone,
-          joinDate: joinDate,
-        ),
-        const SizedBox(height: 24),
-        _sectionTitle(context, 'Preferences'),
-        _preferences(context, theme),
-        const SizedBox(height: 24),
-        _logoutButton(context),
-        const SizedBox(height: 16),
-        const Center(
-          child: Text(
-            'JinnTV v1.0.0',
-            style: TextStyle(color: Colors.grey),
+
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _profileCard(
+                  name: name,
+                  email: email,
+                  watched: watched,
+                  saved: saved,
+                  hours: hours,
+                ),
+                const SizedBox(height: 14),
+
+                _quickActionsRow(
+                  onHistory: () => _snack('History (todo)'),
+                  onSaved: () => _snack('Saved (todo)'),
+                  onSettings: () => _snack('Settings (todo)'),
+                  onHelp: () => _snack('Help (todo)'),
+                ),
+
+                const SizedBox(height: 16),
+
+                _sectionTitle('Library'),
+                const SizedBox(height: 10),
+                _sectionBox(children: [
+                  _tile(
+                    icon: Icons.history,
+                    title: 'History',
+                    subtitle: 'Videos you watched',
+                    onTap: () => _snack('History (todo)'),
+                  ),
+                  _divider(),
+                  _tile(
+                    icon: Icons.bookmark_outline,
+                    title: 'Watch later',
+                    subtitle: 'Saved videos',
+                    onTap: () => _snack('Watch later (todo)'),
+                  ),
+                  _divider(),
+                  _tile(
+                    icon: Icons.download_outlined,
+                    title: 'Downloads',
+                    subtitle: 'Offline (if enabled)',
+                    onTap: () => _snack('Downloads (todo)'),
+                  ),
+                ]),
+
+                const SizedBox(height: 16),
+
+                _sectionTitle('Account'),
+                const SizedBox(height: 10),
+                _sectionBox(children: [
+                  _tile(
+                    icon: Icons.person_outline,
+                    title: 'Full name',
+                    subtitle: name,
+                    onTap: () => _snack('Edit name (todo)'),
+                  ),
+                  _divider(),
+                  _tile(
+                    icon: Icons.email_outlined,
+                    title: 'Email',
+                    subtitle: email.isEmpty ? '-' : email,
+                    onTap: () {},
+                  ),
+                  _divider(),
+                  _tile(
+                    icon: Icons.phone_outlined,
+                    title: 'Phone',
+                    subtitle: phone.isEmpty ? '-' : phone,
+                    onTap: () => _snack('Edit phone (todo)'),
+                  ),
+                  _divider(),
+                  _tile(
+                    icon: Icons.calendar_month_outlined,
+                    title: 'Member since',
+                    subtitle: joinDate.isEmpty ? '-' : joinDate,
+                    onTap: () {},
+                  ),
+                ]),
+
+                const SizedBox(height: 16),
+
+                _sectionTitle('Preferences'),
+                const SizedBox(height: 10),
+                _sectionBox(children: [
+                  SwitchListTile(
+                    value: theme.themeMode == ThemeMode.dark,
+                    title: const Text(
+                      'Dark Theme',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'Toggle dark/light mode',
+                      style: TextStyle(color: Colors.white54),
+                    ),
+                    secondary: const Icon(Icons.dark_mode, color: Colors.white70),
+                    activeColor: Colors.white,
+                    onChanged: (value) {
+                      value
+                          ? context.read<ThemeController>().setDark()
+                          : context.read<ThemeController>().setLight();
+                    },
+                  ),
+                  _divider(),
+                  _tile(
+                    icon: Icons.notifications_none,
+                    title: 'Notifications',
+                    subtitle: 'Manage notifications',
+                    onTap: () => _snack('Notifications (todo)'),
+                  ),
+                ]),
+
+                const SizedBox(height: 16),
+
+                _sectionTitle('Admin / Debug'),
+                const SizedBox(height: 10),
+                _sectionBox(children: [
+                  _tile(
+                    icon: Icons.cleaning_services_outlined,
+                    title: 'Clear cache',
+                    subtitle: 'Remove temporary stored data',
+                    onTap: () => _snack('Clear cache (todo)'),
+                  ),
+                  _divider(),
+                  _tile(
+                    icon: Icons.bug_report_outlined,
+                    title: 'Debug logs',
+                    subtitle: 'Open logs screen (if you have)',
+                    onTap: () => _snack('Open logs (todo)'),
+                  ),
+                ]),
+
+                const SizedBox(height: 16),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor: Colors.redAccent.withOpacity(0.12),
+                      foregroundColor: Colors.redAccent,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _confirmLogout,
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+                const Center(
+                  child: Text('JinnTV v1.0.0', style: TextStyle(color: Colors.white38)),
+                ),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
 
-  // ================= WIDGETS =================
+  // ================= UI PIECES =================
 
-  Widget _profileHeader(
-    BuildContext context, {
+  Widget _profileCard({
     required String name,
     required String email,
     required String watched,
     required String saved,
     required String hours,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6D28D9), Color(0xFF9333EA)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          Row(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withOpacity(0.10)),
+          ),
+          child: Row(
             children: [
               Stack(
                 children: [
                   const CircleAvatar(
-                    radius: 40,
-                    backgroundColor: Colors.white24,
-                    child: Icon(Icons.person, size: 40, color: Colors.white),
+                    radius: 26,
+                    backgroundColor: Colors.white12,
+                    child: Icon(Icons.person, color: Colors.white70),
                   ),
                   Positioned(
-                    bottom: 0,
                     right: 0,
-                    child: CircleAvatar(
-                      radius: 14,
-                      backgroundColor: Colors.purpleAccent,
-                      child: const Icon(Icons.edit, size: 14, color: Colors.white),
+                    bottom: 0,
+                    child: Container(
+                      height: 18,
+                      width: 18,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.12),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: const Icon(Icons.edit, size: 12, color: Colors.white70),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       name,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(color: Colors.white),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
-                      email,
-                      style: const TextStyle(color: Colors.white70),
+                      email.isEmpty ? '—' : email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white54, fontSize: 12),
                     ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        _chip('$watched videos'),
+                        const SizedBox(width: 8),
+                        _chip('${hours}h watch'),
+                        const SizedBox(width: 8),
+                        _chip('$saved saved'),
+                      ],
+                    )
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          const Divider(color: Colors.white24),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _stat('$watched', 'Videos'),
-              _stat('${hours}h', 'Watch Time'),
-              _stat('$saved', 'Saved'),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _stat(String value, String label) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+  Widget _chip(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: Colors.white.withOpacity(0.06),
+        border: Border.all(color: Colors.white.withOpacity(0.10)),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white70,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
         ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _sectionTitle(BuildContext context, String text) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.titleMedium,
-    );
-  }
-
-  Widget _accountDetails(
-    BuildContext context, {
-    required String name,
-    required String email,
-    required String phone,
-    required String joinDate,
+  Widget _quickActionsRow({
+    required VoidCallback onHistory,
+    required VoidCallback onSaved,
+    required VoidCallback onSettings,
+    required VoidCallback onHelp,
   }) {
-    return _card(
-      context,
+    return Row(
       children: [
-        _infoTile(Icons.person, 'Full Name', name),
-        _divider(context),
-        _infoTile(Icons.email, 'Email', email),
-        _divider(context),
-        _infoTile(Icons.phone, 'Phone', phone.isEmpty ? '-' : phone),
-        _divider(context),
-        _infoTile(Icons.calendar_today, 'Member Since', joinDate.isEmpty ? '-' : joinDate),
+        Expanded(child: _quickBtn(Icons.history, 'History', onHistory)),
+        const SizedBox(width: 10),
+        Expanded(child: _quickBtn(Icons.bookmark_outline, 'Saved', onSaved)),
+        const SizedBox(width: 10),
+        Expanded(child: _quickBtn(Icons.settings, 'Settings', onSettings)),
+        const SizedBox(width: 10),
+        Expanded(child: _quickBtn(Icons.help_outline, 'Help', onHelp)),
       ],
     );
   }
 
-  Widget _preferences(BuildContext context, ThemeController theme) {
-    return _card(
-      context,
-      children: [
-        ListTile(
-          leading: const Icon(Icons.notifications, color: Colors.purpleAccent),
-          title: const Text('Push Notifications'),
-          subtitle: const Text('Manage notifications'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () {},
+  Widget _quickBtn(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withOpacity(0.10)),
         ),
-        _divider(context),
-        SwitchListTile(
-          value: theme.themeMode == ThemeMode.dark,
-          title: const Text('Dark Theme'),
-          subtitle: const Text('Toggle dark/light mode'),
-          onChanged: (value) {
-            value
-                ? context.read<ThemeController>().setDark()
-                : context.read<ThemeController>().setLight();
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _logoutButton(BuildContext context) {
-    return ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.red.withOpacity(0.1),
-        foregroundColor: Colors.red,
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+        child: Column(
+          children: [
+            Icon(icon, color: Colors.white70),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 12,
+              ),
+            ),
+          ],
         ),
       ),
-      icon: const Icon(Icons.logout),
-      label: const Text('Logout'),
-      onPressed: _confirmLogout,
     );
   }
 
-  Widget _card(BuildContext context, {required List<Widget> children}) {
+  Widget _sectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+        color: Colors.white70,
+        fontWeight: FontWeight.w900,
+      ),
+    );
+  }
+
+  Widget _sectionBox({required List<Widget> children}) {
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: Colors.white.withOpacity(0.06),
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.10)),
       ),
       child: Column(children: children),
     );
   }
 
-  Widget _infoTile(IconData icon, String label, String value) {
+  Widget _tile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
     return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       leading: CircleAvatar(
-        backgroundColor: Colors.purpleAccent,
-        child: Icon(icon, color: Colors.white, size: 18),
+        radius: 18,
+        backgroundColor: Colors.white.withOpacity(0.06),
+        child: Icon(icon, color: Colors.white70, size: 18),
       ),
-      title: Text(label, style: const TextStyle(fontSize: 12)),
-      subtitle: Text(value),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () {},
+      title: Text(
+        title,
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+      ),
+      subtitle: Text(
+        subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: Colors.white54, fontSize: 12),
+      ),
+      trailing: const Icon(Icons.chevron_right, color: Colors.white38),
     );
   }
 
-  Widget _divider(BuildContext context) {
-    return Divider(
-      height: 1,
-      color: Theme.of(context).dividerColor,
-    );
+  Widget _divider() => Divider(height: 1, color: Colors.white.withOpacity(0.08));
+
+  void _snack(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 }
