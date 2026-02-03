@@ -64,7 +64,7 @@ class _SearchScreenState extends State<SearchScreen> {
       final uri = Uri.parse(api).replace(queryParameters: {
         "keyword": q,
         "page": "1",
-        "limit": "30",
+        "limit": "50",
       });
 
       final res = await http.get(uri);
@@ -175,7 +175,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 15),
       itemCount: results.length,
       itemBuilder: (_, i) => _VideoCard(
         video: results[i],
@@ -253,10 +253,10 @@ class _VideoCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(18),
               child: AspectRatio(
-                aspectRatio: 16 / 9,
+                aspectRatio: 10 / 9,
                 child: CachedNetworkImage(
                   imageUrl: video.thumbnailUrl ?? "",
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                   placeholder: (_, __) =>
                       Container(color: Colors.white10),
                   errorWidget: (_, __, ___) =>
@@ -264,7 +264,7 @@ class _VideoCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 5),
 
             // Title
             Text(
