@@ -37,7 +37,8 @@ class AboutUsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: _TopBar(
-        title: 'About Us',
+        title: '',
+        // title: 'About Us',
         onBack: () => Navigator.maybePop(context),
       ),
       body: SafeArea(
@@ -131,9 +132,35 @@ class _StatItem {
   const _StatItem(this.value, this.label);
 }
 
+// class _TopBar extends StatelessWidget implements PreferredSizeWidget {
+//   final String title;
+//   final VoidCallback onBack;
+
+//   const _TopBar({required this.title, required this.onBack});
+
+//   @override
+//   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+//   @override
+//   Widget build(BuildContext context) {
+//     final theme = Theme.of(context);
+//     return AppBar(
+//       backgroundColor: theme.appBarTheme.backgroundColor,
+//       elevation: 0,
+//       leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: onBack),
+//       title: Text(title),
+//       centerTitle: true,
+//     );
+//   }
+// }
+// ✅ Replace your _TopBar with this version (logo + centered title)
+
 class _TopBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final VoidCallback onBack;
+
+  // ✅ your logo path
+  static const String _logoAsset = 'assets/images/logo.png';
 
   const _TopBar({required this.title, required this.onBack});
 
@@ -143,15 +170,38 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return AppBar(
       backgroundColor: theme.appBarTheme.backgroundColor,
       elevation: 0,
-      leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: onBack),
-      title: Text(title),
+
+      // back button
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: onBack,
+      ),
+
+      // ✅ logo + title (YouTube style)
+      titleSpacing: 0,
+      title: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+           child: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+
       centerTitle: true,
     );
   }
 }
+
 
 class _Section extends StatelessWidget {
   final String title;
