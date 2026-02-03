@@ -966,38 +966,169 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     );
   }
 
-  Widget _moreEpisodes() {
-    final list = _episodes.where((e) => e.isPlayable).toList();
-    if (list.isEmpty) return const SizedBox.shrink();
+Widget _moreEpisodes() {
+  final list = _episodes.where((e) => e.isPlayable).toList();
+  if (list.isEmpty) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  "More Episodes",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                  ),
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                "More Episodes",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
-              TextButton(
-                onPressed: () {},
-                child: const Text("See All"),
-              ),
-            ],
+            ),
+          
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: min(6, list.length), // show 6 like YouTube
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (_, i) => _ytEpisodeTile(list[i]),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _ytEpisodeTile(EpisodeItem ep) {
+  return InkWell(
+    onTap: () => _openItem(ep),
+    borderRadius: BorderRadius.circular(12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ✅ 16:9 thumbnail
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 150,
+            height: 84, // ~16:9
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(color: Colors.white10),
+                if (ep.thumbUrl.trim().isNotEmpty)
+                  Image.network(ep.thumbUrl, fit: BoxFit.cover)
+                else
+                  const Icon(Icons.image, color: Colors.white24),
+
+                // subtle bottom gradient
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.35),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+
+                // ✅ Duration badge (optional)
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.75),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      _episodeDurationText(ep), // implement or static
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          ...list.take(3).map((ep) => _episodeTile(ep)).toList(),
-        ],
-      ),
-    );
-  }
+        ),
+
+        const SizedBox(width: 10),
+
+        // ✅ Title + meta
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ep.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+
+                Text(
+                  _episodeMetaText(ep),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.65),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // ✅ 3-dot menu
+      
+      ],
+    ),
+  );
+}
+
+String _episodeMetaText(EpisodeItem ep) {
+  // YouTube style: channel • views • time
+  // Replace with real fields if available.
+  final desc = (ep.description ?? "").trim();
+  if (desc.isEmpty) return "JinnTV • Episode";
+  return desc; // or: "JinnTV • $desc"
+}
+
+String _episodeDurationText(EpisodeItem ep) {
+  // If you don’t have duration from API, return blank or default.
+  return "12:34";
+}
+
+void _openAllEpisodes(List<EpisodeItem> list) {
+  // Navigate to your see-all screen
+  // Navigator.push(context, MaterialPageRoute(builder: (_) => EpisodesAllScreen(list: list)));
+}
+
+
 
   Widget _episodeTile(EpisodeItem ep) {
     return InkWell(
