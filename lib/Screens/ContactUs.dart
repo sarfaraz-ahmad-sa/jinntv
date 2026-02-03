@@ -200,9 +200,9 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
             ),
             title: Row(
               children: [
-                Image.asset('assets/images/jinn-tv-logo.png', height: 26),
+                Image.asset('assets/images/jinn-tv-logo.png', height: 40),
                 const SizedBox(width: 10),
-                const Text('Contact'),
+                const Text(''),
               ],
             ),
             bottom: PreferredSize(
