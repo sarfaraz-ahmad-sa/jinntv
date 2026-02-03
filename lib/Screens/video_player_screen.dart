@@ -135,6 +135,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   int _comments = 0;
   String? _channelId;
 
+  // ✅ NEW: published date + match score
+  DateTime? _publishedAt;
+  int _matchPercent = 0;
+
   // UI state for actions
   bool _liked = false;
   bool _disliked = false;
@@ -253,6 +257,26 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       if (!mounted) return;
       setState(() => _showBrightnessOverlay = false);
     });
+  }
+
+  // ✅ NEW: "match" heuristic (YouTube doesn't provide Match%)
+  int _calcMatchPercent({required int views, required int likes, required int comments}) {
+    if (views <= 0) return 0;
+
+    final likeRate = likes / views; // 0.01 = 1%
+    final commentRate = comments / views;
+
+    double score = (likeRate * 9000) + (commentRate * 12000);
+    int pct = score.round();
+
+    if (pct < 0) pct = 0;
+    if (pct > 99) pct = 99;
+
+    // make it realistic on low views
+    if (views < 200) pct = min(pct, 75);
+    if (views < 50) pct = min(pct, 65);
+
+    return pct;
   }
 
   // ✅ fetch detail + related videos from your API
@@ -439,11 +463,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       final snip = (item["snippet"] ?? {}) as Map<String, dynamic>;
 
       int toInt(dynamic v) => int.tryParse("${v ?? 0}") ?? 0;
+      DateTime? toDate(dynamic v) {
+        final s = "${v ?? ""}".trim();
+        if (s.isEmpty) return null;
+        return DateTime.tryParse(s); // publishedAt is ISO8601
+      }
 
       final views = toInt(stats["viewCount"]);
       final likes = toInt(stats["likeCount"]);
       final comments = toInt(stats["commentCount"]);
       final chId = "${snip["channelId"] ?? ""}".trim();
+
+      // ✅ NEW: date + match
+      final publishedAt = toDate(snip["publishedAt"]);
+      final matchPct = _calcMatchPercent(views: views, likes: likes, comments: comments);
 
       if (!mounted || gen != _loadGen) return;
       setState(() {
@@ -451,6 +484,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         _likes = likes;
         _comments = comments;
         _channelId = chId.isEmpty ? null : chId;
+
+        _publishedAt = publishedAt;
+        _matchPercent = matchPct;
       });
     } catch (_) {}
   }
@@ -547,9 +583,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       _current = ep;
       loading = true;
       err = null;
+
       _views = 0;
       _likes = 0;
       _comments = 0;
+      _channelId = null;
+
+      // ✅ reset new meta too
+      _publishedAt = null;
+      _matchPercent = 0;
+
       _liked = false;
       _disliked = false;
       _addedToList = false;
@@ -569,24 +612,35 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF0B0F14),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF0B0F14),
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: _handleBack,
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.search, color: Colors.white),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SearchScreen()),
-              ),
-            ),
-            const SizedBox(width: 6),
-          ],
-        ),
+       appBar: AppBar(
+  backgroundColor: const Color(0xFF0B0F14),
+  elevation: 0,
+  leadingWidth: 48,
+  leading: IconButton(
+    icon: const Icon(Icons.arrow_back, color: Colors.white),
+    onPressed: _handleBack,
+  ),
+  titleSpacing: 0,
+  title: Row(
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
+      ),
+    ],
+  ),
+  actions: [
+    IconButton(
+      icon: const Icon(Icons.search, color: Colors.white),
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SearchScreen()),
+      ),
+    ),
+    const SizedBox(width: 6),
+  ],
+),
+
         body: Stack(
           children: [
             if (loading) const Center(child: CircularProgressIndicator()),
@@ -690,7 +744,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     );
   }
 
+  // ✅ 2026 + 98% Match removed; now comes from YouTube publishedAt + heuristic match
   Widget _infoSection() {
+    final year = _publishedAt?.year; // ✅ from YouTube publishedAt
+    final showMatch = _matchPercent > 0;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
       child: Column(
@@ -711,15 +769,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
             runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
-                "98% Match",
-                style: TextStyle(
-                  color: Color(0xFF38D26A),
-                  fontWeight: FontWeight.w800,
+              if (showMatch)
+                Text(
+                  "${_matchPercent}% Match",
+                  style: const TextStyle(
+                    color: Color(0xFF38D26A),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
               Text("${_fmt(_views)} views", style: const TextStyle(color: Colors.white70)),
-              const Text("2026", style: TextStyle(color: Colors.white54)),
+              if (year != null) Text("$year", style: const TextStyle(color: Colors.white54)),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
