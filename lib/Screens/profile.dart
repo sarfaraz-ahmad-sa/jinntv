@@ -179,19 +179,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
           backgroundColor: _bg,
           elevation: 0,
           foregroundColor: Colors.white,
-          title: const Text('You', style: TextStyle(fontWeight: FontWeight.w900)),
-          actions: [
-            IconButton(
-              tooltip: 'Refresh',
-              onPressed: _loadProfile,
-              icon: const Icon(Icons.refresh),
+               title: Row(
+              children: [
+                Image.asset('assets/images/jinn-tv-logo.png', height: 40),
+                const SizedBox(width: 10),
+                const Text(''),
+              ],
             ),
-            IconButton(
-              tooltip: 'Logout',
-              onPressed: _confirmLogout,
-              icon: const Icon(Icons.logout),
-            ),
-          ],
+          // actions: [
+          //   IconButton(
+          //     tooltip: 'Refresh',
+          //     onPressed: _loadProfile,
+          //     icon: const Icon(Icons.refresh),
+          //   ),
+          //   IconButton(
+          //     tooltip: 'Logout',
+          //     onPressed: _confirmLogout,
+          //     icon: const Icon(Icons.logout),
+          //   ),
+          // ],
         ),
 
         SliverToBoxAdapter(
@@ -207,41 +213,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   saved: saved,
                   hours: hours,
                 ),
-                const SizedBox(height: 14),
+                // const SizedBox(height: 14),
 
-                _quickActionsRow(
-                  onHistory: () => _snack('History (todo)'),
-                  onSaved: () => _snack('Saved (todo)'),
-                  onSettings: () => _snack('Settings (todo)'),
-                  onHelp: () => _snack('Help (todo)'),
-                ),
+                // _quickActionsRow(
+                //   onHistory: () => _snack('History (todo)'),
+                //   onSaved: () => _snack('Saved (todo)'),
+                //   onSettings: () => _snack('Settings (todo)'),
+                //   onHelp: () => _snack('Help (todo)'),
+                // ),
 
-                const SizedBox(height: 16),
+                // const SizedBox(height: 16),
 
-                _sectionTitle('Library'),
-                const SizedBox(height: 10),
-                _sectionBox(children: [
-                  _tile(
-                    icon: Icons.history,
-                    title: 'History',
-                    subtitle: 'Videos you watched',
-                    onTap: () => _snack('History (todo)'),
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.bookmark_outline,
-                    title: 'Watch later',
-                    subtitle: 'Saved videos',
-                    onTap: () => _snack('Watch later (todo)'),
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.download_outlined,
-                    title: 'Downloads',
-                    subtitle: 'Offline (if enabled)',
-                    onTap: () => _snack('Downloads (todo)'),
-                  ),
-                ]),
+                // _sectionTitle('Library'),
+                // const SizedBox(height: 10),
+                // _sectionBox(children: [
+                //   _tile(
+                //     icon: Icons.history,
+                //     title: 'History',
+                //     subtitle: 'Videos you watched',
+                //     onTap: () => _snack('History (todo)'),
+                //   ),
+                //   _divider(),
+                //   _tile(
+                //     icon: Icons.bookmark_outline,
+                //     title: 'Watch later',
+                //     subtitle: 'Saved videos',
+                //     onTap: () => _snack('Watch later (todo)'),
+                //   ),
+                //   _divider(),
+                //   _tile(
+                //     icon: Icons.download_outlined,
+                //     title: 'Downloads',
+                //     subtitle: 'Offline (if enabled)',
+                //     onTap: () => _snack('Downloads (todo)'),
+                //   ),
+                // ]),
 
                 const SizedBox(height: 16),
 
@@ -282,28 +288,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _sectionTitle('Preferences'),
                 const SizedBox(height: 10),
                 _sectionBox(children: [
-                  SwitchListTile(
-                    value: theme.themeMode == ThemeMode.dark,
-                    title: const Text(
-                      'Dark Theme',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: const Text(
-                      'Toggle dark/light mode',
-                      style: TextStyle(color: Colors.white54),
-                    ),
-                    secondary: const Icon(Icons.dark_mode, color: Colors.white70),
-                    activeColor: Colors.white,
-                    onChanged: (value) {
-                      value
-                          ? context.read<ThemeController>().setDark()
-                          : context.read<ThemeController>().setLight();
-                    },
-                  ),
+                  // SwitchListTile(
+                  //   value: theme.themeMode == ThemeMode.dark,
+                  //   title: const Text(
+                  //     'Dark Theme',
+                  //     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                  //   ),
+                  //   subtitle: const Text(
+                  //     'Toggle dark/light mode',
+                  //     style: TextStyle(color: Colors.white54),
+                  //   ),
+                  //   secondary: const Icon(Icons.dark_mode, color: Colors.white70),
+                  //   activeColor: Colors.white,
+                  //   onChanged: (value) {
+                  //     value
+                  //         ? context.read<ThemeController>().setDark()
+                  //         : context.read<ThemeController>().setLight();
+                  //   },
+                  // ),
                   _divider(),
                   _tile(
                     icon: Icons.notifications_none,
-                    title: 'Notifications',
+                    title: 'Push Notifications',
                     subtitle: 'Manage notifications',
                     onTap: () => _snack('Notifications (todo)'),
                   ),
@@ -429,15 +435,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: const TextStyle(color: Colors.white54, fontSize: 12),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _chip('$watched videos'),
-                        const SizedBox(width: 8),
-                        _chip('${hours}h watch'),
-                        const SizedBox(width: 8),
-                        _chip('$saved saved'),
-                      ],
-                    )
+                    // Row(
+                    //   children: [
+                    //     _chip('$watched videos'),
+                    //     const SizedBox(width: 8),
+                    //     _chip('${hours}h watch'),
+                    //     const SizedBox(width: 8),
+                    //     _chip('$saved saved'),
+                    //   ],
+                    // )
                   ],
                 ),
               ),
