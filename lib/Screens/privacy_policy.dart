@@ -132,9 +132,9 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
             ),
             title: Row(
               children: [
-                Image.asset('assets/images/jinn-tv-logo.png', height: 26),
+                Image.asset('assets/images/jinn-tv-logo.png', height: 40),
                 const SizedBox(width: 10),
-                const Text('Privacy'),
+                const Text(''),
               ],
             ),
             bottom: PreferredSize(
