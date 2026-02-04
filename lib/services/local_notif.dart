@@ -33,14 +33,15 @@ class LocalNotif {
     //   priority: Priority.high,
     // );
 
-    const androidDetails = AndroidNotificationDetails(
+   const androidDetails = AndroidNotificationDetails(
   'jinntv_high',
   'JinnTV Notifications',
   channelDescription: 'JinnTV push notifications',
   importance: Importance.max,
   priority: Priority.high,
-  icon: '@drawable/ic_notification', // ✅ THIS LINE
+  icon: 'ic_notification', // ✅ IMPORTANT (no @drawable here)
 );
+
 
 
     const iosDetails = DarwinNotificationDetails(

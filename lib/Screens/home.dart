@@ -501,7 +501,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         MaterialPageRoute(builder: (_) => const SearchScreen()),
                       ),
                     ),
-                    const SizedBox(width: 6),
 
                     IconButton(
                       icon: const Icon(Icons.notifications, color: Colors.white),
@@ -510,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         MaterialPageRoute(builder: (_) => const NotificationsScreen()),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 1),
 
                   ],
                   flexibleSpace: Container(
