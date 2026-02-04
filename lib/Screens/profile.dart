@@ -284,6 +284,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ]),
 
+//                 {
+//   "id": 11,
+//   "userid": "3561",
+//   "user_login": null,
+//   "user_pass": "96cae35ce8a9b0244178bf28e4966c2ce1b8385723a96a6b838858cdd6ca0a1e",
+//   "user_nicename": "sarfaraza19990@gmail.com",
+//   "user_email": "sarfaraza19990@gmail.com",
+//   "user_url": null,
+//   "user_registered": "2025-12-24 12:40:44",
+//   "user_activation_key": null,
+//   "user_status": "0",
+//   "display_name": "sarfaraza19990@gmail.com",
+//   "user_role": "Customer",
+//   "status": "active"
+// }
+
                 const SizedBox(height: 16),
 
                 _sectionTitle('Preferences'),
