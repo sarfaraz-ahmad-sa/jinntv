@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../privacy_policy.dart';
 import '../profile.dart';
-import '../sql_logs_screen.dart';
+// import '../sql_logs_screen.dart';
 import '../Login.dart';
 import '../ContactUs.dart';
 import '../SupportUs.dart';
@@ -89,23 +89,23 @@ class MoreScreen extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 14),
-          _sectionTitle("Admin / Debug"),
-          _sectionBox(
-            context,
-            children: [
-              _moreTile(
-                context,
-                icon: Icons.receipt_long_outlined,
-                title: "SQL Logs",
-                subtitle: "View API/DB logs",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
-                ),
-              ),
-            ],
-          ),
+          // const SizedBox(height: 14),
+          // _sectionTitle("Admin / Debug"),
+          // _sectionBox(
+          //   context,
+          //   children: [
+          //     _moreTile(
+          //       context,
+          //       icon: Icons.receipt_long_outlined,
+          //       title: "SQL Logs",
+          //       subtitle: "View API/DB logs",
+          //       onTap: () => Navigator.push(
+          //         context,
+          //         MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
+          //       ),
+          //     ),
+          //   ],
+          // ),
 
           const SizedBox(height: 14),
           _sectionTitle("Legal"),
