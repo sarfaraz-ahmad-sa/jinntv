@@ -24,16 +24,6 @@ class MoreScreen extends StatelessWidget {
         elevation: 0,
         foregroundColor: Colors.white,
         title: const Text("More", style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [
-          IconButton(
-            tooltip: "Search",
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ),
-            icon: const Icon(Icons.search),
-          ),
-        ],
       ),
       body: ListView(
         physics: const ClampingScrollPhysics(),
