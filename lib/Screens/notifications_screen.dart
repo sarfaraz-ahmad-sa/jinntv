@@ -241,11 +241,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             padding: const EdgeInsets.only(right: 14, top: 14, bottom: 14),
             child: _badge(_unread),
           ),
-          IconButton(
-            tooltip: "Refresh",
-            onPressed: _fetchFirst,
-            icon: const Icon(Icons.refresh),
-          ),
+        //   IconButton(
+        //     tooltip: "Refresh",
+        //     onPressed: _fetchFirst,
+        //     icon: const Icon(Icons.refresh),
+        //   ),
         ],
       ),
       body: _loading
