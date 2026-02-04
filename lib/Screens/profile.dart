@@ -5,6 +5,8 @@ import '../controllers/theme_controller.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'sql_logs_screen.dart';
+import 'notifications_screen.dart';
+
 
 import '../db/db_helper.dart';
 import 'login.dart';
@@ -328,7 +330,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.notifications_none,
                     title: 'Push Notifications',
                     subtitle: 'Manage notifications',
-                    onTap: () => _snack('Notifications (todo)'),
+                           onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                ),
+
                   ),
                 ]),
 

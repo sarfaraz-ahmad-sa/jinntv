@@ -1,9 +1,14 @@
+// lib/Screens/login.dart
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
-import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
 import 'app_shell.dart';
 import 'home.dart';
 import 'signup.dart';
@@ -29,6 +34,28 @@ class _LoginScreenState extends State<LoginScreen> {
     emailCtrl.dispose();
     passCtrl.dispose();
     super.dispose();
+  }
+
+  // ✅ SAVE FCM TOKEN AFTER SESSION IS SAVED
+  Future<void> _saveTokenAfterSession() async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+
+    final userId = await DBHelper.getUserIdInt(); // session.userid -> int
+    if (userId == null || userId <= 0) return;
+
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token == null || token.isEmpty) return;
+
+    final res = await http.post(
+      Uri.parse("https://jinntv.com/api_forApp/saveFirebaseToken.php"),
+      body: {
+        "user_id": userId.toString(),
+        "fcm_token": token,
+        "device": "android",
+      },
+    );
+
+    debugPrint("Login token save => ${res.statusCode} ${res.body}");
   }
 
   Future<void> _login() async {
@@ -75,6 +102,9 @@ class _LoginScreenState extends State<LoginScreen> {
             userid: user['id'].toString(),
             email: user['email'].toString(),
           );
+
+          // ✅ token save right after session
+          await _saveTokenAfterSession();
 
           await DBHelper.addLog("Login success: $user");
         }
@@ -252,6 +282,9 @@ class _LoginScreenState extends State<LoginScreen> {
           userid: user['id'].toString(),
           email: user['email'].toString(),
         );
+
+        // ✅ token save right after session
+        await _saveTokenAfterSession();
 
         await DBHelper.addLog("Google login success(API): $user");
       }
@@ -475,7 +508,9 @@ class _LoginScreenState extends State<LoginScreen> {
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           backgroundColor: bgColor,
-          side: border ? BorderSide(color: Colors.grey.shade700) : BorderSide.none,
+          side: border
+              ? BorderSide(color: Colors.grey.shade700)
+              : BorderSide.none,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         onPressed: onPressed,

@@ -313,6 +313,15 @@ class DBHelper {
     return res.first;
   }
 
+  static Future<int?> getUserIdInt() async {
+  final s = await getActiveUserId(); // already exists, returns String?
+  if (s == null) return null;
+  final v = s.trim();
+  if (v.isEmpty) return null;
+  return int.tryParse(v);
+}
+
+
   // ================= API LOGS (MERGE) =================
   static Future<void> addApiLog({
     required String endpoint,

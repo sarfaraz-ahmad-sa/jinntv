@@ -1,4 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:http/http.dart' as http;
+
+import '../services/notification_service.dart';
+
+import '../db/db_helper.dart';
 
 import 'home.dart';
 import 'SearchScreen.dart';
@@ -25,6 +34,52 @@ class _AppShellState extends State<AppShell> {
     AboutUsScreen(),
     SupportUsScreen(),
   ];
+
+@override
+void initState() {
+  super.initState();
+
+  // ✅ token save/refresh
+  _ensureFirebaseTokenForLoggedInUser();
+
+NotificationService.instance.init(context);
+NotificationService.instance.handleInitialMessage(context);
+
+}
+
+  Future<void> _ensureFirebaseTokenForLoggedInUser() async {
+    // ✅ Only on Android/iOS
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+
+    final userId = await DBHelper.getUserIdInt();
+    if (userId == null || userId <= 0) return;
+
+    await _saveFirebaseToken(userId);
+
+    // ✅ Token refresh
+    FirebaseMessaging.instance.onTokenRefresh.listen((_) async {
+      final uid = await DBHelper.getUserIdInt();
+      if (uid != null && uid > 0) {
+        await _saveFirebaseToken(uid);
+      }
+    });
+  }
+
+  Future<void> _saveFirebaseToken(int userId) async {
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token == null || token.isEmpty) return;
+
+    final res = await http.post(
+      Uri.parse("https://jinntv.com/api_forApp/saveFirebaseToken.php"),
+      body: {
+        "user_id": userId.toString(),
+        "fcm_token": token,
+        "device": "android",
+      },
+    );
+
+    debugPrint("saveFirebaseToken => ${res.statusCode} ${res.body}");
+  }
 
   void _openMoreSheet() {
     showModalBottomSheet(
@@ -100,7 +155,7 @@ class _MoreSheetWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
-    final top = h * 0.12; // sheet starts a bit below top
+    final top = h * 0.12;
 
     return Padding(
       padding: EdgeInsets.only(top: top),
