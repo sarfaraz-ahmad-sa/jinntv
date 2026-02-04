@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../controllers/theme_controller.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'sql_logs_screen.dart';
 
 import '../db/db_helper.dart';
 import 'login.dart';
@@ -331,7 +332,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.bug_report_outlined,
                     title: 'Debug logs',
                     subtitle: 'Open logs screen (if you have)',
-                    onTap: () => _snack('Open logs (todo)'),
+                       onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
+                ),
                   ),
                 ]),
 
