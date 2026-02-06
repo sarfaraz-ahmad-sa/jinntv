@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'notifications_screen.dart';
 
+import 'notifications_screen.dart';
 import 'privacy_policy.dart';
 import 'profile.dart';
 import 'sql_logs_screen.dart';
@@ -31,7 +31,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
+  int _currentIndex = 0; // (optional) for bottom nav etc
   int _currentSlide = 0;
 
   late final PageController _pageController;
@@ -69,7 +69,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _pageController = PageController();
 
     repo = HomeRepository(ApiClient(baseUrl: "https://www.jinntv.com"));
-
     _futureHome = repo.fetchHomeCacheFirst();
 
     _initUser();
@@ -207,7 +206,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ad == null) return const SizedBox.shrink();
 
     final screenW = MediaQuery.of(context).size.width;
-    final h = ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
+    final h =
+        ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -255,7 +255,8 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         children: ads.map((ad) {
           final screenW = MediaQuery.of(context).size.width;
-          final h = ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
+          final h =
+              ad.size.trim().isEmpty ? 60.0 : _adHeightFromSize(ad.size, screenW);
 
           return GestureDetector(
             onTap: () async {
@@ -329,6 +330,26 @@ class _HomeScreenState extends State<HomeScreen> {
         SectionViewAllScreen(
           title: sec.title,
           items: sec.items,
+          thumbToBg: _thumbToBg,
+        ),
+      ),
+    );
+  }
+
+  // ✅ IMPORTANT: this must be INSIDE the class
+  void _openCategoryViewAll(String title, List<HomeVideoItem> items) {
+    if (items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("No videos to show")),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      _netflixRoute(
+        SectionViewAllScreen(
+          title: title,
+          items: items,
           thumbToBg: _thumbToBg,
         ),
       ),
@@ -430,22 +451,28 @@ class _HomeScreenState extends State<HomeScreen> {
           Navigator.pop(context);
           switch (route) {
             case 'contact':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ContactUsScreen()));
               break;
             case 'support':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
             case 'logs':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()));
               break;
             case 'about':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutUsScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AboutUsScreen()));
               break;
             case 'privacy':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()));
               break;
             case 'profile':
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()));
               break;
           }
         },
@@ -489,7 +516,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   leadingWidth: 145,
                   leading: Builder(
                     builder: (context) => IconButton(
-                      icon: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
+                      icon: Image.asset('assets/images/jinn-tv-logo.png',
+                          height: 40),
                       onPressed: () => Scaffold.of(context).openDrawer(),
                     ),
                   ),
@@ -501,16 +529,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         MaterialPageRoute(builder: (_) => const SearchScreen()),
                       ),
                     ),
-
                     IconButton(
                       icon: const Icon(Icons.notifications, color: Colors.white),
                       onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const NotificationsScreen()),
                       ),
                     ),
                     const SizedBox(width: 1),
-
                   ],
                   flexibleSpace: Container(
                     decoration: BoxDecoration(
@@ -547,7 +574,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (_catalogError != null)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
                       child: _errorInline(_catalogError!),
                     ),
                   ),
@@ -563,8 +591,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: Column(
                       children: [
-                        _rowHeaderText(_chip, onSeeAll: () {}),
-                        _categoryItems.isEmpty ? _emptyRow("No videos in this category") : _posterRow(_categoryItems),
+                        _rowHeaderText(
+                          _chip,
+                          onSeeAll: () => _openCategoryViewAll(_chip, _categoryItems),
+                        ),
+                        _categoryItems.isEmpty
+                            ? _emptyRow("No videos in this category")
+                            : _posterRow(_categoryItems),
                       ],
                     ),
                   )
@@ -572,7 +605,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: Column(
                       children: [
-                        _rowHeaderText("New Releases", onSeeAll: () {}),
+                        _rowHeaderText(
+                          "New Releases",
+                          onSeeAll: () => _openCategoryViewAll(
+                            "New Releases",
+                            const <HomeVideoItem>[],
+                          ),
+                        ),
                         _emptyRow("No sections available"),
                       ],
                     ),
@@ -592,11 +631,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             key.contains("my list") ||
                             key.contains("my_list");
 
-                        final hideContinueWatching =
-                            title.contains("continue watching") ||
-                                (title.contains("continue") && title.contains("watch")) ||
-                                (key.contains("continue") && key.contains("watch")) ||
-                                key.contains("continue_watching");
+                        final hideContinueWatching = title.contains("continue watching") ||
+                            (title.contains("continue") &&
+                                title.contains("watch")) ||
+                            (key.contains("continue") && key.contains("watch")) ||
+                            key.contains("continue_watching");
 
                         if (hideMyList || hideContinueWatching) {
                           return const SizedBox.shrink();
@@ -680,7 +719,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
-            child: (_catalogCats.length > topCount) ? _moreButtonFixed() : const SizedBox.shrink(),
+            child: (_catalogCats.length > topCount)
+                ? _moreButtonFixed()
+                : const SizedBox.shrink(),
           ),
         ],
       ),
@@ -693,7 +734,9 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
     bool isPrimary = false,
   }) {
-    final bgColor = isSelected ? Colors.white : (isPrimary ? const Color(0xFF1E293B) : const Color(0xFF111827));
+    final bgColor = isSelected
+        ? Colors.white
+        : (isPrimary ? const Color(0xFF1E293B) : const Color(0xFF111827));
     final txtColor = isSelected ? Colors.black : Colors.white;
 
     return InkWell(
@@ -838,10 +881,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                 "All",
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                                  fontWeight: selected
+                                      ? FontWeight.w900
+                                      : FontWeight.w600,
                                 ),
                               ),
-                              trailing: selected ? const Icon(Icons.check, color: Colors.white) : null,
+                              trailing: selected
+                                  ? const Icon(Icons.check, color: Colors.white)
+                                  : null,
                               onTap: () {
                                 Navigator.pop(context);
                                 _selectCategory(0, "All");
@@ -858,16 +905,22 @@ class _HomeScreenState extends State<HomeScreen> {
                               c.name,
                               style: TextStyle(
                                 color: Colors.white,
-                                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                                fontWeight: selected
+                                    ? FontWeight.w900
+                                    : FontWeight.w600,
                               ),
                             ),
                             subtitle: Text(
                               "${c.items.length} videos",
-                              style: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 12),
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.45),
+                                fontSize: 12,
+                              ),
                             ),
                             trailing: selected
                                 ? const Icon(Icons.check, color: Colors.white)
-                                : const Icon(Icons.chevron_right, color: Colors.white38),
+                                : const Icon(Icons.chevron_right,
+                                    color: Colors.white38),
                             onTap: () {
                               Navigator.pop(context);
                               _selectCategory(c.id, c.name);
@@ -908,7 +961,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   fit: StackFit.expand,
                   children: [
                     RepaintBoundary(
-                      child: _netImage(_absUrl(s.backgroundImage), fit: BoxFit.cover),
+                      child: _netImage(_absUrl(s.backgroundImage),
+                          fit: BoxFit.cover),
                     ),
                     Container(
                       decoration: BoxDecoration(
@@ -959,7 +1013,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.black,
-                                    padding: const EdgeInsets.symmetric(vertical: 11),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -971,7 +1026,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                   icon: const Icon(Icons.play_arrow, size: 26),
                                   label: const Text(
                                     "Play",
-                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -980,21 +1037,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
-                                    side: BorderSide(color: Colors.white.withOpacity(0.25)),
-                                    padding: const EdgeInsets.symmetric(vertical: 11),
+                                    side: BorderSide(
+                                        color: Colors.white.withOpacity(0.25)),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 11),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   onPressed: () {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text("Added to My List")),
+                                      const SnackBar(
+                                          content: Text("Added to My List")),
                                     );
                                   },
                                   icon: const Icon(Icons.add, size: 26),
                                   label: const Text(
                                     "My List",
-                                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15),
                                   ),
                                 ),
                               ),
@@ -1042,12 +1104,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     "All",
                     style: TextStyle(
-                      color: Color(0xFFB58BFF),
+                      color: _accent,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: Color(0xFFB58BFF)),
+                  Icon(Icons.chevron_right, color: _accent),
                 ],
               ),
             ),
@@ -1268,7 +1330,9 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(msg, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+            Text(msg,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white)),
             const SizedBox(height: 12),
             ElevatedButton(onPressed: onRetry, child: const Text("Retry")),
           ],
