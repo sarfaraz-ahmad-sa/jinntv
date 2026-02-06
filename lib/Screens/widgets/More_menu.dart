@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 
 import '../privacy_policy.dart';
 import '../profile.dart';
-// import '../sql_logs_screen.dart';
 import '../Login.dart';
 import '../ContactUs.dart';
 import '../SupportUs.dart';
 import '../AboutUs.dart';
 import '../SearchScreen.dart';
+import '../../db/db_helper.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -88,24 +88,6 @@ class MoreScreen extends StatelessWidget {
               ),
             ],
           ),
-
-          // const SizedBox(height: 14),
-          // _sectionTitle("Admin / Debug"),
-          // _sectionBox(
-          //   context,
-          //   children: [
-          //     _moreTile(
-          //       context,
-          //       icon: Icons.receipt_long_outlined,
-          //       title: "SQL Logs",
-          //       subtitle: "View API/DB logs",
-          //       onTap: () => Navigator.push(
-          //         context,
-          //         MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
-          //       ),
-          //     ),
-          //   ],
-          // ),
 
           const SizedBox(height: 14),
           _sectionTitle("Legal"),
@@ -214,8 +196,7 @@ class MoreScreen extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.white.withOpacity(0.10),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -224,8 +205,7 @@ class MoreScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
-                child: const Text("Open",
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+                child: const Text("Open", style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),
@@ -293,34 +273,115 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  // ================= LOGOUT =================
+  // ================= LOGOUT (BEST UI) =================
 
-  void _confirmLogout(BuildContext context) {
-    showDialog(
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirm = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text("Logout"),
-        content: const Text("Are you sure you want to logout?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (_) => false,
-              );
-            },
-            child: const Text(
-              "Logout",
-              style: TextStyle(color: Colors.red),
+      barrierDismissible: true,
+      barrierColor: Colors.black.withOpacity(0.65),
+      builder: (_) => const _LogoutDialog(),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await DBHelper.logout();
+    } catch (_) {}
+
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+  }
+}
+
+class _LogoutDialog extends StatelessWidget {
+  const _LogoutDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 26),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0B0F14).withOpacity(0.95),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.logout, color: Colors.redAccent, size: 34),
+                const SizedBox(height: 12),
+                const Text(
+                  "Logout?",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  "You’ll need to sign in again to access your account.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white60),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          side: const BorderSide(color: Colors.white24),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text(
+                          "Cancel",
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.redAccent,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text(
+                          "Logout",
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
