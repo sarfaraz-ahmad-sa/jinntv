@@ -1,12 +1,12 @@
+// lib/Screens/profile.dart
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../controllers/theme_controller.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+
 import 'sql_logs_screen.dart';
 import 'notifications_screen.dart';
-
 
 import '../db/db_helper.dart';
 import 'login.dart';
@@ -78,39 +78,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _confirmLogout() async {
-    showDialog(
+    final confirm = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
+      barrierDismissible: true,
+      barrierColor: Colors.black.withOpacity(0.65),
+      builder: (_) => const _LogoutDialog(),
+    );
 
-              await DBHelper.logout();
-              try {
-                await FirebaseAuth.instance.signOut();
-              } catch (_) {}
-              try {
-                await GoogleSignIn.instance.signOut();
-              } catch (_) {}
+    if (confirm != true) return;
 
-              if (!mounted) return;
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
-            },
-            child: const Text('Logout', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
+    try {
+      await DBHelper.logout();
+    } catch (_) {}
+
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {}
+
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
     );
   }
 
@@ -182,25 +172,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           backgroundColor: _bg,
           elevation: 0,
           foregroundColor: Colors.white,
-               title: Row(
-              children: [
-                Image.asset('assets/images/jinn-tv-logo.png', height: 40),
-                const SizedBox(width: 10),
-                const Text(''),
-              ],
-            ),
-          // actions: [
-          //   IconButton(
-          //     tooltip: 'Refresh',
-          //     onPressed: _loadProfile,
-          //     icon: const Icon(Icons.refresh),
-          //   ),
-          //   IconButton(
-          //     tooltip: 'Logout',
-          //     onPressed: _confirmLogout,
-          //     icon: const Icon(Icons.logout),
-          //   ),
-          // ],
+          title: Row(
+            children: [
+              Image.asset('assets/images/jinn-tv-logo.png', height: 40),
+              const SizedBox(width: 10),
+              const Text(''),
+            ],
+          ),
         ),
 
         SliverToBoxAdapter(
@@ -216,41 +194,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   saved: saved,
                   hours: hours,
                 ),
-                // const SizedBox(height: 14),
-
-                // _quickActionsRow(
-                //   onHistory: () => _snack('History (todo)'),
-                //   onSaved: () => _snack('Saved (todo)'),
-                //   onSettings: () => _snack('Settings (todo)'),
-                //   onHelp: () => _snack('Help (todo)'),
-                // ),
-
-                // const SizedBox(height: 16),
-
-                // _sectionTitle('Library'),
-                // const SizedBox(height: 10),
-                // _sectionBox(children: [
-                //   _tile(
-                //     icon: Icons.history,
-                //     title: 'History',
-                //     subtitle: 'Videos you watched',
-                //     onTap: () => _snack('History (todo)'),
-                //   ),
-                //   _divider(),
-                //   _tile(
-                //     icon: Icons.bookmark_outline,
-                //     title: 'Watch later',
-                //     subtitle: 'Saved videos',
-                //     onTap: () => _snack('Watch later (todo)'),
-                //   ),
-                //   _divider(),
-                //   _tile(
-                //     icon: Icons.download_outlined,
-                //     title: 'Downloads',
-                //     subtitle: 'Offline (if enabled)',
-                //     onTap: () => _snack('Downloads (todo)'),
-                //   ),
-                // ]),
 
                 const SizedBox(height: 16),
 
@@ -286,55 +229,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ]),
 
-//                 {
-//   "id": 11,
-//   "userid": "3561",
-//   "user_login": null,
-//   "user_pass": "96cae35ce8a9b0244178bf28e4966c2ce1b8385723a96a6b838858cdd6ca0a1e",
-//   "user_nicename": "sarfaraza19990@gmail.com",
-//   "user_email": "sarfaraza19990@gmail.com",
-//   "user_url": null,
-//   "user_registered": "2025-12-24 12:40:44",
-//   "user_activation_key": null,
-//   "user_status": "0",
-//   "display_name": "sarfaraza19990@gmail.com",
-//   "user_role": "Customer",
-//   "status": "active"
-// }
-
                 const SizedBox(height: 16),
 
                 _sectionTitle('Preferences'),
                 const SizedBox(height: 10),
                 _sectionBox(children: [
-                  // SwitchListTile(
-                  //   value: theme.themeMode == ThemeMode.dark,
-                  //   title: const Text(
-                  //     'Dark Theme',
-                  //     style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                  //   ),
-                  //   subtitle: const Text(
-                  //     'Toggle dark/light mode',
-                  //     style: TextStyle(color: Colors.white54),
-                  //   ),
-                  //   secondary: const Icon(Icons.dark_mode, color: Colors.white70),
-                  //   activeColor: Colors.white,
-                  //   onChanged: (value) {
-                  //     value
-                  //         ? context.read<ThemeController>().setDark()
-                  //         : context.read<ThemeController>().setLight();
-                  //   },
-                  // ),
-                  _divider(),
                   _tile(
                     icon: Icons.notifications_none,
                     title: 'Push Notifications',
                     subtitle: 'Manage notifications',
-                           onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-                ),
-
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationsScreen(),
+                      ),
+                    ),
                   ),
                 ]),
 
@@ -354,10 +263,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.bug_report_outlined,
                     title: 'Debug logs',
                     subtitle: 'Open logs screen (if you have)',
-                       onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
-                ),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
+                    ),
                   ),
                 ]),
 
@@ -377,7 +286,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     onPressed: _confirmLogout,
                     icon: const Icon(Icons.logout),
-                    label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w900)),
+                    label: const Text(
+                      'Logout',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
                   ),
                 ),
 
@@ -461,87 +373,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: const TextStyle(color: Colors.white54, fontSize: 12),
                     ),
                     const SizedBox(height: 10),
-                    // Row(
-                    //   children: [
-                    //     _chip('$watched videos'),
-                    //     const SizedBox(width: 8),
-                    //     _chip('${hours}h watch'),
-                    //     const SizedBox(width: 8),
-                    //     _chip('$saved saved'),
-                    //   ],
-                    // )
                   ],
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _chip(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: Colors.white.withOpacity(0.06),
-        border: Border.all(color: Colors.white.withOpacity(0.10)),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white70,
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-
-  Widget _quickActionsRow({
-    required VoidCallback onHistory,
-    required VoidCallback onSaved,
-    required VoidCallback onSettings,
-    required VoidCallback onHelp,
-  }) {
-    return Row(
-      children: [
-        Expanded(child: _quickBtn(Icons.history, 'History', onHistory)),
-        const SizedBox(width: 10),
-        Expanded(child: _quickBtn(Icons.bookmark_outline, 'Saved', onSaved)),
-        const SizedBox(width: 10),
-        Expanded(child: _quickBtn(Icons.settings, 'Settings', onSettings)),
-        const SizedBox(width: 10),
-        Expanded(child: _quickBtn(Icons.help_outline, 'Help', onHelp)),
-      ],
-    );
-  }
-
-  Widget _quickBtn(IconData icon, String label, VoidCallback onTap) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.10)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: Colors.white70),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: 12,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -600,5 +436,93 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _snack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+}
+
+class _LogoutDialog extends StatelessWidget {
+  const _LogoutDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0B0F14).withOpacity(0.95),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.logout, color: Colors.redAccent, size: 34),
+                const SizedBox(height: 12),
+                const Text(
+                  "Logout?",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  "You’ll need to sign in again to access your account.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white60),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          side: const BorderSide(color: Colors.white24),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text(
+                          "Cancel",
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.redAccent,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text(
+                          "Logout",
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
