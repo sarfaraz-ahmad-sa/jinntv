@@ -26,7 +26,39 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
   static const Color _accent = Color(0xFFE50914);
 
   bool _grid = true;
+
+  // ✅ inline search (no modal)
+  bool _searching = false;
   String _q = '';
+  late final TextEditingController _searchCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl = TextEditingController(text: _q);
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch([bool? v]) {
+    setState(() {
+      _searching = v ?? !_searching;
+      if (_searching) {
+        _searchCtrl.text = _q;
+        _searchCtrl.selection = TextSelection.fromPosition(
+          TextPosition(offset: _searchCtrl.text.length),
+        );
+      }
+    });
+  }
+
+  void _applySearch(String v) {
+    setState(() => _q = v);
+  }
 
   // ---------- helpers ----------
   Widget _netImage(String url, {BoxFit fit = BoxFit.cover}) {
@@ -112,16 +144,6 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
     }
   }
 
-  Future<void> _showTopSearch() async {
-    final res = await showDialog<String>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (_) => _SearchDialog(initial: _q),
-    );
-    if (res == null) return;
-    setState(() => _q = res.trim());
-  }
-
   void _openVideoMenu(HomeVideoItem v) {
     showModalBottomSheet(
       context: context,
@@ -161,66 +183,6 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  // ---------- YouTube-ish UI ----------
-  Widget _topSearchBar({required int count}) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: _showTopSearch,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white10),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.search_rounded, color: Colors.white70, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                _q.trim().isEmpty ? 'Search in ${widget.title}...' : _q,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: _q.trim().isEmpty ? Colors.white38 : Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: Colors.white10),
-              ),
-              child: Text(
-                '$count',
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            if (_q.trim().isNotEmpty)
-              InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => setState(() => _q = ''),
-                child: const Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Icon(Icons.close_rounded, color: Colors.white70, size: 18),
-                ),
-              ),
-          ],
         ),
       ),
     );
@@ -266,8 +228,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                     ),
                   ),
                   const Center(
-                    child: Icon(Icons.play_circle_fill_rounded,
-                        color: Colors.white, size: 34),
+                    child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 34),
                   ),
                   if (dur.trim().isNotEmpty)
                     Positioned(
@@ -331,8 +292,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
             borderRadius: BorderRadius.circular(10),
             child: Padding(
               padding: const EdgeInsets.all(6),
-              child: Icon(Icons.more_vert,
-                  color: Colors.white.withOpacity(0.75), size: 20),
+              child: Icon(Icons.more_vert, color: Colors.white.withOpacity(0.75), size: 20),
             ),
           ),
         ],
@@ -382,8 +342,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                     ),
                   ),
                   const Center(
-                    child: Icon(Icons.play_circle_fill_rounded,
-                        color: Colors.white, size: 38),
+                    child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 38),
                   ),
                   if (dur.trim().isNotEmpty)
                     Positioned(
@@ -444,8 +403,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.live_tv_rounded,
-                size: 46, color: Colors.white.withOpacity(0.35)),
+            Icon(Icons.live_tv_rounded, size: 46, color: Colors.white.withOpacity(0.35)),
             const SizedBox(height: 12),
             Text(
               _q.trim().isEmpty ? 'No videos found' : 'No results for "$_q"',
@@ -470,7 +428,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
             const SizedBox(height: 14),
             InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: _showTopSearch,
+              onTap: () => _toggleSearch(true),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
@@ -509,24 +467,61 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
               onPressed: () => Navigator.pop(context),
             ),
             titleSpacing: 0,
-            title: Row(
-              children: [
-                Image.asset('assets/images/jinn-tv-logo.png', height: 34),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
+            title: _searching
+                ? Container(
+                    height: 40,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white10),
                     ),
+                    child: TextField(
+                      controller: _searchCtrl,
+                      autofocus: true,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                      cursorColor: Colors.white,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Search in ${widget.title}...',
+                        hintStyle: const TextStyle(color: Colors.white38),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        suffixIcon: _q.trim().isEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                                onPressed: () => _toggleSearch(false),
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.clear_rounded, color: Colors.white70),
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  _applySearch('');
+                                },
+                              ),
+                      ),
+                      onChanged: (v) => _applySearch(v.trim()),
+                      onSubmitted: (_) => _toggleSearch(false),
+                    ),
+                  )
+                : Row(
+                    children: [
+                      Image.asset('assets/images/jinn-tv-logo.png', height: 34),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
             actions: [
               IconButton(
                 tooltip: _grid ? 'List view' : 'Grid view',
@@ -537,132 +532,27 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Search',
-                onPressed: _showTopSearch,
-                icon: const Icon(Icons.search_rounded, color: Colors.white),
+                tooltip: _searching ? 'Close search' : 'Search',
+                onPressed: () => _toggleSearch(),
+                icon: Icon(
+                  _searching ? Icons.close_rounded : Icons.search_rounded,
+                  color: Colors.white,
+                ),
               ),
             ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(64),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                child: _topSearchBar(count: data.length),
-              ),
-            ),
           ),
         ],
         body: data.isEmpty
             ? _emptyState()
             : AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
-                child: _grid
-                    ? _youtubeGrid(data, crossAxisCount)
-                    : _youtubeList(data),
+                child: _grid ? _youtubeGrid(data, crossAxisCount) : _youtubeList(data),
               ),
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: _accent,
-        onPressed: _showTopSearch,
+        onPressed: () => _toggleSearch(true),
         child: const Icon(Icons.search, color: Colors.white),
-      ),
-    );
-  }
-}
-
-// ---------------------- Search Dialog ----------------------
-
-class _SearchDialog extends StatefulWidget {
-  final String initial;
-  const _SearchDialog({required this.initial});
-
-  @override
-  State<_SearchDialog> createState() => _SearchDialogState();
-}
-
-class _SearchDialogState extends State<_SearchDialog> {
-  late final TextEditingController _ctrl =
-      TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: const Color(0xFF0F151D),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.search_rounded, color: Colors.white70, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _ctrl,
-                    autofocus: true,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                    cursorColor: Colors.white,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Search videos...',
-                      hintStyle: const TextStyle(color: Colors.white38),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.06),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    onSubmitted: (v) => Navigator.pop(context, v.trim()),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context, ''),
-                    child: const Text('Clear', style: TextStyle(color: Colors.white70)),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
-                  ),
-                ),
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => Navigator.pop(context, _ctrl.text.trim()),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE50914),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'Go',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          ],
-        ),
       ),
     );
   }
