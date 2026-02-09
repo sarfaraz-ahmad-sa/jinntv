@@ -24,7 +24,7 @@ class DBHelper {
 
     return openDatabase(
       path,
-      version: 3, // ✅ bump to 3 (kv_cache + stable)
+      version: 4, // ✅ bump to 4 (playlist added)
       onCreate: (db, version) async {
         // SESSION TABLE
         await db.execute('''
@@ -38,6 +38,9 @@ class DBHelper {
 
         // ✅ KV CACHE (HomeBundle cache-first)
         await _createKvCache(db);
+
+        // ✅ PLAYLIST (user-wise)
+        await _createPlaylist(db);
 
         // LOGS TABLE
         await db.execute('''
@@ -94,6 +97,10 @@ class DBHelper {
         if (oldVersion < 3) {
           await _createKvCache(db);
         }
+        // ✅ playlist exists
+        if (oldVersion < 4) {
+          await _createPlaylist(db);
+        }
       },
     );
   }
@@ -107,6 +114,103 @@ class DBHelper {
         ttl_seconds INTEGER
       )
     ''');
+  }
+
+  // ================= PLAYLIST (USER-WISE) =================
+
+  static Future<void> _createPlaylist(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS playlist(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        video_id TEXT NOT NULL,
+        title TEXT,
+        thumb TEXT,
+        youtube_id TEXT,
+        mp4_url TEXT,
+        created_at INTEGER,
+        UNIQUE(user_id, video_id)
+      )
+    ''');
+  }
+
+  /// ✅ current user id (userid preferred; fallback email; else 'guest')
+  static Future<String> currentUserId() async {
+    final s = await getSession();
+    if (s == null) return 'guest';
+
+    final uid = (s['userid'] ?? '').toString().trim();
+    if (uid.isNotEmpty) return uid;
+
+    final email = (s['email'] ?? '').toString().trim();
+    if (email.isNotEmpty) return email;
+
+    return 'guest';
+  }
+
+  static Future<bool> addToPlaylist({
+    required String userId,
+    required String videoId,
+    required String title,
+    required String thumb,
+    String? youtubeId,
+    String? mp4Url,
+  }) async {
+    final database = await db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    final res = await database.insert(
+      'playlist',
+      {
+        'user_id': userId,
+        'video_id': videoId,
+        'title': title,
+        'thumb': thumb,
+        'youtube_id': youtubeId ?? '',
+        'mp4_url': mp4Url ?? '',
+        'created_at': now,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore, // ✅ avoid duplicates
+    );
+
+    return res > 0; // false => already exists
+  }
+
+  static Future<void> removeFromPlaylist({
+    required String userId,
+    required String videoId,
+  }) async {
+    final database = await db;
+    await database.delete(
+      'playlist',
+      where: 'user_id = ? AND video_id = ?',
+      whereArgs: [userId, videoId],
+    );
+  }
+
+  static Future<bool> isInPlaylist({
+    required String userId,
+    required String videoId,
+  }) async {
+    final database = await db;
+    final rows = await database.query(
+      'playlist',
+      columns: ['id'],
+      where: 'user_id = ? AND video_id = ?',
+      whereArgs: [userId, videoId],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
+  static Future<List<Map<String, dynamic>>> getPlaylist(String userId) async {
+    final database = await db;
+    return database.query(
+      'playlist',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'created_at DESC',
+    );
   }
 
   // ================= HOME BUNDLE CACHE (KV) =================
@@ -314,13 +418,12 @@ class DBHelper {
   }
 
   static Future<int?> getUserIdInt() async {
-  final s = await getActiveUserId(); // already exists, returns String?
-  if (s == null) return null;
-  final v = s.trim();
-  if (v.isEmpty) return null;
-  return int.tryParse(v);
-}
-
+    final s = await getActiveUserId(); // already exists, returns String?
+    if (s == null) return null;
+    final v = s.trim();
+    if (v.isEmpty) return null;
+    return int.tryParse(v);
+  }
 
   // ================= API LOGS (MERGE) =================
   static Future<void> addApiLog({
