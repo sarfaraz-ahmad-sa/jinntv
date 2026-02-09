@@ -1239,7 +1239,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final list = items.take(10).toList();
 
     return SizedBox(
-      height: 180,
+      height: 160,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: _netPhysics,
