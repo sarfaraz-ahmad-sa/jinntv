@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import 'home_models.dart';
 import 'video_player_screen.dart';
+import 'MyPlayListScreen.dart';
+import '../db/db_helper.dart';
 
 class SectionViewAllScreen extends StatefulWidget {
   final String title; // e.g. "New Releases"
@@ -166,15 +168,56 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
-              
+
+              // ✅ Add to Mylist (DB save, user-wise)
               ListTile(
                 leading: const Icon(Icons.playlist_add, color: Colors.white),
-                title: const Text("Add to Mylist", style: TextStyle(color: Colors.white)),
-                onTap: () => Navigator.pop(context),
+                title: const Text("Add to Mylist",
+                    style: TextStyle(color: Colors.white)),
+                onTap: () async {
+                  Navigator.pop(context);
+
+                  final userId = await DBHelper.currentUserId();
+                  final ok = await DBHelper.addToPlaylist(
+                    userId: userId,
+                    videoId: v.id.toString(),
+                    title: v.title,
+                    thumb: v.thumb,
+                    youtubeId: v.youtubeId,
+                    mp4Url: v.mp4Url,
+                  );
+
+                  if (!context.mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content:
+                          Text(ok ? "Added to Mylist" : "Already in Mylist"),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
               ),
+
+              // ✅ Open My Play List
+              ListTile(
+                leading:
+                    const Icon(Icons.playlist_play_rounded, color: Colors.white),
+                title: const Text("Open My Play List",
+                    style: TextStyle(color: Colors.white)),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MyPlayListScreen()),
+                  );
+                },
+              ),
+
               ListTile(
                 leading: const Icon(Icons.share_outlined, color: Colors.white),
-                title: const Text("Share", style: TextStyle(color: Colors.white)),
+                title:
+                    const Text("Share", style: TextStyle(color: Colors.white)),
                 onTap: () => Navigator.pop(context),
               ),
             ],
