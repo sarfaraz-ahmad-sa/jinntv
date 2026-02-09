@@ -1100,16 +1100,16 @@ class _HomeScreenState extends State<HomeScreen> {
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               child: Row(
+
                 children: [
                   Text(
-                    "All",
+                    "More",
                     style: TextStyle(
-                      color: _accent,
-                      fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
-                  SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: _accent),
+                  Icon(Icons.chevron_right, color: Colors.white),
                 ],
               ),
             ),
