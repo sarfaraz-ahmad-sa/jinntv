@@ -166,14 +166,10 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
-              ListTile(
-                leading: const Icon(Icons.watch_later_outlined, color: Colors.white),
-                title: const Text("Watch later", style: TextStyle(color: Colors.white)),
-                onTap: () => Navigator.pop(context),
-              ),
+              
               ListTile(
                 leading: const Icon(Icons.playlist_add, color: Colors.white),
-                title: const Text("Save to playlist", style: TextStyle(color: Colors.white)),
+                title: const Text("Add to Mylist", style: TextStyle(color: Colors.white)),
                 onTap: () => Navigator.pop(context),
               ),
               ListTile(
@@ -368,7 +364,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 15),
           Text(
             v.title,
             maxLines: 2,
@@ -437,7 +433,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                   border: Border.all(color: Colors.white10),
                 ),
                 child: const Text(
-                  'Search',
+                  'Searchs',
                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
                 ),
               ),
@@ -506,7 +502,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                   )
                 : Row(
                     children: [
-                      Image.asset('assets/images/jinn-tv-logo.png', height: 34),
+                      Image.asset('assets/images/jinn-tv-logo.png', height: 40),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -546,14 +542,10 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
             ? _emptyState()
             : AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
-                child: _grid ? _youtubeGrid(data, crossAxisCount) : _youtubeList(data),
+                child: !_grid ? _youtubeGrid(data, crossAxisCount) : _youtubeList(data),
               ),
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: _accent,
-        onPressed: () => _toggleSearch(true),
-        child: const Icon(Icons.search, color: Colors.white),
-      ),
+    
     );
   }
 }
