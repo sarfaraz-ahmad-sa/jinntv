@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../privacy_policy.dart';
 import '../profile.dart';
@@ -118,6 +119,44 @@ class MoreScreen extends StatelessWidget {
             ],
           ),
 
+          // ================= SOCIAL =================
+          const SizedBox(height: 14),
+          _sectionTitle("Social"),
+          _sectionBox(
+            context,
+            children: [
+              _social(
+                Icons.facebook,
+                'Facebook',
+                'https://www.facebook.com/jinntvofficial',
+              ),
+              _divider(),
+              _social(
+                Icons.camera_alt_outlined,
+                'Instagram',
+                'https://www.instagram.com/jinntvofficial',
+              ),
+              _divider(),
+              _social(
+                Icons.play_circle,
+                'YouTube',
+                'https://youtube.com/@jinntvofficial',
+              ),
+              _divider(),
+              _social(
+                Icons.music_note,
+                'TikTok',
+                'https://www.tiktok.com/@jinntv1',
+              ),
+              _divider(),
+              _social(
+                Icons.business,
+                'LinkedIn',
+                'https://www.linkedin.com/company/jinn-tv/',
+              ),
+            ],
+          ),
+
           const SizedBox(height: 14),
           _sectionBox(
             context,
@@ -196,7 +235,8 @@ class MoreScreen extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.white.withOpacity(0.10),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -205,7 +245,8 @@ class MoreScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
-                child: const Text("Open", style: TextStyle(fontWeight: FontWeight.w800)),
+                child:
+                    const Text("Open", style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),
@@ -249,7 +290,8 @@ class MoreScreen extends StatelessWidget {
     bool destructive = false,
   }) {
     final titleColor = destructive ? Colors.redAccent : Colors.white;
-    final subColor = destructive ? Colors.redAccent.withOpacity(0.75) : Colors.white54;
+    final subColor =
+        destructive ? Colors.redAccent.withOpacity(0.75) : Colors.white54;
     final iconColor = destructive ? Colors.redAccent : Colors.white70;
 
     return ListTile(
@@ -271,6 +313,39 @@ class MoreScreen extends StatelessWidget {
       subtitle: Text(subtitle, style: TextStyle(color: subColor, fontSize: 12)),
       trailing: const Icon(Icons.chevron_right, color: Colors.white38),
     );
+  }
+
+  // ================= SOCIAL TILE =================
+
+  Widget _social(IconData icon, String title, String url) {
+    return ListTile(
+      onTap: () => _openUrl(url),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      leading: CircleAvatar(
+        radius: 18,
+        backgroundColor: Colors.white.withOpacity(0.06),
+        child: Icon(icon, color: Colors.white70, size: 18),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      subtitle: Text(
+        url,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: Colors.white54, fontSize: 12),
+      ),
+      trailing: const Icon(Icons.open_in_new, color: Colors.white38, size: 18),
+    );
+  }
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   // ================= LOGOUT (BEST UI) =================
