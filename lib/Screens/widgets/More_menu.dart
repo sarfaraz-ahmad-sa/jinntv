@@ -1,3 +1,4 @@
+// lib/Screens/widgets/More_menu.dart
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +10,7 @@ import '../ContactUs.dart';
 import '../SupportUs.dart';
 import '../AboutUs.dart';
 import '../SearchScreen.dart';
+import '../MyPlayListScreen.dart'; // ✅ ADD
 import '../../db/db_helper.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -56,6 +58,19 @@ class MoreScreen extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const SearchScreen()),
+                ),
+              ),
+
+              // ✅ NEW: My Play List
+              _divider(),
+              _moreTile(
+                context,
+                icon: Icons.playlist_play_rounded,
+                title: "My Play List",
+                subtitle: "Saved videos",
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MyPlayListScreen()),
                 ),
               ),
             ],
@@ -245,8 +260,8 @@ class MoreScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
-                child:
-                    const Text("Open", style: TextStyle(fontWeight: FontWeight.w800)),
+                child: const Text("Open",
+                    style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),
@@ -279,7 +294,8 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  Widget _divider() => Divider(height: 1, color: Colors.white.withOpacity(0.08));
+  Widget _divider() =>
+      Divider(height: 1, color: Colors.white.withOpacity(0.08));
 
   Widget _moreTile(
     BuildContext context, {
