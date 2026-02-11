@@ -1045,12 +1045,33 @@ class _HomeScreenState extends State<HomeScreen> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  onPressed: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                          content: Text("Added to My List")),
-                                    );
-                                  },
+                                  // onPressed: () {
+                                  //   ScaffoldMessenger.of(context).showSnackBar(
+                                  //     const SnackBar(
+                                  //         content: Text("Added to My List")),
+                                  //   );
+                                  // },
+                                  onPressed: () async {
+                                  final userId = await DBHelper.currentUserId();
+                                  final ok = await DBHelper.addToPlaylist(
+                                    userId: userId,
+                                    videoId: s.videoId.toString(),
+                                    title: s.sliderTitle,
+                                    thumb: _absUrl(s.backgroundImage), // slider image as thumb
+                                    youtubeId: null, // agar slider me youtubeId field ho to yahan pass kar do
+                                    mp4Url: null,    // agar slider me mp4Url field ho to yahan pass kar do
+                                  );
+
+                                  if (!context.mounted) return;
+
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(ok ? "Added to Mylist" : "Already in Mylist"),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                },
+
                                   icon: const Icon(Icons.add, size: 26),
                                   label: const Text(
                                     "My List",
