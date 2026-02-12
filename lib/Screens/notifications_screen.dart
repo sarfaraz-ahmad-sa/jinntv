@@ -37,6 +37,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   final List<NotifItem> _items = [];
 
+  bool _showUnreadOnly = false;
+
   late final VoidCallback _refreshCb;
 
   @override
@@ -229,13 +231,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visibleItems = _showUnreadOnly
+        ? _items.where((n) => !n.isRead).toList()
+        : _items;
+
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
         backgroundColor: _bg,
         elevation: 0,
         foregroundColor: Colors.white,
-        title: const Text("Notifications", style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          "Notifications",
+          style: TextStyle(
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.3,
+          ),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 14, top: 14, bottom: 14),
@@ -251,16 +263,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _EmptyState(title: _error!, subtitle: "Pull to refresh", onRetry: _fetchFirst)
+              ? _EmptyState(
+                  title: _error!,
+                  subtitle: "Pull to refresh",
+                  onRetry: _fetchFirst,
+                )
               : RefreshIndicator(
                   onRefresh: _fetchFirst,
                   child: ListView.builder(
                     controller: _scroll,
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                    itemCount: _items.length + 1,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+                    itemCount: visibleItems.length + 2, // header + list + footer
                     itemBuilder: (context, i) {
-                      if (i == _items.length) {
+                      // 0 => header (filter chips + hint)
+                      if (i == 0) {
+                        return _HeaderFilterBar(
+                          totalCount: _items.length,
+                          unreadCount: _unread,
+                          showUnreadOnly: _showUnreadOnly,
+                          onChanged: (showUnread) {
+                            setState(() => _showUnreadOnly = showUnread);
+                          },
+                        );
+                      }
+
+                      // last => footer (loader / end message)
+                      if (i == visibleItems.length + 1) {
                         if (_loadingMore) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 18),
@@ -270,15 +299,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         if (!_hasMore && _items.isNotEmpty) {
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 18),
-                            child: Center(
-                              child: Text("You're all caught up", style: TextStyle(color: _muted)),
+                            child: Column(
+                              children: [
+                                Text(
+                                  visibleItems.isEmpty
+                                      ? "No more ${_showUnreadOnly ? "unread" : "notifications"}"
+                                      : "You're all caught up",
+                                  style: TextStyle(color: _muted),
+                                ),
+                              ],
                             ),
                           );
                         }
                         return const SizedBox(height: 10);
                       }
 
-                      final item = _items[i];
+                      if (visibleItems.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 48),
+                          child: _EmptyState(
+                            title: _showUnreadOnly
+                                ? "No unread notifications"
+                                : "No notifications yet",
+                            subtitle: _showUnreadOnly
+                                ? "You're up to date."
+                                : "We'll let you know when there’s something new.",
+                            onRetry: _fetchFirst,
+                          ),
+                        );
+                      }
+
+                      final item = visibleItems[i - 1];
                       return _NotifTile(
                         item: item,
                         card: _card,
@@ -360,18 +411,48 @@ class _NotifTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUnread = !item.isRead;
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white10),
+        gradient: isUnread
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF1E293B),
+                  Color(0xFF0F172A),
+                ],
+              )
+            : null,
+        color: isUnread ? null : card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isUnread ? Colors.deepPurpleAccent.withOpacity(0.5) : Colors.white10,
+          width: isUnread ? 1.2 : 1,
+        ),
+        boxShadow: isUnread
+            ? [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.22),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -395,9 +476,15 @@ class _NotifTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Text(_timeAgo(item.createdAt),
-                            style: TextStyle(color: muted, fontSize: 12)),
+                        const SizedBox(width: 8),
+                        Text(
+                          _timeAgo(item.createdAt),
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -405,7 +492,10 @@ class _NotifTile extends StatelessWidget {
                       item.body,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: muted, height: 1.25),
+                      style: TextStyle(
+                        color: muted,
+                        height: 1.25,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -413,11 +503,20 @@ class _NotifTile extends StatelessWidget {
                         _StatusPill(status: item.status),
                         const SizedBox(width: 8),
                         if (isUnread)
-                          const Text("NEW",
-                              style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800)),
+                          const Text(
+                            "NEW",
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        const Spacer(),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: muted,
+                        ),
                       ],
                     ),
                   ],
@@ -441,13 +540,16 @@ class _AvatarDot extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: Colors.white10,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.notifications, color: Colors.white70),
+          child: const Icon(
+            Icons.notifications_rounded,
+            color: Colors.white70,
+          ),
         ),
         if (unread)
           Positioned(
@@ -487,7 +589,147 @@ class _StatusPill extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-            color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700),
+          color: Colors.white70,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderFilterBar extends StatelessWidget {
+  final int totalCount;
+  final int unreadCount;
+  final bool showUnreadOnly;
+  final ValueChanged<bool> onChanged;
+
+  const _HeaderFilterBar({
+    required this.totalCount,
+    required this.unreadCount,
+    required this.showUnreadOnly,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasUnread = unreadCount > 0;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  hasUnread
+                      ? "You have $unreadCount unread"
+                      : "You're all caught up",
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _FilterChipButton(
+                label: "All",
+                count: totalCount,
+                isSelected: !showUnreadOnly,
+                onTap: () => onChanged(false),
+              ),
+              const SizedBox(width: 8),
+              _FilterChipButton(
+                label: "Unread",
+                count: unreadCount,
+                isSelected: showUnreadOnly,
+                onTap: hasUnread ? () => onChanged(true) : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChipButton extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool isSelected;
+  final VoidCallback? onTap;
+
+  const _FilterChipButton({
+    required this.label,
+    required this.count,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final bg = isSelected
+        ? Colors.white
+        : const Color(0xFF111827);
+    final txt = isSelected ? Colors.black : Colors.white;
+
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: enabled ? bg : const Color(0xFF050816),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: isSelected ? Colors.transparent : Colors.white12,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: enabled ? txt : Colors.white38,
+                fontWeight: FontWeight.w800,
+                fontSize: 12.5,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: enabled
+                    ? (isSelected ? Colors.black : Colors.white12)
+                    : Colors.white10,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                count > 99 ? "99+" : "$count",
+                style: TextStyle(
+                  color: enabled
+                      ? (isSelected ? Colors.white : Colors.white70)
+                      : Colors.white38,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -21,6 +21,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../db/db_helper.dart';
+import '../Screens/video_player_screen.dart';
 
 /// ✅ Simple in-app bus (refresh + unread badge)
 class NotifBus {
@@ -242,37 +243,26 @@ class NotificationService {
       final idStr = redirect.substring("video:".length).trim();
       final vid = int.tryParse(idStr);
       if (vid != null) {
-        // TODO: hook your VideoPlayerScreen(videoId: vid)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Open video id: $vid (hook VideoPlayerScreen)")),
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => VideoPlayerScreen(videoId: vid),
+          ),
         );
       }
       return;
     }
 
     if (redirect.startsWith("url:")) {
-      final url = redirect.substring(4).trim();
-      // TODO: hook url_launcher or webview
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Open URL: $url (hook url_launcher/webview)")),
-      );
+      // Optional: implement webview / external browser open later.
       return;
     }
 
     if (redirect.startsWith("section:")) {
-      final idStr = redirect.substring("section:".length).trim();
-      final sid = int.tryParse(idStr);
-      if (sid != null) {
-        // TODO: hook your Section screen
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Open section id: $sid (hook section screen)")),
-        );
-      }
+      // Optional: hook section-deep-link here.
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Redirect: $redirect (map to screen)")),
-    );
+    // Unknown redirect types are safely ignored (no alert).
   }
 }
