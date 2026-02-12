@@ -259,6 +259,48 @@ class DBHelper {
     return HomeBundle.fromJson(decoded);
   }
 
+  // ================= CATALOG CACHE (KV) =================
+
+  static Future<void> setCachedCatalog(
+    String key,
+    CatalogResponse resp, {
+    required int ttlSeconds,
+  }) async {
+    final database = await db;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+    await database.insert(
+      'kv_cache',
+      {
+        'cache_key': key,
+        'json': jsonEncode(resp.toJson()),
+        'saved_at': nowMs,
+        'ttl_seconds': ttlSeconds,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  static Future<CatalogResponse?> getCachedCatalog(String key) async {
+    final database = await db;
+
+    final rows = await database.query(
+      'kv_cache',
+      where: 'cache_key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+
+    final jsonStr = (rows.first['json'] ?? '').toString();
+    if (jsonStr.trim().isEmpty) return null;
+
+    final decoded = jsonDecode(jsonStr);
+    if (decoded is! Map<String, dynamic>) return null;
+
+    return CatalogResponse.fromJson(decoded);
+  }
+
   static Future<void> deleteCacheKey(String key) async {
     final database = await db;
     await database.delete('kv_cache', where: 'cache_key = ?', whereArgs: [key]);

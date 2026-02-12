@@ -433,9 +433,32 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+
+      // Offline / error fallback: use already-loaded _catalogCats data if possible
+      CatalogCategory? localCat;
+      for (final c in _catalogCats) {
+        if (c.id == categoryId) {
+          localCat = c;
+          break;
+        }
+      }
+
+      if (localCat != null && localCat.items.isNotEmpty) {
+        setState(() {
+          _categoryItems = localCat!.items;
+          _catalogLoading = false;
+          _catalogError = null;
+        });
+        return;
+      }
+
+      final msg = e.toString().contains('SocketException')
+          ? "You're offline. This category is not cached yet."
+          : "Unable to load this category. Please try again.";
+
       setState(() {
         _catalogLoading = false;
-        _catalogError = e.toString();
+        _catalogError = msg;
       });
     }
   }

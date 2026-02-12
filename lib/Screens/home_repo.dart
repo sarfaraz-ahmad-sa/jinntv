@@ -8,6 +8,7 @@ class HomeRepository {
   HomeRepository(this.api);
 
   static const String _cacheKeyHomeBundle = 'home_bundle_v1';
+  static const String _cacheKeyCatalogPrefix = 'catalog_v1';
 
   /// Cache duration (server config later)
   static const int _ttlSeconds = 60;
@@ -165,6 +166,10 @@ class HomeRepository {
 
   /// Typed catalog + accurate logs
   Future<CatalogResponse> fetchCatalog({int categoryId = 0, String q = ""}) async {
+    final key =
+        '$_cacheKeyCatalogPrefix-cat_${categoryId.toString()}-q_${q.trim()}';
+
+    // ---- 1) Preferred: live network (so logs stay accurate)
     const endpoint = "/api_forApp/catalog.php";
 
     final qs = {
@@ -182,8 +187,25 @@ class HomeRepository {
         res: json,
       );
 
-      return CatalogResponse.fromJson(json);
+      final resp = CatalogResponse.fromJson(json);
+
+      // ✅ Save latest to cache
+      await DBHelper.setCachedCatalog(
+        key,
+        resp,
+        ttlSeconds: _ttlSeconds,
+      );
+
+      return resp;
     } catch (e) {
+      // ---- 2) Network failed => graceful offline fallback from cache (if any)
+      final cached = await DBHelper.getCachedCatalog(key);
+      if (cached != null) {
+        // Fire & forget background refresh (likely to fail again if offline, but logs error)
+        _refreshCatalogInBackground(categoryId: categoryId, q: q, key: key);
+        return cached;
+      }
+
       await DBHelper.addApiLog(
         endpoint: "$endpoint?category_id=$categoryId&q=$q",
         statusCode: (e is ApiHttpException) ? e.statusCode : 0,
@@ -195,6 +217,50 @@ class HomeRepository {
         },
       );
       rethrow;
+    }
+  }
+
+  Future<void> _refreshCatalogInBackground({
+    required int categoryId,
+    required String q,
+    required String key,
+  }) async {
+    const endpoint = "/api_forApp/catalog.php";
+
+    final qs = {
+      "category_id": categoryId.toString(),
+      "q": q,
+    };
+
+    try {
+      final json = await api.getJson(endpoint, query: qs);
+
+      await DBHelper.addApiLog(
+        endpoint: "$endpoint?category_id=$categoryId&q=$q",
+        statusCode: 200,
+        req: qs,
+        res: json,
+      );
+
+      final resp = CatalogResponse.fromJson(json);
+
+      await DBHelper.setCachedCatalog(
+        key,
+        resp,
+        ttlSeconds: _ttlSeconds,
+      );
+    } catch (e) {
+      await DBHelper.addApiLog(
+        endpoint: "$endpoint?category_id=$categoryId&q=$q (bg)",
+        statusCode: (e is ApiHttpException) ? e.statusCode : 0,
+        req: qs,
+        res: {
+          "error": e.toString(),
+          if (e is ApiHttpException) "body": e.body,
+          if (e is ApiHttpException) "url": e.uri.toString(),
+        },
+      );
+      // ignore error (background)
     }
   }
 }

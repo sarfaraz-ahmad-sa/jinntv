@@ -326,6 +326,20 @@ class CatalogResponse {
           .toList(),
     );
   }
+
+  /// Used for local caching (mirrors API-ish shape)
+  Map<String, dynamic> toJson() {
+    return {
+      "ok": ok,
+      "message": message,
+      "data": {
+        "filters": {
+          "category_id": categoryId,
+        },
+        "categories": categories.map((c) => c.toJson()).toList(),
+      },
+    };
+  }
 }
 
 class CatalogCategory {
@@ -355,4 +369,11 @@ class CatalogCategory {
           .toList(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        "id": id,
+        "name": name,
+        "slug": slug,
+        "items": items.map((v) => v.toJson()).toList(),
+      };
 }
