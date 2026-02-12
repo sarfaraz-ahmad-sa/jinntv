@@ -31,7 +31,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0; // (optional) for bottom nav etc
   int _currentSlide = 0;
 
   late final PageController _pageController;
