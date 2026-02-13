@@ -8,7 +8,7 @@ import 'MyPlayListScreen.dart';
 import '../db/db_helper.dart';
 
 class SectionViewAllScreen extends StatefulWidget {
-  final String title; // e.g. "New Releases"
+  final String title; 
   final List<HomeVideoItem> items;
   final String Function(String) thumbToBg;
 
