@@ -190,8 +190,13 @@ class MoreScreen extends StatelessWidget {
           const SizedBox(height: 16),
           const Center(
             child: Text(
-              "JinnTV v1.0.0",
-              style: TextStyle(color: Colors.white38),
+              "JinnTV v1.0.0 • © 2026",
+              style: TextStyle(
+                color: Colors.white38,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.4,
+              ),
             ),
           ),
         ],
@@ -278,19 +283,27 @@ class MoreScreen extends StatelessWidget {
         style: const TextStyle(
           color: Colors.white70,
           fontWeight: FontWeight.w900,
+          fontSize: 13,
+          letterSpacing: 0.6,
         ),
       ),
     );
   }
 
   Widget _sectionBox(BuildContext context, {required List<Widget> children}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.10)),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withOpacity(0.09)),
+          ),
+          child: Column(children: children),
+        ),
       ),
-      child: Column(children: children),
     );
   }
 
