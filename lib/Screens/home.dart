@@ -23,6 +23,7 @@ import 'widgets/More_menu.dart';
 import 'api_client.dart';
 import 'home_repo.dart';
 import '../db/db_helper.dart';
+import '../services/notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -530,36 +531,109 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const AlwaysScrollableScrollPhysics(parent: _netPhysics),
               slivers: [
                 SliverAppBar(
-                  backgroundColor: Colors.black,
+                  backgroundColor: Colors.transparent,
                   elevation: 0,
                   pinned: true,
                   floating: true,
                   snap: true,
-                  leadingWidth: 145,
+                  leadingWidth: 150,
+                  toolbarHeight: 56,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(18),
+                    ),
+                  ),
                   leading: Builder(
-                    builder: (context) => IconButton(
-                      icon: Image.asset('assets/images/jinn-tv-logo.png',
-                          height: 40),
-                      onPressed: () => Scaffold.of(context).openDrawer(),
+                    builder: (context) => Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => Scaffold.of(context).openDrawer(),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                        
+                          child: Row(
+                            children: [
+                              Image.asset(
+                                'assets/images/jinn-tv-logo.png',
+                                height: 40,
+                              ),
+                            
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   actions: [
                     IconButton(
-                      icon: const Icon(Icons.search, color: Colors.white),
+                      icon: const Icon(Icons.search_rounded, color: Colors.white),
                       onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const SearchScreen()),
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.notifications, color: Colors.white),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const NotificationsScreen()),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: NotifBus.instance.unread,
+                        builder: (_, count, __) {
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.notifications_none_rounded,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const NotificationsScreen(),
+                                  ),
+                                ),
+                              ),
+                              if (count > 0)
+                                Positioned(
+                                  right: 6,
+                                  top: 10,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.redAccent,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Colors.black,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Text(
+                                      count > 99 ? "99+" : "$count",
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                    const SizedBox(width: 1),
+                    const SizedBox(width: 2),
                   ],
                   flexibleSpace: Container(
                     decoration: BoxDecoration(
@@ -567,8 +641,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          _bg.withOpacity(0.92),
-                          _bg.withOpacity(0.55),
+                          Colors.black.withOpacity(0.96),
+                          _bg.withOpacity(0.75),
                           Colors.transparent,
                         ],
                       ),
@@ -968,7 +1042,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final heroH = screenHeight * 0.50;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       child: SizedBox(
         height: heroH,
         child: Stack(
@@ -987,21 +1061,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           fit: BoxFit.cover),
                     ),
                     Container(
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                           colors: [
-                            Colors.black.withOpacity(0.82),
-                            Colors.transparent,
+                            Color(0xE6000000),
+                            Color(0x00000000),
                           ],
                         ),
                       ),
                     ),
                     Positioned(
-                      left: 14,
-                      right: 14,
-                      bottom: 16,
+                      left: 16,
+                      right: 16,
+                      bottom: 18,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1012,7 +1086,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w900,
-                              fontSize: 22,
+                              fontSize: 23,
                               height: 1.1,
                             ),
                           ),
@@ -1022,12 +1096,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.78),
+                              color: Colors.white.withOpacity(0.8),
                               fontSize: 14,
                               height: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Row(
                             children: [
                               Expanded(
@@ -1036,21 +1110,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.black,
                                     padding: const EdgeInsets.symmetric(
-                                        vertical: 11),
+                                      vertical: 11,
+                                    ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
                                   onPressed: () => _openVideoPlayer(
                                     videoId: s.videoId,
                                     title: s.sliderTitle,
                                   ),
-                                  icon: const Icon(Icons.play_arrow, size: 26),
+                                  icon: const Icon(Icons.play_arrow_rounded,
+                                      size: 26),
                                   label: const Text(
                                     "Play",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15),
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1060,46 +1137,49 @@ class _HomeScreenState extends State<HomeScreen> {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     side: BorderSide(
-                                        color: Colors.white.withOpacity(0.25)),
+                                      color: Colors.white.withOpacity(0.35),
+                                    ),
                                     padding: const EdgeInsets.symmetric(
-                                        vertical: 11),
+                                      vertical: 11,
+                                    ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  // onPressed: () {
-                                  //   ScaffoldMessenger.of(context).showSnackBar(
-                                  //     const SnackBar(
-                                  //         content: Text("Added to My List")),
-                                  //   );
-                                  // },
                                   onPressed: () async {
-                                  final userId = await DBHelper.currentUserId();
-                                  final ok = await DBHelper.addToPlaylist(
-                                    userId: userId,
-                                    videoId: s.videoId.toString(),
-                                    title: s.sliderTitle,
-                                    thumb: _absUrl(s.backgroundImage), // slider image as thumb
-                                    youtubeId: null, // agar slider me youtubeId field ho to yahan pass kar do
-                                    mp4Url: null,    // agar slider me mp4Url field ho to yahan pass kar do
-                                  );
+                                    final userId =
+                                        await DBHelper.currentUserId();
+                                    final ok = await DBHelper.addToPlaylist(
+                                      userId: userId,
+                                      videoId: s.videoId.toString(),
+                                      title: s.sliderTitle,
+                                      thumb: _absUrl(
+                                          s.backgroundImage), // slider image as thumb
+                                      youtubeId:
+                                          null, // agar slider me youtubeId field ho to yahan pass kar do
+                                      mp4Url:
+                                          null, // agar slider me mp4Url field ho to yahan pass kar do
+                                    );
 
-                                  if (!context.mounted) return;
+                                    if (!context.mounted) return;
 
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(ok ? "Added to Mylist" : "Already in Mylist"),
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
-                                },
-
-                                  icon: const Icon(Icons.add, size: 26),
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(ok
+                                            ? "Added to Mylist"
+                                            : "Already in Mylist"),
+                                        duration:
+                                            const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.add_rounded, size: 24),
                                   label: const Text(
                                     "My List",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15),
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1112,6 +1192,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
+            if (slider.length > 1)
+              Positioned(
+                right: 16,
+                bottom: 18 + 52,
+                child: Row(
+                  children: List.generate(
+                    slider.length.clamp(0, 8),
+                    (i) {
+                      final selected = i == _currentSlide;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.only(left: 4),
+                        width: selected ? 18 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? Colors.white
+                              : Colors.white.withOpacity(0.35),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -1254,6 +1359,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     fit: StackFit.expand,
                     children: [
                       _netImage(backgroundUrl, fit: BoxFit.cover),
+                      Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              Color(0xCC000000),
+                              Color(0x00000000),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Center(
+                        child: Icon(
+                          Icons.play_circle_fill_rounded,
+                          color: Colors.white,
+                          size: 34,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1266,9 +1390,9 @@ class _HomeScreenState extends State<HomeScreen> {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w500,
                 fontSize: 12,
-                height: 1,
+                height: 1.1,
               ),
             ),
           ],

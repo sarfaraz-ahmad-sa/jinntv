@@ -136,15 +136,62 @@ class NotificationService {
     // Local notif init (foreground heads-up)
     await LocalNotif.instance.init();
 
-    // Foreground receive => delivered ACK + heads-up + refresh
+    // Foreground receive => delivered ACK + heads-up + in-app banner + refresh
     FirebaseMessaging.onMessage.listen((RemoteMessage msg) async {
       await _ackDelivered(msg);
 
       final title = msg.notification?.title ?? "JINNTV";
       final body = msg.notification?.body ?? "";
+      final redirect = (msg.data["redirect"] ?? "").toString().trim();
+
       if (body.trim().isNotEmpty) {
         await LocalNotif.instance.showHeadsUp(title: title, body: body);
       }
+
+      // Small in-app banner while user is using the app
+      // so notification "runtime" screen pe bhi nazar aaye.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(12),
+          backgroundColor: const Color(0xFF111827),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+              if (body.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          action: redirect.isEmpty
+              ? null
+              : SnackBarAction(
+                  label: "View",
+                  textColor: Colors.white,
+                  onPressed: () {
+                    routeRedirect(context, redirect);
+                  },
+                ),
+          duration: const Duration(seconds: 4),
+        ),
+      );
 
       // UI refresh signal (NotificationsScreen reload)
       NotifBus.instance.bumpRefresh();
