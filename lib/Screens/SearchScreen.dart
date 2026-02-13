@@ -33,8 +33,22 @@ class _SearchScreenState extends State<SearchScreen> {
 
   List<VideoItem> results = [];
 
-  static const api =
-      "https://jinntv.com/api_forApp/search.php";
+  static const api = "https://jinntv.com/api_forApp/search.php";
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-focus search on open
+    Future.microtask(() => _focus.requestFocus());
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _ctrl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
 
   // ---------------- SEARCH ----------------
   void _onChanged(String v) {
@@ -42,7 +56,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
-      if (query.length < 2) {
+      if (query.isEmpty) {
         setState(() {
           results.clear();
           searched = false;
@@ -117,45 +131,59 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _searchBar() {
     return Padding(
-      padding: const EdgeInsets.all(14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF1B1E25),
-          borderRadius: BorderRadius.circular(30),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Row(
-          children: [
-            const Icon(Icons.search, color: Colors.white54),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                controller: _ctrl,
-                focusNode: _focus,
-                style: const TextStyle(color: Colors.white),
-                cursorColor: accent,
-                onChanged: _onChanged,
-                decoration: const InputDecoration(
-                  hintText: "Search on JinnTV",
-                  hintStyle: TextStyle(color: Colors.white38),
-                  border: InputBorder.none,
-                ),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+            onPressed: () => Navigator.pop(context),
+          ),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  const Icon(Icons.search, color: Colors.black54),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _ctrl,
+                      focusNode: _focus,
+                      style: const TextStyle(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      cursorColor: accent,
+                      onChanged: _onChanged,
+                      textInputAction: TextInputAction.search,
+                      decoration: const InputDecoration(
+                        hintText: "Search on JinnTV",
+                        hintStyle: TextStyle(color: Colors.black38),
+                        border: InputBorder.none,
+                      ),
+                    ),
+                  ),
+                  if (query.isNotEmpty)
+                    InkWell(
+                      onTap: () {
+                        _ctrl.clear();
+                        setState(() {
+                          query = "";
+                          results.clear();
+                          searched = false;
+                        });
+                      },
+                      child: const Icon(Icons.close, color: Colors.black45),
+                    ),
+                ],
               ),
             ),
-            if (query.isNotEmpty)
-              InkWell(
-                onTap: () {
-                  _ctrl.clear();
-                  setState(() {
-                    query = "";
-                    results.clear();
-                    searched = false;
-                  });
-                },
-                child: const Icon(Icons.close, color: Colors.white54),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -167,6 +195,39 @@ class _SearchScreenState extends State<SearchScreen> {
 
     if (loading) {
       return _shimmer();
+    }
+
+    if (error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline,
+                  color: Colors.white54, size: 40),
+              const SizedBox(height: 12),
+              const Text(
+                "Unable to load results",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white54,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     if (results.isEmpty) {
@@ -197,7 +258,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           SizedBox(height: 6),
           Text(
-            "Try typing at least 2 letters",
+            "Start typing to see results",
             style: TextStyle(color: Colors.white54),
           ),
         ],
@@ -220,7 +281,7 @@ class _SearchScreenState extends State<SearchScreen> {
       itemBuilder: (_, __) => Padding(
         padding: const EdgeInsets.all(14),
         child: Container(
-          height: 220,
+          height: 210,
           decoration: BoxDecoration(
             color: Colors.white10,
             borderRadius: BorderRadius.circular(16),
@@ -253,14 +314,38 @@ class _VideoCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(18),
               child: AspectRatio(
-                aspectRatio: 10 / 9,
-                child: CachedNetworkImage(
-                  imageUrl: video.thumbnailUrl ?? "",
-                  fit: BoxFit.contain,
-                  placeholder: (_, __) =>
-                      Container(color: Colors.white10),
-                  errorWidget: (_, __, ___) =>
-                      Container(color: Colors.white10),
+                aspectRatio: 16 / 9,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CachedNetworkImage(
+                      imageUrl: video.thumbnailUrl ?? "",
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) =>
+                          Container(color: Colors.white10),
+                      errorWidget: (_, __, ___) =>
+                          Container(color: Colors.white10),
+                    ),
+                    Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            Color(0xCC000000),
+                            Color(0x00000000),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Center(
+                      child: Icon(
+                        Icons.play_circle_fill_rounded,
+                        color: Colors.white,
+                        size: 40,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
