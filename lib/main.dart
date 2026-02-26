@@ -33,13 +33,24 @@ Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
 }
 
 Future<void> _initLocalNotifications() async {
+  // ✅ Android init
   const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-  const initSettings = InitializationSettings(android: androidInit);
+
+  // ✅ iOS init (REQUIRED when targeting iOS)
+  const iosInit = DarwinInitializationSettings(
+    requestAlertPermission: true,
+    requestBadgePermission: true,
+    requestSoundPermission: true,
+  );
+
+  const initSettings = InitializationSettings(
+    android: androidInit,
+    iOS: iosInit,
+  );
 
   await _local.initialize(
     initSettings,
     onDidReceiveNotificationResponse: (resp) {
-      // ✅ Tap on local notification (foreground display)
       final payload = resp.payload;
       if (payload != null && payload.isNotEmpty) {
         final data = jsonDecode(payload) as Map<String, dynamic>;
@@ -48,17 +59,28 @@ Future<void> _initLocalNotifications() async {
     },
   );
 
-  const channel = AndroidNotificationChannel(
-    'jinntv_high',
-    'JinnTV Notifications',
-    description: 'JinnTV push notifications',
-    importance: Importance.high,
-  );
+  // ✅ Android channel (only Android)
+  if (!kIsWeb && Platform.isAndroid) {
+    const channel = AndroidNotificationChannel(
+      'jinntv_high',
+      'JinnTV Notifications',
+      description: 'JinnTV push notifications',
+      importance: Importance.high,
+    );
 
-  await _local
-      .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(channel);
+    await _local
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(channel);
+  }
+
+  // ✅ iOS permissions (recommended)
+  if (!kIsWeb && Platform.isIOS) {
+    await _local
+        .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
+  }
 }
 
 Future<void> _initFCM() async {
@@ -66,13 +88,17 @@ Future<void> _initFCM() async {
   if (kIsWeb) return;
   if (!(Platform.isAndroid || Platform.isIOS)) return;
 
-  // Permission
-  await FirebaseMessaging.instance.requestPermission();
+  // ✅ Permission
+  await FirebaseMessaging.instance.requestPermission(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
 
-  // Background handler
+  // ✅ Background handler
   FirebaseMessaging.onBackgroundMessage(_firebaseBackgroundHandler);
 
-  // Foreground -> show local notification
+  // ✅ Foreground -> show local notification
   FirebaseMessaging.onMessage.listen((RemoteMessage msg) async {
     final title = msg.notification?.title ?? 'JINNTV';
     final body = msg.notification?.body ?? '';
@@ -89,35 +115,58 @@ Future<void> _initFCM() async {
           importance: Importance.high,
           priority: Priority.high,
         ),
+        iOS: DarwinNotificationDetails(), // ✅ iOS details added
       ),
       payload: jsonEncode(msg.data), // ✅ carries {redirect: "..."}
     );
   });
 
-  // Tap when app in background
+  // ✅ Tap when app in background
   FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
     _handleRedirect(msg.data);
   });
 
-  // Tap when app terminated
+  // ✅ Tap when app terminated
   final initial = await FirebaseMessaging.instance.getInitialMessage();
   if (initial != null) {
     _handleRedirect(initial.data);
   }
 
-  // ✅ OPTIONAL: token print (for testing)
-  final token = await FirebaseMessaging.instance.getToken();
-  debugPrint("FCM TOKEN: $token");
+  // ✅ Safe token handling (no crash on iOS)
+  FirebaseMessaging.instance.onTokenRefresh.listen((t) {
+    debugPrint("FCM TOKEN (refresh): $t");
+  });
+
+  Future<void> _tryGetTokenSafely() async {
+    try {
+      if (Platform.isIOS) {
+        // wait a little for APNS token to arrive
+        for (int i = 0; i < 30; i++) {
+          final apns = await FirebaseMessaging.instance.getAPNSToken();
+          if (apns != null && apns.isNotEmpty) {
+            debugPrint("APNS TOKEN: $apns");
+            break;
+          }
+          await Future.delayed(const Duration(milliseconds: 300));
+        }
+      }
+
+      final token = await FirebaseMessaging.instance.getToken();
+      debugPrint("FCM TOKEN: $token");
+    } catch (e) {
+      debugPrint("FCM token not ready yet (safe): $e");
+    }
+  }
+
+  // ignore: unawaited_futures
+  _tryGetTokenSafely();
 }
 
 /// ✅ Keep it simple now: just route by `redirect`
-/// Example expected: "video:123"  OR "url:https://..." OR "category:5"
 void _handleRedirect(Map<String, dynamic> data) {
   final redirect = (data['redirect'] ?? '').toString().trim();
   if (redirect.isEmpty) return;
 
-  // TODO: tumhare redirect format ke mutabiq finalize kar denge
-  // For now: just open AppShell
   navKey.currentState?.push(
     MaterialPageRoute(builder: (_) => const AppShell()),
   );
@@ -126,18 +175,18 @@ void _handleRedirect(Map<String, dynamic> data) {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ✅ Firebase init (already in your code)
+  // ✅ Firebase init
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // ✅ local notifications init (mobile only)
+  // ✅ local notifications + FCM init (mobile only)
   if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
     await _initLocalNotifications();
     await _initFCM();
   }
 
-  // Desktop SQLite (macOS / Windows / Linux)
+  // ✅ Desktop SQLite (macOS / Windows / Linux)
   if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -145,7 +194,7 @@ void main() async {
 
   bool loggedIn = false;
 
-  // Session check (not for web)
+  // ✅ Session check (not for web)
   if (!kIsWeb) {
     loggedIn = await DBHelper.isLoggedIn();
   }
@@ -167,7 +216,7 @@ class MyApp extends StatelessWidget {
     final theme = context.watch<ThemeController>();
 
     return MaterialApp(
-      navigatorKey: navKey, // ✅ important
+      navigatorKey: navKey,
       debugShowCheckedModeBanner: false,
       title: 'Jinn TV',
       theme: ThemeData(

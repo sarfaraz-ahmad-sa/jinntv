@@ -435,19 +435,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 12),
 
                         /// APPLE (placeholder)
-                        _socialButton(
-                          text: 'Continue with Apple',
-                          icon: 'assets/images/apple.png',
-                          bgColor: const Color(0xFF1C2536),
-                          textColor: Colors.white,
-                          border: true,
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text("Apple login not implemented")),
-                            );
-                          },
-                        ),
+                        // _socialButton(
+                        //   text: 'Continue with Apple',
+                        //   icon: 'assets/images/apple.png',
+                        //   bgColor: const Color(0xFF1C2536),
+                        //   textColor: Colors.white,
+                        //   border: true,
+                        //   onPressed: () {
+                        //     ScaffoldMessenger.of(context).showSnackBar(
+                        //       const SnackBar(
+                        //           content: Text("Apple login not implemented")),
+                        //     );
+                        //   },
+                        // ),
                       ],
                     ),
                   ),

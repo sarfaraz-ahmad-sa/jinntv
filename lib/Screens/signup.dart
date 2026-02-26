@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'dart:convert';
+import 'app_shell.dart';
 
 // ✅ Firebase + Google
 import 'package:firebase_auth/firebase_auth.dart';
@@ -223,10 +224,16 @@ class _SignupScreenState extends State<SignupScreen> {
         await DBHelper.addLog("Google signup/login success(API): $user");
       }
 
+      // if (!mounted) return;
+      // Navigator.pushReplacement(
+      //   context,
+      //   MaterialPageRoute(builder: (_) => const HomeScreen()),
+      // );
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const AppShell()),
       );
     } catch (e) {
       debugPrint("GOOGLE SIGNUP ERROR: $e");
