@@ -1,14 +1,17 @@
 // lib/Screens/notifications_screen.dart
-// ✅ MERGED: YouTube/Facebook style inbox + unread badge + tap routing + auto-refresh on push
-//
-// Uses NotifBus from notification_service.dart (same file) to auto-refresh when push arrives.
+// ✅ MERGED: JinnTV branded notifications screen
+// - YouTube/Facebook style inbox
+// - unread badge
+// - tap routing
+// - auto-refresh on push
+// - branded header with back arrow + logo
 
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../db/db_helper.dart';
-import '../services/notification_service.dart'; // ✅ for NotificationService + NotifBus
+import '../services/notification_service.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -45,7 +48,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
 
-    // ✅ when push arrives -> refresh list
     _refreshCb = () {
       if (!mounted) return;
       _fetchFirst();
@@ -112,7 +114,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (res.statusCode != 200) throw Exception("HTTP ${res.statusCode}");
 
       final json = jsonDecode(res.body);
-      if (json is! Map || json["status"] != "success") throw Exception("Bad response");
+      if (json is! Map || json["status"] != "success") {
+        throw Exception("Bad response");
+      }
 
       final unread = (json["unread"] ?? 0);
       final items = (json["items"] as List?) ?? const [];
@@ -122,7 +126,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           .map((m) => NotifItem.fromJson(m.cast<String, dynamic>()))
           .toList();
 
-      final unreadInt = (unread is int) ? unread : int.tryParse(unread.toString()) ?? 0;
+      final unreadInt =
+          (unread is int) ? unread : int.tryParse(unread.toString()) ?? 0;
 
       setState(() {
         _unread = unreadInt;
@@ -132,7 +137,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _loading = false;
       });
 
-      // ✅ sync global badge source (optional)
       NotifBus.instance.setUnread(_unread);
     } catch (_) {
       setState(() {
@@ -153,7 +157,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (res.statusCode != 200) throw Exception("HTTP ${res.statusCode}");
 
       final json = jsonDecode(res.body);
-      if (json is! Map || json["status"] != "success") throw Exception("Bad response");
+      if (json is! Map || json["status"] != "success") {
+        throw Exception("Bad response");
+      }
 
       final items = (json["items"] as List?) ?? const [];
       final parsed = items
@@ -162,7 +168,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           .toList();
 
       final unread = (json["unread"] ?? _unread);
-      final unreadInt = (unread is int) ? unread : int.tryParse(unread.toString()) ?? _unread;
+      final unreadInt =
+          (unread is int) ? unread : int.tryParse(unread.toString()) ?? _unread;
 
       setState(() {
         _items.addAll(parsed);
@@ -196,7 +203,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _onTap(NotifItem item) async {
-    // 1) instant UI mark as read
     setState(() {
       final idx = _items.indexWhere((x) => x.notificationId == item.notificationId);
       if (idx >= 0) {
@@ -204,141 +210,247 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
       if (_unread > 0) _unread -= 1;
     });
+
     NotifBus.instance.setUnread(_unread);
 
-    // 2) ACK server
     await _ackOpened(item);
 
-    // 3) routing (central)
+    if (!mounted) return;
     NotificationService.instance.routeRedirect(context, item.redirect);
   }
 
   Widget _badge(int count) {
-    if (count <= 0) return const SizedBox.shrink();
+    final text = count <= 0 ? "0" : (count > 99 ? "99+" : "$count");
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.redAccent,
+        color: count > 0 ? Colors.redAccent : Colors.white12,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        count > 99 ? "99+" : "$count",
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleItems = _showUnreadOnly
-        ? _items.where((n) => !n.isRead).toList()
-        : _items;
+    final visibleItems =
+        _showUnreadOnly ? _items.where((n) => !n.isRead).toList() : _items;
 
     return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        elevation: 0,
-        foregroundColor: Colors.white,
-        title: const Text(
-          "Notifications",
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.3,
+      backgroundColor: const Color(0xff070B1A),
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xff070B1A),
+                  Color(0xff120E2A),
+                  Color(0xff1D1033),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
           ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14, top: 14, bottom: 14),
-            child: _badge(_unread),
+
+          Positioned(
+            top: -80,
+            left: -50,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xff7C3AED).withOpacity(.22),
+              ),
+            ),
           ),
-        //   IconButton(
-        //     tooltip: "Refresh",
-        //     onPressed: _fetchFirst,
-        //     icon: const Icon(Icons.refresh),
-        //   ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? _EmptyState(
-                  title: _error!,
-                  subtitle: "Pull to refresh",
-                  onRetry: _fetchFirst,
-                )
-              : RefreshIndicator(
-                  onRefresh: _fetchFirst,
-                  child: ListView.builder(
-                    controller: _scroll,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
-                    itemCount: visibleItems.length + 2, // header + list + footer
-                    itemBuilder: (context, i) {
-                      // 0 => header (filter chips + hint)
-                      if (i == 0) {
-                        return _HeaderFilterBar(
-                          totalCount: _items.length,
-                          unreadCount: _unread,
-                          showUnreadOnly: _showUnreadOnly,
-                          onChanged: (showUnread) {
-                            setState(() => _showUnreadOnly = showUnread);
+
+          Positioned(
+            top: 120,
+            right: -60,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xffEC4899).withOpacity(.16),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                  child: Row(
+                    children: [
+                      Container(
+                      
+                        child: IconButton(
+                          onPressed: () {
+                            if (Navigator.canPop(context)) {
+                              Navigator.pop(context);
+                            }
                           },
-                        );
-                      }
-
-                      // last => footer (loader / end message)
-                      if (i == visibleItems.length + 1) {
-                        if (_loadingMore) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 18),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-                        if (!_hasMore && _items.isNotEmpty) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 18),
-                            child: Column(
-                              children: [
-                                Text(
-                                  visibleItems.isEmpty
-                                      ? "No more ${_showUnreadOnly ? "unread" : "notifications"}"
-                                      : "You're all caught up",
-                                  style: TextStyle(color: _muted),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-                        return const SizedBox(height: 10);
-                      }
-
-                      if (visibleItems.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 48),
-                          child: _EmptyState(
-                            title: _showUnreadOnly
-                                ? "No unread notifications"
-                                : "No notifications yet",
-                            subtitle: _showUnreadOnly
-                                ? "You're up to date."
-                                : "We'll let you know when there’s something new.",
-                            onRetry: _fetchFirst,
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Colors.white,
+                            size: 20,
                           ),
-                        );
-                      }
-
-                      final item = visibleItems[i - 1];
-                      return _NotifTile(
-                        item: item,
-                        card: _card,
-                        muted: _muted,
-                        onTap: () => _onTap(item),
-                      );
-                    },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                      
+                        child: Image.asset(
+                          'assets/images/jinn-tv-logo.png',
+                          height: 40,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.ondemand_video_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          "Notifications",
+                          textAlign: TextAlign.start,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                   
+                        child: _badge(_unread),
+                      ),
+                    ],
                   ),
                 ),
+
+                Expanded(
+                  child: _loading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xffEC4899),
+                          ),
+                        )
+                      : _error != null
+                          ? _EmptyState(
+                              title: _error!,
+                              subtitle: "Pull to refresh",
+                              onRetry: _fetchFirst,
+                            )
+                          : RefreshIndicator(
+                              color: const Color(0xffEC4899),
+                              onRefresh: _fetchFirst,
+                              child: ListView.builder(
+                                controller: _scroll,
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
+                                itemCount: visibleItems.length + 2,
+                                itemBuilder: (context, i) {
+                                  if (i == 0) {
+                                    return _HeaderFilterBar(
+                                      totalCount: _items.length,
+                                      unreadCount: _unread,
+                                      showUnreadOnly: _showUnreadOnly,
+                                      onChanged: (showUnread) {
+                                        setState(() => _showUnreadOnly = showUnread);
+                                      },
+                                    );
+                                  }
+
+                                  if (i == visibleItems.length + 1) {
+                                    if (_loadingMore) {
+                                      return const Padding(
+                                        padding: EdgeInsets.symmetric(vertical: 18),
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            color: Color(0xffEC4899),
+                                          ),
+                                        ),
+                                      );
+                                    }
+
+                                    if (!_hasMore && _items.isNotEmpty) {
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 18),
+                                        child: Column(
+                                          children: [
+                                            Text(
+                                              visibleItems.isEmpty
+                                                  ? "No more ${_showUnreadOnly ? "unread" : "notifications"}"
+                                                  : "You're all caught up",
+                                              style: const TextStyle(
+                                                color: Colors.white70,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
+
+                                    return const SizedBox(height: 10);
+                                  }
+
+                                  if (visibleItems.isEmpty) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 48),
+                                      child: _EmptyState(
+                                        title: _showUnreadOnly
+                                            ? "No unread notifications"
+                                            : "No notifications yet",
+                                        subtitle: _showUnreadOnly
+                                            ? "You're up to date."
+                                            : "We'll let you know when there’s something new.",
+                                        onRetry: _fetchFirst,
+                                      ),
+                                    );
+                                  }
+
+                                  final item = visibleItems[i - 1];
+                                  return _NotifTile(
+                                    item: item,
+                                    card: const Color(0xFF111827),
+                                    muted: Colors.white70,
+                                    onTap: () => _onTap(item),
+                                  );
+                                },
+                              ),
+                            ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -429,7 +541,9 @@ class _NotifTile extends StatelessWidget {
         color: isUnread ? null : card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isUnread ? Colors.deepPurpleAccent.withOpacity(0.5) : Colors.white10,
+          color: isUnread
+              ? Colors.deepPurpleAccent.withOpacity(0.5)
+              : Colors.white10,
           width: isUnread ? 1.2 : 1,
         ),
         boxShadow: isUnread
@@ -471,7 +585,8 @@ class _NotifTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Colors.white,
-                              fontWeight: isUnread ? FontWeight.w900 : FontWeight.w700,
+                              fontWeight:
+                                  isUnread ? FontWeight.w900 : FontWeight.w700,
                               fontSize: 15.5,
                             ),
                           ),
@@ -616,8 +731,14 @@ class _HeaderFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasUnread = unreadCount > 0;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(.05),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withOpacity(.08)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -655,7 +776,6 @@ class _HeaderFilterBar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
         ],
       ),
     );
@@ -678,9 +798,7 @@ class _FilterChipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final bg = isSelected
-        ? Colors.white
-        : const Color(0xFF111827);
+    final bg = isSelected ? Colors.white : const Color(0xFF111827);
     final txt = isSelected ? Colors.black : Colors.white;
 
     return InkWell(
@@ -755,14 +873,21 @@ class _EmptyState extends StatelessWidget {
         const SizedBox(height: 70),
         const Icon(Icons.notifications_off, size: 48, color: Colors.white54),
         const SizedBox(height: 14),
-        Text(title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 8),
-        Text(subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white70)),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.white70),
+        ),
         const SizedBox(height: 18),
         Center(
           child: OutlinedButton(
@@ -790,10 +915,13 @@ String _timeAgo(String createdAt) {
   if (diff.inMinutes < 60) return "${diff.inMinutes}m";
   if (diff.inHours < 24) return "${diff.inHours}h";
   if (diff.inDays < 7) return "${diff.inDays}d";
+
   final weeks = (diff.inDays / 7).floor();
   if (weeks < 5) return "${weeks}w";
+
   final months = (diff.inDays / 30).floor();
   if (months < 12) return "${months}mo";
+
   final years = (diff.inDays / 365).floor();
   return "${years}y";
 }

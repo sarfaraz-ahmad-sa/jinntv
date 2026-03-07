@@ -1,15 +1,9 @@
-// lib/Screens/profile.dart
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../controllers/theme_controller.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-
-import 'sql_logs_screen.dart';
-import 'notifications_screen.dart';
-
 import '../db/db_helper.dart';
 import 'login.dart';
+import 'notifications_screen.dart';
+import 'sql_logs_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,12 +13,16 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const Color _bg = Color(0xFF0B0F14);
-
   bool _loading = true;
-  String? _error;
+  bool _saving = false;
+  bool _isEditing = false;
 
+  String? _userId;
   Map<String, dynamic>? _user;
+
+  final TextEditingController _nameCtrl = TextEditingController();
+  final TextEditingController _emailCtrl = TextEditingController();
+  final TextEditingController _phoneCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -32,71 +30,105 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadProfile();
   }
 
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadProfile() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _loading = true);
 
     try {
-      final session = await DBHelper.getSession();
-      if (session == null || (session['userid'] ?? '').toString().isEmpty) {
-        setState(() {
-          _loading = false;
-          _error = "No active session found";
-        });
+      final userId = await DBHelper.getActiveUserId();
+      if (userId == null || userId.trim().isEmpty) {
+        if (!mounted) return;
+        _goToLogin();
         return;
       }
 
-      Map<String, dynamic>? user =
-          await DBHelper.fetchUser(session['userid'].toString());
+      final user = await DBHelper.fetchUser(userId);
 
-      user ??= {
-        'id': session['userid'].toString(),
-        'name': 'User',
-        'email': session['email'].toString(),
-        'phone': '',
-        'user_registered': '',
-        'display_name': '',
-        'user_role': '',
-        'status': '',
-        'watched': 0,
-        'saved': 0,
-        'hours': 0,
-      };
+      _userId = userId;
+      _user = user;
 
-      setState(() {
-        _user = user;
-        _loading = false;
-      });
+      _nameCtrl.text = (user?['name'] ?? '').toString();
+      _emailCtrl.text = (user?['email'] ?? '').toString();
+      _phoneCtrl.text = (user?['phoneno'] ?? '').toString();
     } catch (e) {
-      setState(() {
-        _loading = false;
-        _error = e.toString();
-      });
+      await DBHelper.addLog("Profile load error: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to load profile: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _confirmLogout() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      barrierColor: Colors.black.withOpacity(0.65),
-      builder: (_) => const _LogoutDialog(),
-    );
+  Future<void> _saveProfile() async {
+    if (_userId == null) return;
 
-    if (confirm != true) return;
+    final name = _nameCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
+    final phone = _phoneCtrl.text.trim();
+
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Name is required')),
+      );
+      return;
+    }
+
+    if (email.isEmpty || !email.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid email')),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
 
     try {
-      await DBHelper.logout();
-    } catch (_) {}
+      await DBHelper.updateUserProfile(
+        userId: _userId!,
+        name: name,
+        phone: phone,
+        email: email,
+      );
 
-    try {
-      await FirebaseAuth.instance.signOut();
-    } catch (_) {}
+      final refreshed = await DBHelper.fetchUser(_userId!);
 
+      setState(() {
+        _user = refreshed;
+        _isEditing = false;
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile updated successfully')),
+      );
+    } catch (e) {
+      await DBHelper.addLog("Profile update error: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update profile: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _logout() async {
+    await DBHelper.logout();
     if (!mounted) return;
+    _goToLogin();
+  }
 
+  void _goToLogin() {
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -104,452 +136,579 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.watch<ThemeController>();
+  String _initials(String text) {
+    final parts = text.trim().split(' ').where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return 'U';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
 
-    return Scaffold(
-      backgroundColor: _bg,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : (_error != null)
-              ? _errorView()
-              : _profileView(theme),
+  Widget _glassCard({required Widget child, EdgeInsets? padding}) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: padding ?? const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            color: Colors.white.withOpacity(0.08),
+            border: Border.all(color: Colors.white.withOpacity(0.10)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.20),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 
-  Widget _errorView() {
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        elevation: 0,
-        foregroundColor: Colors.white,
-        title: const Text('You', style: TextStyle(fontWeight: FontWeight.w900)),
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _error ?? 'Something went wrong',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.redAccent),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: _loadProfile,
-                child: const Text("Retry"),
-              ),
-            ],
+  Widget _buildField({
+    required String label,
+    required TextEditingController controller,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        ),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: Colors.white.withOpacity(.7)),
+          prefixIcon: Icon(icon, color: Colors.white70),
+          filled: true,
+          fillColor: Colors.white.withOpacity(.06),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xffD946EF), width: 1.2),
           ),
         ),
       ),
     );
   }
 
-  Widget _profileView(ThemeController theme) {
-    final u = _user!;
-
-    final name = (u['display_name']?.toString().trim().isNotEmpty == true)
-        ? u['display_name'].toString()
-        : (u['name'] ?? 'User').toString();
-
-    final email = (u['email'] ?? '').toString();
-    final phone = (u['phone'] ?? '').toString();
-    final joinDate = (u['user_registered'] ?? '').toString();
-    final watched = (u['watched'] ?? 0).toString();
-    final saved = (u['saved'] ?? 0).toString();
-    final hours = (u['hours'] ?? 0).toString();
-
-    return CustomScrollView(
-      physics: const ClampingScrollPhysics(),
-      slivers: [
-        SliverAppBar(
-          pinned: true,
-          backgroundColor: _bg,
-          elevation: 0,
-          foregroundColor: Colors.white,
-          title: Row(
-            children: [
-              Image.asset('assets/images/jinn-tv-logo.png', height: 40),
-              const SizedBox(width: 10),
-              const Text(
-                'Profile',
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.4,
-                ),
-              ),
-            ],
+  Widget _infoRow(IconData icon, String title, String value) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(.05),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withOpacity(.07)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withOpacity(.08),
+            ),
+            child: Icon(icon, color: Colors.white),
           ),
-        ),
-
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _profileCard(
-                  name: name,
-                  email: email,
-                  watched: watched,
-                  saved: saved,
-                  hours: hours,
-                ),
-
-                const SizedBox(height: 16),
-
-                _sectionTitle('Account'),
-                const SizedBox(height: 10),
-                _sectionBox(children: [
-                  _tile(
-                    icon: Icons.person_outline,
-                    title: 'Full name',
-                    subtitle: name,
-                    onTap: () => _snack('Edit name (todo)'),
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.email_outlined,
-                    title: 'Email',
-                    subtitle: email.isEmpty ? '-' : email,
-                    onTap: () {},
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.phone_outlined,
-                    title: 'Phone',
-                    subtitle: phone.isEmpty ? '-' : phone,
-                    onTap: () => _snack('Edit phone (todo)'),
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.calendar_month_outlined,
-                    title: 'Member since',
-                    subtitle: joinDate.isEmpty ? '-' : joinDate,
-                    onTap: () {},
-                  ),
-                ]),
-
-                const SizedBox(height: 16),
-
-                _sectionTitle('Preferences'),
-                const SizedBox(height: 10),
-                _sectionBox(children: [
-                  _tile(
-                    icon: Icons.notifications_none,
-                    title: 'Push Notifications',
-                    subtitle: 'Manage notifications',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    ),
-                  ),
-                ]),
-
-                const SizedBox(height: 16),
-
-                _sectionTitle('Admin / Debug'),
-                const SizedBox(height: 10),
-                _sectionBox(children: [
-                  _tile(
-                    icon: Icons.cleaning_services_outlined,
-                    title: 'Clear cache',
-                    subtitle: 'Remove temporary stored data',
-                    onTap: () => _snack('Clear cache (todo)'),
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.bug_report_outlined,
-                    title: 'Debug logs',
-                    subtitle: 'Open logs screen (if you have)',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SqlLogsScreen()),
-                    ),
-                  ),
-                ]),
-
-                const SizedBox(height: 16),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      elevation: 0,
-                      backgroundColor: Colors.redAccent.withOpacity(0.12),
-                      foregroundColor: Colors.redAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: _confirmLogout,
-                    icon: const Icon(Icons.logout),
-                    label: const Text(
-                      'Logout',
-                      style: TextStyle(fontWeight: FontWeight.w900),
-                    ),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(.65),
+                    fontSize: 12,
                   ),
                 ),
-
-                const SizedBox(height: 12),
-                const Center(
-                  child: Text('JinnTV v1.0.0', style: TextStyle(color: Colors.white38)),
+                const SizedBox(height: 4),
+                Text(
+                  value.isEmpty ? '—' : value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  // ================= UI PIECES =================
-
-  Widget _profileCard({
-    required String name,
-    required String email,
-    required String watched,
-    required String saved,
-    required String hours,
-  }) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withOpacity(0.10)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Stack(
-                    children: [
-                      const CircleAvatar(
-                        radius: 26,
-                        backgroundColor: Colors.white12,
-                        child: Icon(Icons.person, color: Colors.white70),
-                      ),
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          height: 18,
-                          width: 18,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.12),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white12),
-                          ),
-                          child: const Icon(Icons.edit, size: 12, color: Colors.white70),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          email.isEmpty ? '—' : email,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white54, fontSize: 12),
-                        ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        "Manage your account & preferences",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white54,
-                          fontSize: 11,
-                        ),
-                      ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _sectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: Colors.white70,
-        fontWeight: FontWeight.w900,
-        fontSize: 13,
-        letterSpacing: 0.6,
-      ),
-    );
-  }
-
-  Widget _sectionBox({required List<Widget> children}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withOpacity(0.09)),
-          ),
-          child: Column(children: children),
-        ),
-      ),
-    );
-  }
-
-  Widget _tile({
+  Widget _menuTile({
     required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: Colors.white.withOpacity(0.06),
-        child: Icon(icon, color: Colors.white70, size: 18),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-      ),
-      subtitle: Text(
-        subtitle,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white54, fontSize: 12),
-      ),
-      trailing: const Icon(Icons.chevron_right, color: Colors.white38),
-    );
-  }
-
-  Widget _divider() => Divider(height: 1, color: Colors.white.withOpacity(0.08));
-
-  void _snack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-}
-
-class _LogoutDialog extends StatelessWidget {
-  const _LogoutDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Ink(
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B0F14).withOpacity(0.95),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white12),
+              borderRadius: BorderRadius.circular(18),
+              color: Colors.white.withOpacity(.05),
+              border: Border.all(color: Colors.white.withOpacity(.07)),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               children: [
-                const Icon(Icons.logout, color: Colors.redAccent, size: 34),
-                const SizedBox(height: 12),
-                const Text(
-                  "Logout?",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xff7C3AED), Color(0xffEC4899)],
+                    ),
+                  ),
+                  child: Icon(icon, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(.65),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  "You’ll need to sign in again to access your account.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white60),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white70,
-                          side: const BorderSide(color: Colors.white24),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text(
-                          "Cancel",
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.redAccent,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text(
-                          "Logout",
-                          style: TextStyle(fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                const Icon(Icons.chevron_right_rounded, color: Colors.white70),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (_user?['name'] ?? '').toString();
+    final email = (_user?['email'] ?? '').toString();
+    final phone = (_user?['phoneno'] ?? '').toString();
+    final role = (_user?['role'] ?? 'Viewer').toString();
+    final status = (_user?['status'] ?? 'Active').toString();
+    final joined = (_user?['user_registered'] ?? '').toString();
+
+    return Scaffold(
+      backgroundColor: const Color(0xff070B1A),
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xff070B1A),
+                  Color(0xff120E2A),
+                  Color(0xff1D1033),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: -80,
+            left: -50,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xff7C3AED).withOpacity(.25),
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: 120,
+            right: -60,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xffEC4899).withOpacity(.18),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: _loading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: Color(0xffEC4899),
+                    ),
+                  )
+                : RefreshIndicator(
+                    color: const Color(0xffEC4899),
+                    onRefresh: _loadProfile,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        // HEADER WITH LOGO
+                     Row(
+  children: [
+    Container(
+      child: IconButton(
+        onPressed: () {
+          Navigator.pop(context);
+        },
+        icon: const Icon(
+          Icons.arrow_back_ios_new_rounded,
+          color: Colors.white,
+          size: 20,
+        ),
+      ),
+    ),
+
+    const SizedBox(width: 10),
+
+    Container(
+ 
+      child: Image.asset(
+        'assets/images/jinn-tv-logo.png',
+        height: 40,
+        fit: BoxFit.contain,
+      ),
+    ),
+
+    const SizedBox(width: 12),
+
+    const Expanded(
+      child: Text(
+        'My Profile',
+        textAlign: TextAlign.start,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+
+    Container(
+      child: IconButton(
+        onPressed: () {
+          setState(() {
+            _isEditing = !_isEditing;
+            if (!_isEditing) {
+              _nameCtrl.text = name;
+              _emailCtrl.text = email;
+              _phoneCtrl.text = phone;
+            }
+          });
+        },
+        icon: Icon(
+          _isEditing ? Icons.close_rounded : Icons.edit_rounded,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  ],
+),
+
+                        const SizedBox(height: 22),
+
+                        // MAIN PROFILE CARD
+                        _glassCard(
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 105,
+                                height: 105,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xff7C3AED),
+                                      Color(0xffEC4899),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xffEC4899)
+                                          .withOpacity(.30),
+                                      blurRadius: 22,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    _initials(name.isEmpty ? 'User' : name),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                name.isEmpty ? 'User Name' : name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                email.isEmpty ? 'No email found' : email,
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(.72),
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(999),
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      const Color(0xff7C3AED).withOpacity(.35),
+                                      const Color(0xffEC4899).withOpacity(.35),
+                                    ],
+                                  ),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(.10),
+                                  ),
+                                ),
+                                child: Text(
+                                  '$role • $status',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        // ACCOUNT SECTION
+                        _glassCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Account Details',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              if (_isEditing) ...[
+                                _buildField(
+                                  label: 'Full Name',
+                                  controller: _nameCtrl,
+                                  icon: Icons.person_outline_rounded,
+                                ),
+                                _buildField(
+                                  label: 'Email Address',
+                                  controller: _emailCtrl,
+                                  icon: Icons.mail_outline_rounded,
+                                  keyboardType: TextInputType.emailAddress,
+                                ),
+                                _buildField(
+                                  label: 'Phone Number',
+                                  controller: _phoneCtrl,
+                                  icon: Icons.call_outlined,
+                                  keyboardType: TextInputType.phone,
+                                ),
+                                const SizedBox(height: 6),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed: _saving ? null : _saveProfile,
+                                    style: ElevatedButton.styleFrom(
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                      backgroundColor: const Color(0xffEC4899),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: _saving
+                                        ? const SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Save Changes',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ] else ...[
+                                _infoRow(
+                                  Icons.person_outline_rounded,
+                                  'Full Name',
+                                  name,
+                                ),
+                                _infoRow(
+                                  Icons.mail_outline_rounded,
+                                  'Email Address',
+                                  email,
+                                ),
+                                _infoRow(
+                                  Icons.phone_outlined,
+                                  'Phone Number',
+                                  phone,
+                                ),
+                                _infoRow(
+                                  Icons.badge_outlined,
+                                  'User ID',
+                                  _userId ?? '',
+                                ),
+                                _infoRow(
+                                  Icons.calendar_month_outlined,
+                                  'Registered On',
+                                  joined,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        // ACTIONS
+                        _glassCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'More',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              _menuTile(
+                                icon: Icons.notifications_none_rounded,
+                                title: 'Notifications',
+                                subtitle: 'View app notifications',
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const NotificationsScreen(),
+                                    ),
+                                  );
+                                },
+                              ),
+                              _menuTile(
+                                icon: Icons.receipt_long_outlined,
+                                title: 'App Logs',
+                                subtitle: 'See SQL and API logs',
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const SqlLogsScreen(),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _logout,
+                            icon: const Icon(Icons.logout_rounded),
+                            label: const Text('Logout'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: BorderSide(
+                                color: Colors.white.withOpacity(.16),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              backgroundColor: Colors.white.withOpacity(.04),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }

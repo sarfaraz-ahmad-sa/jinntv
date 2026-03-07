@@ -87,16 +87,17 @@ class _LoginScreenState extends State<LoginScreen> {
         final user = data['user'];
 
         if (!kIsWeb) {
-          await DBHelper.addUsers(
-            userid: user['id'].toString(),
-            username: user['name'].toString(),
-            password: password,
-            email: user['email'].toString(),
-            user_registered: user['user_registered'].toString(),
-            displayName: user['display_name'].toString(),
-            userRole: user['user_role'].toString(),
-            status: user['status'].toString(),
-          );
+            await DBHelper.addUsers(
+        userid: (user['id'] ?? '').toString(),
+        username: (user['name'] ?? '').toString(),
+        password: password,
+        email: (user['email'] ?? '').toString(),
+        phoneno: (user['phoneno'] ?? '').toString(),
+        user_registered: (user['user_registered'] ?? '').toString(),
+        displayName: (user['display_name'] ?? user['name'] ?? '').toString(),
+        userRole: (user['user_role'] ?? '').toString(),
+        status: (user['status'] ?? '').toString(),
+      );
 
           await DBHelper.saveSession(
             userid: user['id'].toString(),

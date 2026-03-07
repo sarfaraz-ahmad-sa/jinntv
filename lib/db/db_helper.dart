@@ -18,7 +18,7 @@ class DBHelper {
   // ================= INIT DB =================
   static Future<Database> _initDB() async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'JinnTVApp_newsa.db');
+    final path = join(dbPath, 'JinnTV_db.db');
 
     print('📂 DB PATH: $path');
 
@@ -81,6 +81,7 @@ class DBHelper {
             user_login TEXT,
             user_pass TEXT,
             user_nicename TEXT,
+            phoneno TEXT,
             user_email TEXT,
             user_url TEXT,
             user_registered TEXT,
@@ -312,34 +313,36 @@ class DBHelper {
   }
 
   // ================= User =================
-  static Future<void> addUsers({
-    required String userid,
-    required String username,
-    required String password,
-    required String email,
-    required String user_registered,
-    required String displayName,
-    required String userRole,
-    required String status,
-  }) async {
-    final database = await db;
+static Future<void> addUsers({
+  required String userid,
+  required String username,
+  required String password,
+  required String email,
+  String phoneno = '',
+  required String user_registered,
+  required String displayName,
+  required String userRole,
+  required String status,
+}) async {
+  final database = await db;
 
-    await database.insert(
-      'users_logins',
-      {
-        'userid': userid,
-        'user_nicename': username,
-        'user_pass': _hashPassword(password),
-        'user_email': email,
-        'display_name': displayName,
-        'user_registered': user_registered,
-        'user_role': userRole,
-        'status': status,
-        'user_status': '0',
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
+  await database.insert(
+    'users_logins',
+    {
+      'userid': userid,
+      'user_nicename': username,
+      'user_pass': _hashPassword(password),
+      'user_email': email,
+      'phoneno': phoneno,
+      'display_name': displayName,
+      'user_registered': user_registered,
+      'user_role': userRole,
+      'status': status,
+      'user_status': '0',
+    },
+    conflictAlgorithm: ConflictAlgorithm.replace,
+  );
+}
 
   // ================= SESSION =================
   static Future<void> saveSession({
@@ -411,20 +414,30 @@ class DBHelper {
     return res.isNotEmpty;
   }
 
-  static Future<Map<String, dynamic>?> fetchUser(String userId) async {
-    final database = await db;
-    final result = await database.query(
-      'users_logins',
-      where: 'userid = ?',
-      whereArgs: [userId],
-      limit: 1,
-    );
+static Future<Map<String, dynamic>?> fetchUser(String userId) async {
+  final database = await db;
 
-    if (result.isNotEmpty) {
-      return result.first;
-    }
-    return null;
-  }
+  final rows = await database.query(
+    'users_logins',
+    where: 'userid = ?',
+    whereArgs: [userId],
+    limit: 1,
+  );
+
+  if (rows.isEmpty) return null;
+
+  final r = rows.first;
+
+  return {
+    "userid": (r['userid'] ?? '').toString(),
+    "name": (r['display_name'] ?? r['user_nicename'] ?? '').toString(),
+    "email": (r['user_email'] ?? '').toString(),
+    "phoneno": (r['phoneno'] ?? '').toString(),
+    "role": (r['user_role'] ?? '').toString(),
+    "status": (r['status'] ?? '').toString(),
+    "user_registered": (r['user_registered'] ?? '').toString(),
+  };
+}
 
   // ================= LOGS =================
   static Future<void> addLog(String message) async {
@@ -485,4 +498,73 @@ class DBHelper {
 
     await addLog(jsonEncode(payload));
   }
+static Future<void> updateUserProfile({
+  required String userId,
+  required String name,
+  required String phone,
+  required String email,
+}) async {
+  final database = await db;
+
+  // old login row nikaal lo
+  final loginRows = await database.query(
+    'users_logins',
+    where: 'userid = ?',
+    whereArgs: [userId],
+    limit: 1,
+  );
+
+  String oldEmail = email;
+  if (loginRows.isNotEmpty) {
+    oldEmail = (loginRows.first['user_email'] ?? email).toString();
+  }
+
+  // users_logins update
+  await database.update(
+    'users_logins',
+    {
+      'display_name': name,
+      'user_email': email,
+    },
+    where: 'userid = ?',
+    whereArgs: [userId],
+  );
+
+  // session update
+  await database.update(
+    'session',
+    {
+      'email': email,
+    },
+    where: 'userid = ?',
+    whereArgs: [userId],
+  );
+
+  // users_signup update
+  final updated = await database.update(
+    'users_signup',
+    {
+      'user_name': name,
+      'user_email': email,
+      'phone': phone,
+    },
+    where: 'user_email = ?',
+    whereArgs: [oldEmail],
+  );
+
+  if (updated == 0) {
+    await database.insert(
+      'users_signup',
+      {
+        'user_name': name,
+        'user_email': email,
+        'password': '',
+        'phone': phone,
+        'join_date': DateTime.now().toIso8601String(),
+        'created_at': DateTime.now().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+}
 }

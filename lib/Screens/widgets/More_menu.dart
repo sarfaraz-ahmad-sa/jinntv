@@ -10,7 +10,7 @@ import '../ContactUs.dart';
 import '../SupportUs.dart';
 import '../AboutUs.dart';
 import '../SearchScreen.dart';
-import '../MyPlayListScreen.dart'; // ✅ ADD
+import '../MyPlayListScreen.dart';
 import '../../db/db_helper.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -18,185 +18,222 @@ class MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF0B0F14);
-
     return Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: bg,
-        elevation: 0,
-        foregroundColor: Colors.white,
-        title: const Text("More", style: TextStyle(fontWeight: FontWeight.w800)),
-      ),
-      body: ListView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+      backgroundColor: const Color(0xff070B1A),
+      body: Stack(
         children: [
-          _profileCard(context),
-          const SizedBox(height: 14),
-
-          _sectionTitle("General"),
-          _sectionBox(
-            context,
-            children: [
-              _moreTile(
-                context,
-                icon: Icons.person_outline,
-                title: "Profile",
-                subtitle: "View account & settings",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                ),
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xff070B1A),
+                  Color(0xff120E2A),
+                  Color(0xff1D1033),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
-              _divider(),
-              _moreTile(
-                context,
-                icon: Icons.search,
-                title: "Search",
-                subtitle: "Find videos quickly",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SearchScreen()),
-                ),
-              ),
-
-              // ✅ NEW: My Play List
-              _divider(),
-              _moreTile(
-                context,
-                icon: Icons.playlist_play_rounded,
-                title: "My Play List",
-                subtitle: "Saved videos",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MyPlayListScreen()),
-                ),
-              ),
-            ],
+            ),
           ),
 
-          const SizedBox(height: 14),
-          _sectionTitle("Support"),
-          _sectionBox(
-            context,
-            children: [
-              _moreTile(
-                context,
-                icon: Icons.favorite_border,
-                title: "Support Us",
-                subtitle: "Help us grow",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SupportUsScreen()),
-                ),
+          Positioned(
+            top: -80,
+            left: -50,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xff7C3AED).withOpacity(.22),
               ),
-              _divider(),
-              _moreTile(
-                context,
-                icon: Icons.call_outlined,
-                title: "Contact Us",
-                subtitle: "Get in touch",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ContactUsScreen()),
-                ),
-              ),
-            ],
+            ),
           ),
 
-          const SizedBox(height: 14),
-          _sectionTitle("Legal"),
-          _sectionBox(
-            context,
-            children: [
-              _moreTile(
-                context,
-                icon: Icons.info_outline,
-                title: "About Us",
-                subtitle: "Learn about JinnTV",
-                onTap: () => Navigator.push(
+          Positioned(
+            top: 120,
+            right: -60,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xffEC4899).withOpacity(.16),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: ListView(
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+              children: [
+                _header(context),
+                const SizedBox(height: 18),
+
+                _profileCard(context),
+                const SizedBox(height: 16),
+
+                _sectionTitle("General"),
+                _sectionBox(
                   context,
-                  MaterialPageRoute(builder: (_) => const AboutUsScreen()),
+                  children: [
+                    _moreTile(
+                      context,
+                      icon: Icons.search_rounded,
+                      title: "Search",
+                      subtitle: "Find videos quickly",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SearchScreen()),
+                      ),
+                    ),
+                    _divider(),
+                    _moreTile(
+                      context,
+                      icon: Icons.playlist_play_rounded,
+                      title: "My Play List",
+                      subtitle: "Saved videos",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MyPlayListScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              _divider(),
-              _moreTile(
-                context,
-                icon: Icons.privacy_tip_outlined,
-                title: "Privacy Policy",
-                subtitle: "Read our policy",
-                onTap: () => Navigator.push(
+
+                const SizedBox(height: 16),
+                _sectionTitle("Support"),
+                _sectionBox(
                   context,
-                  MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+                  children: [
+                    _moreTile(
+                      context,
+                      icon: Icons.favorite_border_rounded,
+                      title: "Support Us",
+                      subtitle: "Help us grow",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SupportUsScreen(),
+                        ),
+                      ),
+                    ),
+                    _divider(),
+                    _moreTile(
+                      context,
+                      icon: Icons.call_outlined,
+                      title: "Contact Us",
+                      subtitle: "Get in touch",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ContactUsScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
 
-          // ================= SOCIAL =================
-          const SizedBox(height: 14),
-          _sectionTitle("Social"),
-          _sectionBox(
-            context,
-            children: [
-              _social(
-                Icons.facebook,
-                'Facebook',
-                'https://www.facebook.com/jinntvofficial',
-              ),
-              _divider(),
-              _social(
-                Icons.camera_alt_outlined,
-                'Instagram',
-                'https://www.instagram.com/jinntvofficial',
-              ),
-              _divider(),
-              _social(
-                Icons.play_circle,
-                'YouTube',
-                'https://youtube.com/@jinntvofficial',
-              ),
-              _divider(),
-              _social(
-                Icons.music_note,
-                'TikTok',
-                'https://www.tiktok.com/@jinntv1',
-              ),
-              _divider(),
-              _social(
-                Icons.business,
-                'LinkedIn',
-                'https://www.linkedin.com/company/jinn-tv/',
-              ),
-            ],
-          ),
+                const SizedBox(height: 16),
+                _sectionTitle("Legal"),
+                _sectionBox(
+                  context,
+                  children: [
+                    _moreTile(
+                      context,
+                      icon: Icons.info_outline_rounded,
+                      title: "About Us",
+                      subtitle: "Learn about JinnTV",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AboutUsScreen(),
+                        ),
+                      ),
+                    ),
+                    _divider(),
+                    _moreTile(
+                      context,
+                      icon: Icons.privacy_tip_outlined,
+                      title: "Privacy Policy",
+                      subtitle: "Read our policy",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PrivacyPolicyScreen(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
 
-          const SizedBox(height: 14),
-          _sectionBox(
-            context,
-            children: [
-              _moreTile(
-                context,
-                icon: Icons.logout,
-                title: "Logout",
-                subtitle: "Sign out from this device",
-                destructive: true,
-                onTap: () => _confirmLogout(context),
-              ),
-            ],
-          ),
+                const SizedBox(height: 16),
+                _sectionTitle("Social"),
+                _sectionBox(
+                  context,
+                  children: [
+                    _social(
+                      Icons.facebook,
+                      'Facebook',
+                      'https://www.facebook.com/jinntvofficial',
+                    ),
+                    _divider(),
+                    _social(
+                      Icons.camera_alt_outlined,
+                      'Instagram',
+                      'https://www.instagram.com/jinntvofficial',
+                    ),
+                    _divider(),
+                    _social(
+                      Icons.play_circle_outline_rounded,
+                      'YouTube',
+                      'https://youtube.com/@jinntvofficial',
+                    ),
+                    _divider(),
+                    _social(
+                      Icons.music_note_rounded,
+                      'TikTok',
+                      'https://www.tiktok.com/@jinntv1',
+                    ),
+                    _divider(),
+                    _social(
+                      Icons.business_center_outlined,
+                      'LinkedIn',
+                      'https://www.linkedin.com/company/jinn-tv/',
+                    ),
+                  ],
+                ),
 
-          const SizedBox(height: 16),
-          const Center(
-            child: Text(
-              "JinnTV v1.0.0 • © 2026",
-              style: TextStyle(
-                color: Colors.white38,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.4,
-              ),
+                const SizedBox(height: 16),
+                _sectionBox(
+                  context,
+                  children: [
+                    _moreTile(
+                      context,
+                      icon: Icons.logout_rounded,
+                      title: "Logout",
+                      subtitle: "Sign out from this device",
+                      destructive: true,
+                      onTap: () => _confirmLogout(context),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 18),
+                const Center(
+                  child: Text(
+                    "JinnTV v1.0.0 • © 2026",
+                    style: TextStyle(
+                      color: Colors.white38,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -204,28 +241,77 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  // ================= UI BUILDERS =================
+  Widget _header(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          child: IconButton(
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              }
+            },
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+        ),
+       
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Text(
+            "More",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: 20,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ),
+ 
+      ],
+    );
+  }
 
   Widget _profileCard(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(22),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(color: Colors.white.withOpacity(0.10)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(.22),
+                blurRadius: 18,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              const CircleAvatar(
-                radius: 24,
-                backgroundColor: Colors.white12,
-                child: Icon(Icons.person, color: Colors.white70),
+              Container(
+                width: 54,
+                height: 54,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [Color(0xff7C3AED), Color(0xffEC4899)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: const Icon(Icons.person_rounded, color: Colors.white),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,15 +323,18 @@ class MoreScreen extends StatelessWidget {
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w900,
-                        fontSize: 16,
+                        fontSize: 17,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    SizedBox(height: 4),
                     Text(
                       "Manage your account & preferences",
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white54, fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ],
                 ),
@@ -255,8 +344,10 @@ class MoreScreen extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.white.withOpacity(0.10),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -265,8 +356,10 @@ class MoreScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
-                child: const Text("Open",
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+                child: const Text(
+                  "Open",
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -292,13 +385,13 @@ class MoreScreen extends StatelessWidget {
 
   Widget _sectionBox(BuildContext context, {required List<Widget> children}) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white.withOpacity(0.09)),
           ),
           child: Column(children: children),
@@ -325,11 +418,14 @@ class MoreScreen extends StatelessWidget {
 
     return ListTile(
       onTap: onTap,
-      dense: false,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: Colors.white.withOpacity(0.06),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withOpacity(0.06),
+        ),
         child: Icon(icon, color: iconColor, size: 18),
       ),
       title: Text(
@@ -339,20 +435,25 @@ class MoreScreen extends StatelessWidget {
           fontWeight: FontWeight.w800,
         ),
       ),
-      subtitle: Text(subtitle, style: TextStyle(color: subColor, fontSize: 12)),
-      trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(color: subColor, fontSize: 12),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
     );
   }
-
-  // ================= SOCIAL TILE =================
 
   Widget _social(IconData icon, String title, String url) {
     return ListTile(
       onTap: () => _openUrl(url),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: Colors.white.withOpacity(0.06),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withOpacity(0.06),
+        ),
         child: Icon(icon, color: Colors.white70, size: 18),
       ),
       title: Text(
@@ -368,7 +469,11 @@ class MoreScreen extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(color: Colors.white54, fontSize: 12),
       ),
-      trailing: const Icon(Icons.open_in_new, color: Colors.white38, size: 18),
+      trailing: const Icon(
+        Icons.open_in_new_rounded,
+        color: Colors.white38,
+        size: 18,
+      ),
     );
   }
 
@@ -376,8 +481,6 @@ class MoreScreen extends StatelessWidget {
     final uri = Uri.parse(url);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
-
-  // ================= LOGOUT (BEST UI) =================
 
   Future<void> _confirmLogout(BuildContext context) async {
     final confirm = await showDialog<bool>(
