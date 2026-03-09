@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart';
+import 'package:http/http.dart' as http;
 import 'package:sqflite/sqflite.dart';
 
 import '../Screens/home_models.dart';
@@ -506,7 +507,40 @@ static Future<void> updateUserProfile({
 }) async {
   final database = await db;
 
-  // old login row nikaal lo
+  // 1) API update first
+  final uri = Uri.parse('https://jinntv.com/php_scripts/data.php');
+
+  final response = await http.post(
+    uri,
+    body: {
+      'profile_update': '1',
+      'user_id': userId,
+      'fullname': name,
+      'email': email,
+      'phoneno': phone,
+    },
+  );
+
+  await addLog(
+    'Profile update API status: ${response.statusCode}, body: ${response.body}',
+  );
+
+  if (response.statusCode != 200) {
+    throw Exception('Server error: ${response.statusCode}');
+  }
+
+  dynamic decoded;
+  try {
+    decoded = jsonDecode(response.body);
+  } catch (e) {
+    throw Exception('Invalid server response: ${response.body}');
+  }
+
+  if (decoded is! Map || decoded['success'] != true) {
+    throw Exception(decoded['message']?.toString() ?? 'Profile update failed');
+  }
+
+  // 2) old login row nikaal lo
   final loginRows = await database.query(
     'users_logins',
     where: 'userid = ?',
@@ -519,18 +553,20 @@ static Future<void> updateUserProfile({
     oldEmail = (loginRows.first['user_email'] ?? email).toString();
   }
 
-  // users_logins update
+  // 3) users_logins update
   await database.update(
     'users_logins',
     {
       'display_name': name,
       'user_email': email,
+      'user_nicename': email,
+      'user_login': email,
     },
     where: 'userid = ?',
     whereArgs: [userId],
   );
 
-  // session update
+  // 4) session update
   await database.update(
     'session',
     {
@@ -540,7 +576,7 @@ static Future<void> updateUserProfile({
     whereArgs: [userId],
   );
 
-  // users_signup update
+  // 5) users_signup update
   final updated = await database.update(
     'users_signup',
     {
@@ -566,5 +602,7 @@ static Future<void> updateUserProfile({
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
+
+  await addLog('Profile updated successfully on API and local DB');
 }
 }
