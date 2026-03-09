@@ -347,7 +347,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           horizontal: 10,
                           vertical: 8,
                         ),
-                   
+                  
                         child: _badge(_unread),
                       ),
                     ],

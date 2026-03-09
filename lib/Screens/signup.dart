@@ -1,17 +1,19 @@
+import 'dart:convert';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
-import 'dart:convert';
-import 'app_shell.dart';
 
-// ✅ Firebase + Google
+// Firebase + Google
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'app_shell.dart';
 import '../db/db_helper.dart';
+import '../theme/jinntv_theme.dart';
 import 'login.dart';
-import 'home.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -28,7 +30,11 @@ class _SignupScreenState extends State<SignupScreen> {
   String fullPhoneNumber = '';
 
   static const String signupUrl = "https://jinntv.com/php_scripts/data.php";
-  static const String loginUrl  = "https://jinntv.com/login_app.php";
+  static const String loginUrl = "https://jinntv.com/login_app.php";
+
+  bool _isLoading = false;
+  bool _isGoogleLoading = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -43,12 +49,17 @@ class _SignupScreenState extends State<SignupScreen> {
     final email = emailCtrl.text.trim();
     final password = passCtrl.text.trim();
 
-    if (name.isEmpty || email.isEmpty || fullPhoneNumber.isEmpty || password.isEmpty) {
+    if (name.isEmpty ||
+        email.isEmpty ||
+        fullPhoneNumber.isEmpty ||
+        password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("All fields are required")),
       );
       return;
     }
+
+    setState(() => _isLoading = true);
 
     try {
       final response = await http.post(
@@ -76,7 +87,11 @@ class _SignupScreenState extends State<SignupScreen> {
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Success! Your account has been registered successfully")),
+          const SnackBar(
+            content: Text(
+              "Success! Your account has been registered successfully",
+            ),
+          ),
         );
 
         Navigator.pushReplacement(
@@ -84,24 +99,25 @@ class _SignupScreenState extends State<SignupScreen> {
           MaterialPageRoute(builder: (_) => const LoginScreen()),
         );
       } else if (response.body.trim() == "2") {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Error! This user already exists")),
         );
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Signup failed")),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("no connection!")),
       );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
-
-  // ----------------------------
-  // ✅ GOOGLE SIGNUP/LOGIN via API
-  // ----------------------------
 
   Future<bool> _apiSignupGoogle({
     required String name,
@@ -168,10 +184,15 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Future<void> _continueWithGoogle() async {
+    setState(() => _isGoogleLoading = true);
+
     try {
       await GoogleSignIn.instance.initialize();
       final googleUser = await GoogleSignIn.instance.authenticate();
-      if (googleUser == null) return;
+      if (googleUser == null) {
+        if (mounted) setState(() => _isGoogleLoading = false);
+        return;
+      }
 
       final googleAuth = googleUser.authentication;
 
@@ -183,31 +204,43 @@ class _SignupScreenState extends State<SignupScreen> {
           await FirebaseAuth.instance.signInWithCredential(credential);
 
       final firebaseUser = userCred.user;
-      if (firebaseUser == null) return;
+      if (firebaseUser == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Google signup error")),
+        );
+        return;
+      }
 
       final email = (firebaseUser.email ?? '').trim();
-      final name  = (firebaseUser.displayName ?? '').trim();
-      final uid   = firebaseUser.uid;
+      final name = (firebaseUser.displayName ?? '').trim();
+      final uid = firebaseUser.uid;
 
       if (email.isEmpty) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Google email not available")),
         );
         return;
       }
 
-      // 1) Ensure user exists on server (1=created, 2=already exists)
-      final ok = await _apiSignupGoogle(name: name, email: email, googleUid: uid);
+      final ok = await _apiSignupGoogle(
+        name: name,
+        email: email,
+        googleUid: uid,
+      );
+
       if (!ok) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Server signup failed")),
         );
         return;
       }
 
-      // 2) Login on server to fetch user record
       final apiData = await _apiLoginGoogle(email: email, googleUid: uid);
       if (apiData == null || apiData['user'] == null) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Server login failed")),
         );
@@ -217,18 +250,24 @@ class _SignupScreenState extends State<SignupScreen> {
       final user = apiData['user'];
 
       if (!kIsWeb) {
+        await DBHelper.addUsers(
+          userid: (user['id'] ?? '').toString(),
+          username: (user['name'] ?? '').toString(),
+          password: '',
+          email: (user['email'] ?? '').toString(),
+          phoneno: (user['phoneno'] ?? '').toString(),
+          user_registered: (user['user_registered'] ?? '').toString(),
+          displayName: (user['display_name'] ?? user['name'] ?? '').toString(),
+          userRole: (user['user_role'] ?? '').toString(),
+          status: (user['status'] ?? '').toString(),
+        );
+
         await DBHelper.saveSession(
           userid: user['id'].toString(),
           email: user['email'].toString(),
         );
         await DBHelper.addLog("Google signup/login success(API): $user");
       }
-
-      // if (!mounted) return;
-      // Navigator.pushReplacement(
-      //   context,
-      //   MaterialPageRoute(builder: (_) => const HomeScreen()),
-      // );
 
       if (!mounted) return;
       Navigator.pushReplacement(
@@ -237,188 +276,379 @@ class _SignupScreenState extends State<SignupScreen> {
       );
     } catch (e) {
       debugPrint("GOOGLE SIGNUP ERROR: $e");
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Google signup error")),
       );
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final height = constraints.maxHeight;
+      backgroundColor: JinnTvTheme.bg,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: JinnTvTheme.backgroundGradient,
+              ),
+            ),
+          ),
 
-            return Container(
-              color: Colors.black.withOpacity(0.45),
-              width: width,
-              height: height,
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 20,
-                  ),
+          Positioned(
+            top: -90,
+            left: -60,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.purple.withOpacity(.22),
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: 110,
+            right: -70,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.pink.withOpacity(.16),
+              ),
+            ),
+          ),
+
+          Positioned(
+            bottom: -70,
+            left: 30,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.blue.withOpacity(.08),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
                   child: Column(
                     children: [
-                      SizedBox(height: height * 0.05),
-                      Image.asset('assets/images/jinn-tv-logo.png', height: height * 0.1),
-                      SizedBox(height: height * 0.05),
+                      const SizedBox(height: 8),
+
                       Container(
-                        width: width > 500 ? 420 : double.infinity,
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0E1625).withOpacity(0.95),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: Colors.grey.shade800),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 14,
                         ),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'Create Account',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
+                        child: Image.asset(
+                          'assets/images/jinn-tv-logo.png',
+                          height: 72,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.ondemand_video_rounded,
+                              color: Colors.white,
+                              size: 64,
+                            );
+                          },
+                        ),
+                      ),
 
-                            _label('Full Name'),
-                            _input(
-                              controller: nameCtrl,
-                              hint: 'Enter your full name',
-                              icon: Icons.person_outline,
-                            ),
-                            const SizedBox(height: 16),
+                      const SizedBox(height: 26),
 
-                            _label('Email'),
-                            _input(
-                              controller: emailCtrl,
-                              hint: 'Enter your email',
-                              icon: Icons.email_outlined,
-                              keyboard: TextInputType.emailAddress,
-                            ),
-                            const SizedBox(height: 16),
-
-                            _label('WhatsApp No'),
-                            IntlPhoneField(
-                              initialCountryCode: 'PK',
-                              dropdownIconPosition: IconPosition.trailing,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: InputDecoration(
-                                hintText: 'Enter WhatsApp number',
-                                hintStyle: const TextStyle(color: Colors.grey),
-                                filled: true,
-                                fillColor: const Color(0xFF1C2536),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide.none,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(28),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(22),
+                            decoration: BoxDecoration(
+                              color: JinnTvTheme.card,
+                              borderRadius: BorderRadius.circular(28),
+                              border: Border.all(color: JinnTvTheme.border),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(.24),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 14),
                                 ),
-                              ),
-                              onChanged: (phone) {
-                                fullPhoneNumber = phone.completeNumber;
-                              },
-                            ),
-                            const SizedBox(height: 16),
-
-                            _label('Password'),
-                            _input(
-                              controller: passCtrl,
-                              hint: 'Create a password',
-                              icon: Icons.lock_outline,
-                              isPassword: true,
-                            ),
-                            const SizedBox(height: 24),
-
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.purpleAccent,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                onPressed: _createAccount,
-                                child: const Text('Create Account'),
-                              ),
-                            ),
-
-                            const SizedBox(height: 20),
-                            Row(
-                              children: const [
-                                Expanded(child: Divider(color: Colors.grey)),
-                                Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
-                                  child: Text('OR', style: TextStyle(color: Colors.grey)),
-                                ),
-                                Expanded(child: Divider(color: Colors.grey)),
                               ],
                             ),
-                            const SizedBox(height: 20),
-
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Already a member? ', style: TextStyle(color: Colors.grey)),
-                                GestureDetector(
-                                  onTap: () => Navigator.pop(context),
-                                  child: const Text(
-                                    'Login',
-                                    style: TextStyle(
-                                      color: Colors.purpleAccent,
-                                      fontWeight: FontWeight.w500,
+                                const Center(
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'Create Account',
+                                        style: TextStyle(
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      SizedBox(height: 6),
+                                      Text(
+                                        'Join JinnTV and start your journey',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                const SizedBox(height: 26),
+
+                                _label('Full Name'),
+                                _input(
+                                  controller: nameCtrl,
+                                  hint: 'Enter your full name',
+                                  icon: Icons.person_outline,
+                                ),
+                                const SizedBox(height: 16),
+
+                                _label('Email'),
+                                _input(
+                                  controller: emailCtrl,
+                                  hint: 'Enter your email',
+                                  icon: Icons.email_outlined,
+                                  keyboard: TextInputType.emailAddress,
+                                ),
+                                const SizedBox(height: 16),
+
+                                _label('WhatsApp No'),
+                                Theme(
+                                  data: Theme.of(context).copyWith(
+                                    inputDecorationTheme: InputDecorationTheme(
+                                      hintStyle: TextStyle(
+                                        color: Colors.white.withOpacity(.38),
+                                      ),
+                                      filled: true,
+                                      fillColor: Colors.white.withOpacity(.05),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: BorderSide(
+                                          color: Colors.white.withOpacity(.08),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: BorderSide(
+                                          color: Colors.white.withOpacity(.08),
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: const BorderRadius.all(
+                                          Radius.circular(16),
+                                        ),
+                                        borderSide: BorderSide(
+                                          color: JinnTvTheme.pink,
+                                          width: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  child: IntlPhoneField(
+                                    initialCountryCode: 'PK',
+                                    dropdownIconPosition: IconPosition.trailing,
+                                    style: const TextStyle(color: Colors.white),
+                                    dropdownTextStyle:
+                                        const TextStyle(color: Colors.white),
+                                    decoration: const InputDecoration(
+                                      hintText: 'Enter WhatsApp number',
+                                    ),
+                                    onChanged: (phone) {
+                                      fullPhoneNumber = phone.completeNumber;
+                                    },
+                                  ),
+                                ),
+
+                                const SizedBox(height: 16),
+
+                                _label('Password'),
+                                _input(
+                                  controller: passCtrl,
+                                  hint: 'Create a password',
+                                  icon: Icons.lock_outline,
+                                  isPassword: true,
+                                  obscureText: _obscurePassword,
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: Colors.white54,
                                     ),
                                   ),
                                 ),
+
+                                const SizedBox(height: 24),
+
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 54,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: JinnTvTheme.primaryGradient,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.transparent,
+                                        shadowColor: Colors.transparent,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                      ),
+                                      onPressed:
+                                          _isLoading ? null : _createAccount,
+                                      child: _isLoading
+                                          ? const SizedBox(
+                                              width: 22,
+                                              height: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : const Text(
+                                              'Create Account',
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(
+                                        color: Colors.white.withOpacity(.14),
+                                      ),
+                                    ),
+                                    const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(horizontal: 12),
+                                      child: Text(
+                                        'OR',
+                                        style: TextStyle(color: Colors.white54),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(
+                                        color: Colors.white.withOpacity(.14),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Text(
+                                      'Already a member? ',
+                                      style: TextStyle(color: Colors.white60),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () => Navigator.pop(context),
+                                      child: const Text(
+                                        'Login',
+                                        style: TextStyle(
+                                          color: JinnTvTheme.pink,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 16),
+
+                                _socialButton(
+                                  text: _isGoogleLoading
+                                      ? 'Please wait...'
+                                      : 'Continue with Google',
+                                  icon: 'assets/images/google.png',
+                                  bgColor: Colors.white,
+                                  textColor: Colors.black,
+                                  onPressed: _isGoogleLoading
+                                      ? null
+                                      : _continueWithGoogle,
+                                  loading: _isGoogleLoading,
+                                ),
+
+                                const SizedBox(height: 12),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                          ),
+                        ),
+                      ),
 
-                            _socialButton(
-                              text: 'Continue with Google',
-                              icon: 'assets/images/google.png',
-                              bgColor: Colors.white,
-                              textColor: Colors.black,
-                              onPressed: _continueWithGoogle,
-                            ),
+                      const SizedBox(height: 20),
 
-                            const SizedBox(height: 12),
-
-                            _socialButton(
-                              text: 'Continue with Apple',
-                              icon: 'assets/images/apple.png',
-                              bgColor: const Color(0xFF1C2536),
-                              textColor: Colors.white,
-                              border: true,
-                              onPressed: () {},
-                            ),
-                          ],
+                      Text(
+                        'By creating an account, you agree to JinnTV terms and policies.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(.42),
+                          fontSize: 11.5,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _label(String text) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(color: Colors.grey)),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          style: TextStyle(
+            color: Colors.white.withOpacity(.72),
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
@@ -428,22 +658,40 @@ class _SignupScreenState extends State<SignupScreen> {
     required String hint,
     IconData? icon,
     bool isPassword = false,
+    bool obscureText = false,
     TextInputType keyboard = TextInputType.text,
+    Widget? suffixIcon,
   }) {
     return TextField(
       controller: controller,
-      obscureText: isPassword,
+      obscureText: isPassword ? obscureText : false,
       keyboardType: keyboard,
       style: const TextStyle(color: Colors.white),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Colors.grey),
-        prefixIcon: icon != null ? Icon(icon, color: Colors.grey) : null,
+        hintStyle: TextStyle(color: Colors.white.withOpacity(.38)),
+        prefixIcon: icon != null ? Icon(icon, color: Colors.white54) : null,
+        suffixIcon: suffixIcon,
         filled: true,
-        fillColor: const Color(0xFF1C2536),
+        fillColor: Colors.white.withOpacity(.05),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+        ),
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderSide: BorderSide(
+            color: JinnTvTheme.pink,
+            width: 1.4,
+          ),
         ),
       ),
     );
@@ -455,26 +703,55 @@ class _SignupScreenState extends State<SignupScreen> {
     required Color bgColor,
     required Color textColor,
     bool border = false,
+    bool loading = false,
     VoidCallback? onPressed,
   }) {
     return SizedBox(
       width: double.infinity,
-      height: 50,
+      height: 52,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           backgroundColor: bgColor,
-          side: border ? BorderSide(color: Colors.grey.shade700) : BorderSide.none,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          side: border
+              ? BorderSide(color: Colors.grey.shade700)
+              : BorderSide.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
         onPressed: onPressed,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(icon, height: 20),
-            const SizedBox(width: 12),
-            Text(text, style: TextStyle(color: textColor)),
-          ],
-        ),
+        child: loading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.black,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                    icon,
+                    height: 20,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Icon(
+                        Icons.login,
+                        color: textColor,
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    text,
+                    style: TextStyle(
+                      color: textColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

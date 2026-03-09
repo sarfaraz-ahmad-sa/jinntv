@@ -1,19 +1,19 @@
-// lib/Screens/login.dart
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'app_shell.dart';
-import 'home.dart';
 import 'signup.dart';
 import 'ForgotPassword.dart';
 import '../db/db_helper.dart';
+import '../theme/jinntv_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,6 +29,10 @@ class _LoginScreenState extends State<LoginScreen> {
   static const String loginUrl = "https://jinntv.com/login_app.php";
   static const String signupUrl = "https://jinntv.com/php_scripts/data.php";
 
+  bool _isLoading = false;
+  bool _isGoogleLoading = false;
+  bool _obscurePassword = true;
+
   @override
   void dispose() {
     emailCtrl.dispose();
@@ -36,11 +40,10 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // ✅ SAVE FCM TOKEN AFTER SESSION IS SAVED
   Future<void> _saveTokenAfterSession() async {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
 
-    final userId = await DBHelper.getUserIdInt(); // session.userid -> int
+    final userId = await DBHelper.getUserIdInt();
     if (userId == null || userId <= 0) return;
 
     final token = await FirebaseMessaging.instance.getToken();
@@ -69,6 +72,8 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    setState(() => _isLoading = true);
+
     try {
       final response = await http.post(
         Uri.parse(loginUrl),
@@ -87,26 +92,24 @@ class _LoginScreenState extends State<LoginScreen> {
         final user = data['user'];
 
         if (!kIsWeb) {
-            await DBHelper.addUsers(
-        userid: (user['id'] ?? '').toString(),
-        username: (user['name'] ?? '').toString(),
-        password: password,
-        email: (user['email'] ?? '').toString(),
-        phoneno: (user['phoneno'] ?? '').toString(),
-        user_registered: (user['user_registered'] ?? '').toString(),
-        displayName: (user['display_name'] ?? user['name'] ?? '').toString(),
-        userRole: (user['user_role'] ?? '').toString(),
-        status: (user['status'] ?? '').toString(),
-      );
+          await DBHelper.addUsers(
+            userid: (user['id'] ?? '').toString(),
+            username: (user['name'] ?? '').toString(),
+            password: password,
+            email: (user['email'] ?? '').toString(),
+            phoneno: (user['phoneno'] ?? '').toString(),
+            user_registered: (user['user_registered'] ?? '').toString(),
+            displayName: (user['display_name'] ?? user['name'] ?? '').toString(),
+            userRole: (user['user_role'] ?? '').toString(),
+            status: (user['status'] ?? '').toString(),
+          );
 
           await DBHelper.saveSession(
             userid: user['id'].toString(),
             email: user['email'].toString(),
           );
 
-          // ✅ token save right after session
           await _saveTokenAfterSession();
-
           await DBHelper.addLog("Login success: $user");
         }
 
@@ -120,21 +123,21 @@ class _LoginScreenState extends State<LoginScreen> {
           await DBHelper.addLog("Login failed: $email");
         }
 
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Username or password is invalid")),
         );
       }
     } catch (e) {
       debugPrint("LOGIN ERROR: $e");
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Server error")),
       );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
-
-  // ----------------------------
-  // ✅ GOOGLE: API LOGIN + AUTO SIGNUP
-  // ----------------------------
 
   Future<Map<String, dynamic>?> _apiLoginGoogle({
     required String email,
@@ -145,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Uri.parse(loginUrl),
         body: {
           'email': email,
-          'password': '', // google case
+          'password': '',
           'isGoogle': '1',
           'google_uid': googleUid,
           'isApp': '1',
@@ -179,8 +182,8 @@ class _LoginScreenState extends State<LoginScreen> {
         body: {
           'fullname': name.isNotEmpty ? name : 'Google User',
           'uemail': email,
-          'phoneno': '', // optional
-          'upassword': googleUid, // placeholder
+          'phoneno': '',
+          'upassword': googleUid,
           'isApp': '1',
           'isGoogle': '1',
           'google_uid': googleUid,
@@ -193,7 +196,6 @@ class _LoginScreenState extends State<LoginScreen> {
       if (res.statusCode != 200) return false;
 
       final body = res.body.trim();
-      // Your API: "1" success, "2" already exists
       return (body == "1" || body == "2");
     } catch (e) {
       debugPrint("API SIGNUP(G) ERROR: $e");
@@ -202,11 +204,16 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _loginWithGoogle() async {
+    setState(() => _isGoogleLoading = true);
+
     try {
       await GoogleSignIn.instance.initialize();
 
       final googleUser = await GoogleSignIn.instance.authenticate();
-      if (googleUser == null) return;
+      if (googleUser == null) {
+        if (mounted) setState(() => _isGoogleLoading = false);
+        return;
+      }
 
       final googleAuth = googleUser.authentication;
 
@@ -238,6 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Map<String, dynamic>? apiData =
           await _apiLoginGoogle(email: email, googleUid: uid);
+
       if (apiData == null) {
         final created =
             await _apiSignupGoogle(name: name, email: email, googleUid: uid);
@@ -271,8 +279,9 @@ class _LoginScreenState extends State<LoginScreen> {
         await DBHelper.addUsers(
           userid: user['id'].toString(),
           username: user['name'].toString(),
-          password: '', // google case
+          password: '',
           email: user['email'].toString(),
+          phoneno: (user['phoneno'] ?? '').toString(),
           user_registered: user['user_registered'].toString(),
           displayName: user['display_name'].toString(),
           userRole: user['user_role'].toString(),
@@ -284,9 +293,7 @@ class _LoginScreenState extends State<LoginScreen> {
           email: user['email'].toString(),
         );
 
-        // ✅ token save right after session
         await _saveTokenAfterSession();
-
         await DBHelper.addLog("Google login success(API): $user");
       }
 
@@ -297,176 +304,357 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on FirebaseAuthException catch (e) {
       debugPrint("FIREBASE AUTH ERROR: ${e.code} - ${e.message}");
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message ?? "Google login error")),
       );
     } catch (e) {
       debugPrint("GOOGLE LOGIN ERROR: $e");
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Google login error")),
       );
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        child: Container(
-          color: Colors.black.withOpacity(0.45),
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                children: [
-                  const SizedBox(height: 40),
-                  Image.asset('assets/images/jinn-tv-logo.png', height: 80),
-                  const SizedBox(height: 48),
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0E1625).withOpacity(0.95),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'Welcome Back',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        _label("Email"),
-                        _input(
-                          hint: "Enter your email",
-                          icon: Icons.email_outlined,
-                          controller: emailCtrl,
-                        ),
-                        const SizedBox(height: 16),
-                        _label("Password"),
-                        _input(
-                          hint: "Enter your password",
-                          icon: Icons.lock_outline,
-                          isPassword: true,
-                          controller: passCtrl,
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const ForgotPasswordScreen(),
-                                ),
-                              );
-                            },
-                            child: const Text(
-                              'Forgot Password?',
-                              style: TextStyle(color: Colors.purpleAccent),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.purpleAccent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: _login,
-                            child: const Text("Sign In"),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text(
-                              "Don't have an account? ",
-                              style: TextStyle(color: Colors.grey),
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const SignupScreen(),
-                                  ),
-                                );
-                              },
-                              child: const Text(
-                                "Sign Up",
-                                style: TextStyle(color: Colors.purpleAccent),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: const [
-                            Expanded(child: Divider(color: Colors.grey)),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12),
-                              child: Text('OR',
-                                  style: TextStyle(color: Colors.grey)),
-                            ),
-                            Expanded(child: Divider(color: Colors.grey)),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-
-                        /// ✅ GOOGLE
-                        _socialButton(
-                          text: 'Continue with Google',
-                          icon: 'assets/images/google.png',
-                          bgColor: Colors.white,
-                          textColor: Colors.black,
-                          onPressed: _loginWithGoogle,
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        /// APPLE (placeholder)
-                        // _socialButton(
-                        //   text: 'Continue with Apple',
-                        //   icon: 'assets/images/apple.png',
-                        //   bgColor: const Color(0xFF1C2536),
-                        //   textColor: Colors.white,
-                        //   border: true,
-                        //   onPressed: () {
-                        //     ScaffoldMessenger.of(context).showSnackBar(
-                        //       const SnackBar(
-                        //           content: Text("Apple login not implemented")),
-                        //     );
-                        //   },
-                        // ),
-                      ],
-                    ),
-                  ),
-                ],
+      backgroundColor: JinnTvTheme.bg,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: JinnTvTheme.backgroundGradient,
               ),
             ),
           ),
-        ),
+
+          Positioned(
+            top: -90,
+            left: -60,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.purple.withOpacity(.22),
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: 110,
+            right: -70,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.pink.withOpacity(.16),
+              ),
+            ),
+          ),
+
+          Positioned(
+            bottom: -70,
+            left: 30,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.blue.withOpacity(.08),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 8),
+
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 14,
+                        ),
+                        child: Image.asset(
+                          'assets/images/jinn-tv-logo.png',
+                          height: 72,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.ondemand_video_rounded,
+                              color: Colors.white,
+                              size: 64,
+                            );
+                          },
+                        ),
+                      ),
+
+                      const SizedBox(height: 26),
+
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(28),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                          child: Container(
+                            padding: const EdgeInsets.all(22),
+                            decoration: BoxDecoration(
+                              color: JinnTvTheme.card,
+                              borderRadius: BorderRadius.circular(28),
+                              border: Border.all(color: JinnTvTheme.border),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(.24),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 14),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Center(
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'Welcome Back',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      SizedBox(height: 6),
+                                      Text(
+                                        'Sign in to continue watching on JinnTV',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                const SizedBox(height: 26),
+
+                                _label("Email"),
+                                _input(
+                                  hint: "Enter your email",
+                                  icon: Icons.email_outlined,
+                                  controller: emailCtrl,
+                                  keyboardType: TextInputType.emailAddress,
+                                ),
+
+                                const SizedBox(height: 16),
+
+                                _label("Password"),
+                                _input(
+                                  hint: "Enter your password",
+                                  icon: Icons.lock_outline,
+                                  isPassword: true,
+                                  obscureText: _obscurePassword,
+                                  controller: passCtrl,
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: Colors.white54,
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 8),
+
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const ForgotPasswordScreen(),
+                                        ),
+                                      );
+                                    },
+                                    child: const Text(
+                                      'Forgot Password?',
+                                      style: TextStyle(
+                                        color: JinnTvTheme.pink,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 10),
+
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 54,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: JinnTvTheme.primaryGradient,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.transparent,
+                                        foregroundColor: Colors.white,
+                                        shadowColor: Colors.transparent,
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                      ),
+                                      onPressed: _isLoading ? null : _login,
+                                      child: _isLoading
+                                          ? const SizedBox(
+                                              width: 22,
+                                              height: 22,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : const Text(
+                                              "Sign In",
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Text(
+                                      "Don't have an account? ",
+                                      style: TextStyle(color: Colors.white60),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const SignupScreen(),
+                                          ),
+                                        );
+                                      },
+                                      child: const Text(
+                                        "Sign Up",
+                                        style: TextStyle(
+                                          color: JinnTvTheme.pink,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(
+                                        color: Colors.white.withOpacity(.14),
+                                      ),
+                                    ),
+                                    const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(horizontal: 12),
+                                      child: Text(
+                                        'OR',
+                                        style: TextStyle(color: Colors.white54),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(
+                                        color: Colors.white.withOpacity(.14),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 16),
+
+                                _socialButton(
+                                  text: _isGoogleLoading
+                                      ? 'Please wait...'
+                                      : 'Continue with Google',
+                                  icon: 'assets/images/google.png',
+                                  bgColor: Colors.white,
+                                  textColor: Colors.black,
+                                  onPressed:
+                                      _isGoogleLoading ? null : _loginWithGoogle,
+                                  loading: _isGoogleLoading,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      Text(
+                        'By continuing, you agree to JinnTV terms and policies.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(.42),
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   static Widget _label(String text) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(color: Colors.grey)),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          style: TextStyle(
+            color: Colors.white.withOpacity(.72),
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
@@ -475,21 +663,41 @@ class _LoginScreenState extends State<LoginScreen> {
     required String hint,
     IconData? icon,
     bool isPassword = false,
+    bool obscureText = false,
     TextEditingController? controller,
+    TextInputType keyboardType = TextInputType.text,
+    Widget? suffixIcon,
   }) {
     return TextField(
       controller: controller,
-      obscureText: isPassword,
+      obscureText: isPassword ? obscureText : false,
+      keyboardType: keyboardType,
       style: const TextStyle(color: Colors.white),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Colors.grey),
-        prefixIcon: icon != null ? Icon(icon, color: Colors.grey) : null,
+        hintStyle: TextStyle(color: Colors.white.withOpacity(.38)),
+        prefixIcon: icon != null ? Icon(icon, color: Colors.white54) : null,
+        suffixIcon: suffixIcon,
         filled: true,
-        fillColor: const Color(0xFF1C2536),
+        fillColor: Colors.white.withOpacity(.05),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+        ),
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderSide: BorderSide(
+            color: JinnTvTheme.pink,
+            width: 1.4,
+          ),
         ),
       ),
     );
@@ -501,28 +709,52 @@ class _LoginScreenState extends State<LoginScreen> {
     required Color bgColor,
     required Color textColor,
     bool border = false,
+    bool loading = false,
     VoidCallback? onPressed,
   }) {
     return SizedBox(
       width: double.infinity,
-      height: 50,
+      height: 52,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           backgroundColor: bgColor,
           side: border
               ? BorderSide(color: Colors.grey.shade700)
               : BorderSide.none,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
         onPressed: onPressed,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(icon, height: 20),
-            const SizedBox(width: 12),
-            Text(text, style: TextStyle(color: textColor)),
-          ],
-        ),
+        child: loading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.black,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                    icon,
+                    height: 20,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Icon(Icons.login, color: Colors.black);
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    text,
+                    style: TextStyle(
+                      color: textColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
