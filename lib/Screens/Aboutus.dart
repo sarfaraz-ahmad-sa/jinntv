@@ -175,7 +175,7 @@ class _AboutUsScreenState extends State<AboutUsScreen>
             child: Column(
               children: [
                 _TopBar(
-                  title: 'About JinnTV',
+                  title: 'About',
                   logoUrl: data.logoImage,
                  onBack: () {
                   if (Navigator.canPop(context)) {
@@ -446,11 +446,10 @@ class _TopBar extends StatelessWidget {
               onPressed: onBack,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 5),
           Container(
-            width: 101,
+            width: 120,
             padding: const EdgeInsets.all(6),
-         
             child: logoUrl.isNotEmpty
                 ? Image.network(
                     logoUrl,
