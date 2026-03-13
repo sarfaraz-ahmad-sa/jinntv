@@ -929,7 +929,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         const Expanded(
                           child: Text(
-                            "All Categories",
+                            "All Programs",
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w900,
@@ -948,7 +948,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onChanged: (v) => setSheet(() => q = v),
                       style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
-                        hintText: "Search category...",
+                        hintText: "Search Programs...",
                         hintStyle: TextStyle(color: Colors.white.withOpacity(0.45)),
                         prefixIcon: const Icon(Icons.search, color: Colors.white54),
                         filled: true,
