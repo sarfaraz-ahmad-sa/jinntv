@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl_phone_field/phone_number.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+import '../theme/jinntv_theme.dart';
+import 'app_shell.dart';
 
 class ContactUsScreen extends StatefulWidget {
   const ContactUsScreen({super.key});
@@ -13,7 +19,8 @@ class ContactUsScreen extends StatefulWidget {
   State<ContactUsScreen> createState() => _ContactUsScreenState();
 }
 
-class _ContactUsScreenState extends State<ContactUsScreen> {
+class _ContactUsScreenState extends State<ContactUsScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
 
   final _name = TextEditingController();
@@ -27,17 +34,40 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
   final _messageNode = FocusNode();
 
   bool _submitting = false;
+  bool _loading = true;
+  bool _refreshing = false;
   String? _copiedKey;
+  String? _error;
 
-  // ✅ Signup-like phone handling
-  String _fullPhoneNumber = ''; // +92300...
+  String _fullPhoneNumber = '';
   PhoneNumber? _phoneObj;
 
-  static const _supportEmail = 'support@jinntv.com';
-  static const _supportPhone = '+1 (555) 123-4567';
-  static const _supportAddress = '123 Islamic Center, City, Country';
+  static const _contentApiUrl =
+      'https://jinntv.com/jinn-tv-admin/api_contact_us.php';
 
-  static const _contactEndpoint = 'https://www.jinntv.com/php_scripts/data.php';
+  ContactUsData? _data;
+
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  Timer? _periodicSync;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadContactContent();
+
+    _connectivitySub =
+        Connectivity().onConnectivityChanged.listen((results) {
+      final hasInternet = results.any((e) => e != ConnectivityResult.none);
+      if (hasInternet) {
+        _loadContactContent(silent: true);
+      }
+    });
+
+    _periodicSync = Timer.periodic(const Duration(minutes: 2), (_) {
+      _loadContactContent(silent: true);
+    });
+  }
 
   @override
   void dispose() {
@@ -51,7 +81,71 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
     _subjectNode.dispose();
     _messageNode.dispose();
 
+    WidgetsBinding.instance.removeObserver(this);
+    _connectivitySub?.cancel();
+    _periodicSync?.cancel();
+
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadContactContent(silent: true);
+    }
+  }
+
+  Future<void> _loadContactContent({bool silent = false}) async {
+    if (!mounted) return;
+
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    } else {
+      setState(() {
+        _refreshing = true;
+      });
+    }
+
+    try {
+      final res = await http
+          .get(Uri.parse(_contentApiUrl), headers: const {
+            'Accept': 'application/json',
+          })
+          .timeout(const Duration(seconds: 20));
+
+      if (res.statusCode != 200) {
+        throw Exception('HTTP ${res.statusCode}');
+      }
+
+      final map = jsonDecode(res.body) as Map<String, dynamic>;
+
+      if (map['success'] == true && map['data'] != null) {
+        final data =
+            ContactUsData.fromJson(map['data'] as Map<String, dynamic>);
+
+        if (!mounted) return;
+        setState(() {
+          _data = data;
+          _error = null;
+        });
+      } else {
+        throw Exception(map['message'] ?? 'Invalid API response');
+      }
+    } catch (e) {
+      if (_data == null) {
+        _data = ContactUsData.fallback();
+      }
+      _error = e.toString();
+    } finally {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _refreshing = false;
+      });
+    }
   }
 
   bool _isValidEmail(String v) {
@@ -76,7 +170,9 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
     );
 
     Future.delayed(const Duration(seconds: 2), () {
-      if (mounted && _copiedKey == key) setState(() => _copiedKey = null);
+      if (mounted && _copiedKey == key) {
+        setState(() => _copiedKey = null);
+      }
     });
   }
 
@@ -94,26 +190,40 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
     final ok = _formKey.currentState?.validate() ?? false;
     if (!ok) return;
 
+    final d = _data ?? ContactUsData.fallback();
+    final endpoint = d.contactSubmitUrl.trim();
+
+    if (endpoint.isEmpty) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Contact submit URL is not configured.'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _submitting = true);
 
     try {
-      final uri = Uri.parse(_contactEndpoint);
+      final uri = Uri.parse(endpoint);
 
       final body = <String, String>{
-        // EXACT KEYS as in contact.php ajax -> data.php
         'contact_name': _name.text.trim(),
         'contactemail': _email.text.trim(),
-        'phoneno': _fullPhoneNumber.trim(), // ✅ E164 from IntlPhoneField
+        'phoneno': _fullPhoneNumber.trim(),
         'subject': _subject.text.trim(),
         'message': _message.text.trim(),
-        'isApp': '1', // ✅ requested
+        'isApp': '1',
       };
 
       final res = await http
           .post(
             uri,
             headers: const {
-              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              'Content-Type':
+                  'application/x-www-form-urlencoded; charset=UTF-8',
             },
             body: body,
           )
@@ -121,7 +231,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
 
       if (!mounted) return;
 
-      final server = res.body.trim(); // PHP echoes "1"
+      final server = res.body.trim();
       final success = (res.statusCode == 200 && server == '1');
 
       setState(() => _submitting = false);
@@ -141,10 +251,9 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
         _subject.clear();
         _message.clear();
 
-        // reset phone
         _fullPhoneNumber = '';
         _phoneObj = null;
-        setState(() {}); // refresh IntlPhoneField (optional)
+        setState(() {});
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -178,252 +287,550 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    final bodySmall = theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12);
-    final titleLg =
-        theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
+    final d = _data ?? ContactUsData.fallback();
 
     return Scaffold(
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            floating: true,
-            snap: true,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => Navigator.maybePop(context),
-            ),
-            title: Row(
-              children: [
-                Image.asset('assets/images/jinn-tv-logo.png', height: 40),
-                const SizedBox(width: 10),
-                const Text(''),
-              ],
-            ),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Divider(height: 1, thickness: 1, color: cs.outlineVariant.withOpacity(0.6)),
+      backgroundColor: JinnTvTheme.bg,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: JinnTvTheme.backgroundGradient,
+              ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: Form(
-                    key: _formKey,
-                    child: AbsorbPointer(
-                      absorbing: _submitting,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _HeroCard(
-                            title: 'Get in touch',
-                            subtitle:
-                                "Have questions or feedback? Send us a message and we’ll respond as soon as possible.",
-                            titleStyle: titleLg.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                            ),
-                            subtitleStyle: bodySmall.copyWith(
-                              color: Colors.white.withOpacity(0.85),
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
 
-                          _SectionCard(
-                            title: 'Contact details',
-                            icon: Icons.contact_mail_rounded,
-                            child: LayoutBuilder(
-                              builder: (context, c) {
-                                final isWide = c.maxWidth >= 720;
+          Positioned(
+            top: -90,
+            left: -60,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.purple.withOpacity(.22),
+              ),
+            ),
+          ),
 
-                                final tiles = <Widget>[
-                                  _ActionTile(
-                                    icon: Icons.email_rounded,
-                                    title: 'Email',
-                                    value: _supportEmail,
-                                    isCopied: _copiedKey == 'email',
-                                    onCopy: () => _copy(_supportEmail, 'email'),
-                                    onFullScreen: () => _openFullScreen('Email', _supportEmail),
+          Positioned(
+            top: 110,
+            right: -70,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.pink.withOpacity(.16),
+              ),
+            ),
+          ),
+
+          Positioned(
+            bottom: -70,
+            left: 30,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: JinnTvTheme.blue.withOpacity(.08),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: _loading && _data == null
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: JinnTvTheme.pink,
+                    ),
+                  )
+                : RefreshIndicator(
+                    color: JinnTvTheme.pink,
+                    onRefresh: () => _loadContactContent(),
+                    child: CustomScrollView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: _TopHeader(
+                            logoUrl: d.logoImage,
+                            onBack: () {
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AppShell(),
                                   ),
-                                  _ActionTile(
-                                    icon: Icons.phone_rounded,
-                                    title: 'Phone',
-                                    value: _supportPhone,
-                                    isCopied: _copiedKey == 'phone',
-                                    onCopy: () => _copy(_supportPhone, 'phone'),
-                                    onFullScreen: () => _openFullScreen('Phone', _supportPhone),
-                                  ),
-                                  _ActionTile(
-                                    icon: Icons.location_on_rounded,
-                                    title: 'Address',
-                                    value: _supportAddress,
-                                    isCopied: _copiedKey == 'address',
-                                    onCopy: () => _copy(_supportAddress, 'address'),
-                                    onFullScreen: () => _openFullScreen('Address', _supportAddress),
-                                  ),
-                                ];
-
-                                if (!isWide) {
-                                  return Column(
-                                    children: [
-                                      for (int i = 0; i < tiles.length; i++) ...[
-                                        tiles[i],
-                                        if (i != tiles.length - 1) const SizedBox(height: 10),
-                                      ]
-                                    ],
-                                  );
-                                }
-
-                                return Wrap(
-                                  spacing: 12,
-                                  runSpacing: 12,
-                                  children: tiles
-                                      .map(
-                                        (w) => SizedBox(
-                                          width: (c.maxWidth - 12) / 2,
-                                          child: w,
-                                        ),
-                                      )
-                                      .toList(),
                                 );
-                              },
-                            ),
+                              }
+                            },
                           ),
+                        ),
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 860),
+                                child: Form(
+                                  key: _formKey,
+                                  child: AbsorbPointer(
+                                    absorbing: _submitting,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (_error != null)
+                                          Container(
+                                            margin: const EdgeInsets.only(
+                                              bottom: 12,
+                                            ),
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color: Colors.orange.withOpacity(
+                                                0.12,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: Colors.orange.withOpacity(
+                                                  0.30,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              'Sync issue. Showing available content.',
+                                              style: TextStyle(
+                                                color: Colors.orange.shade200,
+                                                fontSize: 12.5,
+                                              ),
+                                            ),
+                                          ),
 
-                          const SizedBox(height: 12),
+                                        _HeroCard(
+                                          title: d.pageTitle,
+                                          subtitle: d.pageSubtitle,
+                                        ),
+                                        const SizedBox(height: 14),
 
-                          _SectionCard(
-                            title: 'Send a message',
-                            icon: Icons.edit_rounded,
-                            child: Column(
-                              children: [
-                                _Field(
-                                  label: 'Name *',
-                                  hint: 'Your full name',
-                                  controller: _name,
-                                  focusNode: _nameNode,
-                                  textInputAction: TextInputAction.next,
-                                  keyboardType: TextInputType.name,
-                                  onSubmitted: (_) => _emailNode.requestFocus(),
-                                  validator: (v) =>
-                                      (v == null || v.trim().isEmpty) ? 'Name is required' : null,
-                                ),
-                                _Field(
-                                  label: 'Email *',
-                                  hint: 'your.email@example.com',
-                                  controller: _email,
-                                  focusNode: _emailNode,
-                                  textInputAction: TextInputAction.next,
-                                  keyboardType: TextInputType.emailAddress,
-                                  onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                                  validator: (v) {
-                                    if (v == null || v.trim().isEmpty) return 'Email is required';
-                                    if (!_isValidEmail(v)) return 'Enter a valid email';
-                                    return null;
-                                  },
-                                ),
+                                        _SectionCard(
+                                          title: 'Contact details',
+                                          icon: Icons.contact_mail_rounded,
+                                          child: LayoutBuilder(
+                                            builder: (context, c) {
+                                              final isWide = c.maxWidth >= 720;
 
-                                // ✅ SIGNUP-LIKE PHONE FIELD (all countries + format + digit rules)
-                                _PhoneField(
-                                  label: 'Phone (optional)',
-                                  initialCountryCode: 'PK',
-                                  onChanged: (phone) {
-                                    _phoneObj = phone;
-                                    _fullPhoneNumber = phone.completeNumber; // +92300...
-                                  },
-                                  validator: (phone) {
-                                    // OPTIONAL FIELD:
-                                    // If empty -> ok
-                                    if (phone == null) return null;
-                                    if (phone.number.trim().isEmpty) return null;
+                                              final tiles = <Widget>[
+                                                _ActionTile(
+                                                  icon: Icons.email_rounded,
+                                                  title: 'Email',
+                                                  value: d.supportEmail,
+                                                  isCopied:
+                                                      _copiedKey == 'email',
+                                                  onCopy: () => _copy(
+                                                    d.supportEmail,
+                                                    'email',
+                                                  ),
+                                                  onFullScreen: () =>
+                                                      _openFullScreen(
+                                                    'Email',
+                                                    d.supportEmail,
+                                                  ),
+                                                ),
+                                                _ActionTile(
+                                                  icon: Icons.phone_rounded,
+                                                  title: 'Phone',
+                                                  value: d.supportPhone,
+                                                  isCopied:
+                                                      _copiedKey == 'phone',
+                                                  onCopy: () => _copy(
+                                                    d.supportPhone,
+                                                    'phone',
+                                                  ),
+                                                  onFullScreen: () =>
+                                                      _openFullScreen(
+                                                    'Phone',
+                                                    d.supportPhone,
+                                                  ),
+                                                ),
+                                                _ActionTile(
+                                                  icon: Icons.location_on_rounded,
+                                                  title: 'Address',
+                                                  value: d.supportAddress,
+                                                  isCopied:
+                                                      _copiedKey == 'address',
+                                                  onCopy: () => _copy(
+                                                    d.supportAddress,
+                                                    'address',
+                                                  ),
+                                                  onFullScreen: () =>
+                                                      _openFullScreen(
+                                                    'Address',
+                                                    d.supportAddress,
+                                                  ),
+                                                ),
+                                              ];
 
-                                    // Per-country validity check (digits/length)
-                                    // Some versions: phone.isValidNumber()
-                                    // We'll try to use it safely:
-                                    try {
-                                      final ok = phone.isValidNumber();
-                                      if (!ok) return 'Enter a valid phone number';
-                                    } catch (_) {
-                                      // fallback basic length check if method missing
-                                      if (phone.number.trim().length < 7) {
-                                        return 'Enter a valid phone number';
-                                      }
-                                    }
-                                    return null;
-                                  },
-                                ),
+                                              if (!isWide) {
+                                                return Column(
+                                                  children: [
+                                                    for (int i = 0;
+                                                        i < tiles.length;
+                                                        i++) ...[
+                                                      tiles[i],
+                                                      if (i != tiles.length - 1)
+                                                        const SizedBox(
+                                                          height: 10,
+                                                        ),
+                                                    ],
+                                                  ],
+                                                );
+                                              }
 
-                                _Field(
-                                  label: 'Subject *',
-                                  hint: 'What is this regarding?',
-                                  controller: _subject,
-                                  focusNode: _subjectNode,
-                                  textInputAction: TextInputAction.next,
-                                  onSubmitted: (_) => _messageNode.requestFocus(),
-                                  validator: (v) => (v == null || v.trim().isEmpty)
-                                      ? 'Subject is required'
-                                      : null,
-                                ),
-                                _Field(
-                                  label: 'Message *',
-                                  hint: 'Tell us more…',
-                                  controller: _message,
-                                  focusNode: _messageNode,
-                                  textInputAction: TextInputAction.newline,
-                                  maxLines: 5,
-                                  keyboardType: TextInputType.multiline,
-                                  validator: (v) => (v == null || v.trim().isEmpty)
-                                      ? 'Message is required'
-                                      : null,
-                                ),
-                                const SizedBox(height: 6),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: FilledButton.icon(
-                                    onPressed: _submitting ? null : _submit,
-                                    icon: _submitting
-                                        ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CircularProgressIndicator(strokeWidth: 2),
-                                          )
-                                        : const Icon(Icons.send_rounded),
-                                    label: Text(_submitting ? 'Sending…' : 'Send message'),
-                                    style: FilledButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
+                                              return Wrap(
+                                                spacing: 12,
+                                                runSpacing: 12,
+                                                children: tiles
+                                                    .map(
+                                                      (w) => SizedBox(
+                                                        width:
+                                                            (c.maxWidth - 12) /
+                                                                2,
+                                                        child: w,
+                                                      ),
+                                                    )
+                                                    .toList(),
+                                              );
+                                            },
+                                          ),
+                                        ),
+
+                                        const SizedBox(height: 12),
+
+                                        _SectionCard(
+                                          title: 'Send a message',
+                                          icon: Icons.edit_rounded,
+                                          child: Column(
+                                            children: [
+                                              _Field(
+                                                label: 'Name *',
+                                                hint: 'Your full name',
+                                                controller: _name,
+                                                focusNode: _nameNode,
+                                                textInputAction:
+                                                    TextInputAction.next,
+                                                keyboardType:
+                                                    TextInputType.name,
+                                                onSubmitted: (_) =>
+                                                    _emailNode.requestFocus(),
+                                                validator: (v) =>
+                                                    (v == null ||
+                                                            v.trim().isEmpty)
+                                                        ? 'Name is required'
+                                                        : null,
+                                              ),
+                                              _Field(
+                                                label: 'Email *',
+                                                hint:
+                                                    'your.email@example.com',
+                                                controller: _email,
+                                                focusNode: _emailNode,
+                                                textInputAction:
+                                                    TextInputAction.next,
+                                                keyboardType:
+                                                    TextInputType.emailAddress,
+                                                onSubmitted: (_) =>
+                                                    FocusScope.of(context)
+                                                        .nextFocus(),
+                                                validator: (v) {
+                                                  if (v == null ||
+                                                      v.trim().isEmpty) {
+                                                    return 'Email is required';
+                                                  }
+                                                  if (!_isValidEmail(v)) {
+                                                    return 'Enter a valid email';
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                              _PhoneField(
+                                                label: 'Phone (optional)',
+                                                initialCountryCode: 'PK',
+                                                onChanged: (phone) {
+                                                  _phoneObj = phone;
+                                                  _fullPhoneNumber =
+                                                      phone.completeNumber;
+                                                },
+                                                validator: (phone) {
+                                                  if (phone == null) {
+                                                    return null;
+                                                  }
+                                                  if (phone.number
+                                                      .trim()
+                                                      .isEmpty) {
+                                                    return null;
+                                                  }
+
+                                                  try {
+                                                    final ok =
+                                                        phone.isValidNumber();
+                                                    if (!ok) {
+                                                      return 'Enter a valid phone number';
+                                                    }
+                                                  } catch (_) {
+                                                    if (phone.number
+                                                            .trim()
+                                                            .length <
+                                                        7) {
+                                                      return 'Enter a valid phone number';
+                                                    }
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                              _Field(
+                                                label: 'Subject *',
+                                                hint:
+                                                    'What is this regarding?',
+                                                controller: _subject,
+                                                focusNode: _subjectNode,
+                                                textInputAction:
+                                                    TextInputAction.next,
+                                                onSubmitted: (_) =>
+                                                    _messageNode.requestFocus(),
+                                                validator: (v) =>
+                                                    (v == null ||
+                                                            v.trim().isEmpty)
+                                                        ? 'Subject is required'
+                                                        : null,
+                                              ),
+                                              _Field(
+                                                label: 'Message *',
+                                                hint: 'Tell us more…',
+                                                controller: _message,
+                                                focusNode: _messageNode,
+                                                textInputAction:
+                                                    TextInputAction.newline,
+                                                maxLines: 5,
+                                                keyboardType:
+                                                    TextInputType.multiline,
+                                                validator: (v) =>
+                                                    (v == null ||
+                                                            v.trim().isEmpty)
+                                                        ? 'Message is required'
+                                                        : null,
+                                              ),
+                                              const SizedBox(height: 6),
+                                              SizedBox(
+                                                width: double.infinity,
+                                                child: DecoratedBox(
+                                                  decoration: BoxDecoration(
+                                                    gradient: JinnTvTheme
+                                                        .primaryGradient,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      16,
+                                                    ),
+                                                  ),
+                                                  child: ElevatedButton.icon(
+                                                    onPressed: _submitting
+                                                        ? null
+                                                        : _submit,
+                                                    icon: _submitting
+                                                        ? const SizedBox(
+                                                            width: 18,
+                                                            height: 18,
+                                                            child:
+                                                                CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                              color: Colors.white,
+                                                            ),
+                                                          )
+                                                        : const Icon(
+                                                            Icons.send_rounded,
+                                                          ),
+                                                    label: Text(
+                                                      _submitting
+                                                          ? 'Sending…'
+                                                          : 'Send message',
+                                                    ),
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor:
+                                                          Colors.transparent,
+                                                      shadowColor:
+                                                          Colors.transparent,
+                                                      foregroundColor:
+                                                          Colors.white,
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                        vertical: 14,
+                                                      ),
+                                                      shape:
+                                                          RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                          16,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+
+                                        const SizedBox(height: 18),
+
+                                        Center(
+                                          child: Text(
+                                            d.responseNote,
+                                            style: TextStyle(
+                                              color: Colors.white.withOpacity(
+                                                .65,
+                                              ),
+                                              fontSize: 12.5,
+                                            ),
+                                          ),
+                                        ),
+
+                                        if (_refreshing)
+                                          const Padding(
+                                            padding: EdgeInsets.only(top: 12),
+                                            child: Center(
+                                              child: CircularProgressIndicator(
+                                                color: JinnTvTheme.pink,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-
-                          const SizedBox(height: 18),
-
-                          Center(
-                            child: Text(
-                              'We typically respond within 24–48 hours.',
-                              style: bodySmall.copyWith(color: cs.onSurfaceVariant),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ContactUsData {
+  final String pageTitle;
+  final String pageSubtitle;
+  final String supportEmail;
+  final String supportPhone;
+  final String supportAddress;
+  final String responseNote;
+  final String logoImage;
+  final String contactSubmitUrl;
+
+  const ContactUsData({
+    required this.pageTitle,
+    required this.pageSubtitle,
+    required this.supportEmail,
+    required this.supportPhone,
+    required this.supportAddress,
+    required this.responseNote,
+    required this.logoImage,
+    required this.contactSubmitUrl,
+  });
+
+  factory ContactUsData.fromJson(Map<String, dynamic> json) {
+    return ContactUsData(
+      pageTitle: (json['page_title'] ?? 'Get in touch').toString(),
+      pageSubtitle: (json['page_subtitle'] ?? '').toString(),
+      supportEmail: (json['support_email'] ?? '').toString(),
+      supportPhone: (json['support_phone'] ?? '').toString(),
+      supportAddress: (json['support_address'] ?? '').toString(),
+      responseNote: (json['response_note'] ?? '').toString(),
+      logoImage: (json['logo_image'] ?? '').toString(),
+      contactSubmitUrl:
+          (json['contact_submit_url'] ?? '').toString(),
+    );
+  }
+
+  factory ContactUsData.fallback() {
+    return const ContactUsData(
+      pageTitle: 'Get in touch',
+      pageSubtitle:
+          'Have questions or feedback? Send us a message and we’ll respond as soon as possible.',
+      supportEmail: 'support@jinntv.com',
+      supportPhone: '+1 (555) 123-4567',
+      supportAddress: '123 Islamic Center, City, Country',
+      responseNote: 'We typically respond within 24–48 hours.',
+      logoImage: '',
+      contactSubmitUrl: 'https://www.jinntv.com/php_scripts/data.php',
+    );
+  }
+}
+
+/* --------------------------- UI COMPONENTS --------------------------- */
+
+class _TopHeader extends StatelessWidget {
+  final String logoUrl;
+  final VoidCallback onBack;
+
+  const _TopHeader({
+    required this.logoUrl,
+    required this.onBack,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      child: Row(
+        children: [
+          Container(
+            child: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+              onPressed: onBack,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Container(
+            width: 120,
+            padding: const EdgeInsets.all(6),
+            child: logoUrl.isNotEmpty
+                ? Image.network(
+                    logoUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Image.asset(
+                      'assets/images/jinn-tv-logo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  )
+                : Image.asset(
+                    'assets/images/jinn-tv-logo.png',
+                    fit: BoxFit.contain,
+                  ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Contact Us',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
               ),
             ),
           ),
@@ -433,65 +840,77 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
   }
 }
 
-/* --------------------------- UI COMPONENTS --------------------------- */
-
 class _HeroCard extends StatelessWidget {
   final String title;
   final String subtitle;
-  final TextStyle titleStyle;
-  final TextStyle subtitleStyle;
 
   const _HeroCard({
     required this.title,
     required this.subtitle,
-    required this.titleStyle,
-    required this.subtitleStyle,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [cs.primary, cs.primaryContainer],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: JinnTvTheme.primaryGradient,
+            boxShadow: [
+              BoxShadow(
+                color: JinnTvTheme.pink.withOpacity(0.20),
+                blurRadius: 18,
+                offset: const Offset(0, 10),
+              )
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.20),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.support_agent_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.85),
+                        height: 1.35,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: cs.primary.withOpacity(0.20),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          )
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.20),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(Icons.support_agent_rounded, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: titleStyle),
-                const SizedBox(height: 6),
-                Text(subtitle, style: subtitleStyle),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -510,40 +929,46 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    return Card(
-      elevation: 0,
-      color: cs.surfaceContainerHighest.withOpacity(0.65),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: cs.primary.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(14),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: JinnTvTheme.card,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: JinnTvTheme.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: JinnTvTheme.accentGradient,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, color: Colors.white),
                   ),
-                  child: Icon(icon, color: cs.primary),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  title,
-                  style: (theme.textTheme.titleSmall ?? const TextStyle(fontSize: 16))
-                      .copyWith(fontWeight: FontWeight.w900),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            child,
-          ],
+                  const SizedBox(width: 10),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              child,
+            ],
+          ),
         ),
       ),
     );
@@ -569,9 +994,6 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
     return InkWell(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -581,9 +1003,9 @@ class _ActionTile extends StatelessWidget {
       child: Ink(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: cs.surface.withOpacity(0.65),
+          color: Colors.white.withOpacity(.05),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: cs.outlineVariant.withOpacity(0.65)),
+          border: Border.all(color: Colors.white.withOpacity(.08)),
         ),
         child: Row(
           children: [
@@ -591,10 +1013,10 @@ class _ActionTile extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: cs.primary.withOpacity(0.12),
+                gradient: JinnTvTheme.accentGradient,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(icon, color: cs.primary),
+              child: Icon(icon, color: Colors.white),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -603,29 +1025,46 @@ class _ActionTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12))
-                        .copyWith(color: cs.onSurfaceVariant),
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(.65),
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     value,
-                    style: (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14))
-                        .copyWith(fontWeight: FontWeight.w900),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 14,
+                    ),
                   ),
                 ],
               ),
             ),
             IconButton(
               tooltip: 'Full screen',
-              icon: Icon(Icons.open_in_full, color: cs.onSurfaceVariant),
+              icon: Icon(
+                Icons.open_in_full,
+                color: Colors.white.withOpacity(.72),
+              ),
               onPressed: onFullScreen,
             ),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
-              transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+              transitionBuilder: (child, anim) =>
+                  ScaleTransition(scale: anim, child: child),
               child: isCopied
-                  ? const _Pill(key: ValueKey('copied'), text: 'Copied', icon: Icons.check_rounded)
-                  : const _Pill(key: ValueKey('copy'), text: 'Copy', icon: Icons.copy_rounded),
+                  ? const _Pill(
+                      key: ValueKey('copied'),
+                      text: 'Copied',
+                      icon: Icons.check_rounded,
+                    )
+                  : const _Pill(
+                      key: ValueKey('copy'),
+                      text: 'Copy',
+                      icon: Icons.copy_rounded,
+                    ),
             ),
           ],
         ),
@@ -659,9 +1098,6 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -669,8 +1105,10 @@ class _Field extends StatelessWidget {
         children: [
           Text(
             label,
-            style: (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12))
-                .copyWith(color: cs.onSurfaceVariant),
+            style: TextStyle(
+              color: Colors.white.withOpacity(.70),
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 6),
           TextFormField(
@@ -681,22 +1119,30 @@ class _Field extends StatelessWidget {
             maxLines: maxLines,
             textInputAction: textInputAction,
             onFieldSubmitted: onSubmitted,
+            style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               hintText: hint,
+              hintStyle: TextStyle(color: Colors.white.withOpacity(.38)),
               filled: true,
-              fillColor: cs.surface.withOpacity(0.65),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              fillColor: Colors.white.withOpacity(.05),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 14,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: cs.outlineVariant.withOpacity(0.65)),
+                borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: cs.outlineVariant.withOpacity(0.65)),
+                borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: cs.primary.withOpacity(0.9), width: 1.6),
+              focusedBorder: const OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+                borderSide: BorderSide(
+                  color: JinnTvTheme.pink,
+                  width: 1.6,
+                ),
               ),
             ),
           ),
@@ -721,9 +1167,6 @@ class _PhoneField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -731,34 +1174,50 @@ class _PhoneField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12))
-                .copyWith(color: cs.onSurfaceVariant),
+            style: TextStyle(
+              color: Colors.white.withOpacity(.70),
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 6),
-          IntlPhoneField(
-            initialCountryCode: initialCountryCode,
-            dropdownIconPosition: IconPosition.trailing,
-            style: TextStyle(color: cs.onSurface),
-            decoration: InputDecoration(
-              hintText: 'Enter phone number',
-              filled: true,
-              fillColor: cs.surface.withOpacity(0.65),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: cs.outlineVariant.withOpacity(0.65)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: cs.outlineVariant.withOpacity(0.65)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: cs.primary.withOpacity(0.9), width: 1.6),
+          Theme(
+            data: Theme.of(context).copyWith(
+              inputDecorationTheme: InputDecorationTheme(
+                hintStyle: TextStyle(color: Colors.white.withOpacity(.38)),
+                filled: true,
+                fillColor: Colors.white.withOpacity(.05),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
+                ),
+                focusedBorder: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(16)),
+                  borderSide: BorderSide(
+                    color: JinnTvTheme.pink,
+                    width: 1.6,
+                  ),
+                ),
               ),
             ),
-            onChanged: onChanged,
-            validator: validator,
+            child: IntlPhoneField(
+              initialCountryCode: initialCountryCode,
+              dropdownIconPosition: IconPosition.trailing,
+              style: const TextStyle(color: Colors.white),
+              dropdownTextStyle: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                hintText: 'Enter phone number',
+              ),
+              onChanged: onChanged,
+              validator: validator,
+            ),
           ),
         ],
       ),
@@ -774,25 +1233,23 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: cs.primary.withOpacity(0.12),
+        color: JinnTvTheme.pink.withOpacity(0.12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: cs.primary.withOpacity(0.22)),
+        border: Border.all(color: JinnTvTheme.pink.withOpacity(0.22)),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: cs.primary),
+          Icon(icon, size: 16, color: JinnTvTheme.pink),
           const SizedBox(width: 6),
           Text(
             text,
-            style: (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12)).copyWith(
-              color: cs.primary,
+            style: const TextStyle(
+              color: JinnTvTheme.pink,
               fontWeight: FontWeight.w900,
+              fontSize: 12,
             ),
           ),
         ],
@@ -824,37 +1281,99 @@ class _FullScreenValueView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        title: Text(label),
-        actions: [
-          IconButton(
-            tooltip: 'Copy',
-            icon: const Icon(Icons.copy_rounded),
-            onPressed: () => _copy(context),
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: cs.surfaceContainerHighest.withOpacity(0.6),
-          ),
-          child: SelectableText(
-            value,
-            style: (theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22)).copyWith(
-              fontWeight: FontWeight.w900,
-              height: 1.4,
+      backgroundColor: JinnTvTheme.bg,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: JinnTvTheme.backgroundGradient,
+              ),
             ),
           ),
-        ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: JinnTvTheme.card,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: JinnTvTheme.border),
+                        ),
+                        child: IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 20,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: JinnTvTheme.card,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: JinnTvTheme.border),
+                        ),
+                        child: IconButton(
+                          tooltip: 'Copy',
+                          icon: const Icon(
+                            Icons.copy_rounded,
+                            color: Colors.white,
+                          ),
+                          onPressed: () => _copy(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(22),
+                            color: JinnTvTheme.card,
+                            border: Border.all(color: JinnTvTheme.border),
+                          ),
+                          child: SelectableText(
+                            value,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
