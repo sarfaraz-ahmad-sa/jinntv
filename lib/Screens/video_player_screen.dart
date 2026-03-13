@@ -16,12 +16,12 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import 'SearchScreen.dart';
-import 'video_hero_player.dart'; // your hero player (PlayerMode, VideoHeroPlayer, Mp4FullScreenPage)
+import 'video_hero_player.dart';
 
 const String kYouTubeApiKey = "AIzaSyDbjc5NU_fXtSRevHe-1QIKBxyh765H8mc";
 
 class EpisodeItem {
-  final int? videoId; // ✅ needed for API navigation
+  final int? videoId;
   final String title;
   final String thumbUrl;
   final String? youtubeId;
@@ -29,6 +29,15 @@ class EpisodeItem {
   final String? description;
   final List<String> tags;
   final Duration? duration;
+
+  final int likeCount;
+  final int dislikeCount;
+  final int subscribeCount;
+  final bool subscribeEnabled;
+  final String subscribeLabel;
+  final String subscribeUrl;
+  final String myReaction;
+  final bool isSubscribed;
 
   const EpisodeItem({
     this.videoId,
@@ -39,17 +48,29 @@ class EpisodeItem {
     this.description,
     this.tags = const [],
     this.duration,
+    this.likeCount = 0,
+    this.dislikeCount = 0,
+    this.subscribeCount = 0,
+    this.subscribeEnabled = false,
+    this.subscribeLabel = "Subscribe",
+    this.subscribeUrl = "",
+    this.myReaction = "none",
+    this.isSubscribed = false,
   });
 
   static String _s(dynamic v) => (v ?? "").toString().trim();
   static int? _i(dynamic v) => int.tryParse((v ?? "").toString().trim());
+  static int _int(dynamic v) => int.tryParse((v ?? "").toString().trim()) ?? 0;
+
+  static bool _bool(dynamic v) {
+    final s = (v ?? "").toString().trim().toLowerCase();
+    return s == "1" || s == "true" || s == "yes";
+  }
 
   factory EpisodeItem.fromApi(Map<String, dynamic> j) {
-    // API keys can be either youtube_id or video_youtube_id
     final yt = _s(j["youtube_id"]).isEmpty ? _s(j["video_youtube_id"]) : _s(j["youtube_id"]);
     final mp4 = _s(j["mp4_url"]);
 
-    // tags from page_meta_keywords if present
     final keywords = _s(j["page_meta_keywords"]);
     final parsedTags = keywords.isEmpty
         ? const <String>[]
@@ -68,6 +89,14 @@ class EpisodeItem {
       mp4Url: mp4.isEmpty ? null : mp4,
       description: _s(j["video_description"]).isEmpty ? _s(j["description"]) : _s(j["video_description"]),
       tags: parsedTags,
+      likeCount: _int(j["like_count"]),
+      dislikeCount: _int(j["dislike_count"]),
+      subscribeCount: _int(j["subscribe_count"]),
+      subscribeEnabled: _bool(j["subscribe_enabled"]),
+      subscribeLabel: _s(j["subscribe_label"]).isEmpty ? "Subscribe" : _s(j["subscribe_label"]),
+      subscribeUrl: _s(j["subscribe_url"]),
+      myReaction: _s(j["my_reaction"]).isEmpty ? "none" : _s(j["my_reaction"]),
+      isSubscribed: _bool(j["is_subscribed"]),
     );
   }
 
@@ -88,7 +117,6 @@ class VideoPlayerScreen extends StatefulWidget {
   final String? description;
   final List<String>? tags;
 
-  // Optional lists (if you pass from other screen)
   final List<EpisodeItem>? moreEpisodes;
   final List<EpisodeItem>? moreLikeThis;
 
@@ -110,7 +138,6 @@ class VideoPlayerScreen extends StatefulWidget {
 }
 
 class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindingObserver {
-  // Controllers
   PlayerMode _mode = PlayerMode.none;
   YoutubePlayerController? _yt;
   VideoPlayerController? _vp;
@@ -118,39 +145,38 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   bool loading = true;
   String? err;
 
-  // Guards
   int _loadGen = 0;
   bool _popping = false;
   bool _disposed = false;
 
-  // Brightness overlay
   double _brightness = 0.5;
   bool _showBrightnessOverlay = false;
   Timer? _brightnessOverlayTimer;
 
-  // YT stats
   Timer? _debounceStats;
   int _views = 0;
   int _likes = 0;
+  int _dislikes = 0;
   int _comments = 0;
   String? _channelId;
 
-  // ✅ NEW: published date + match score
+  bool _subscribeEnabled = false;
+  String _subscribeLabel = "Subscribe";
+  String? _subscribeUrl;
+  int _subscribeCount = 0;
+
   DateTime? _publishedAt;
   int _matchPercent = 0;
 
-  // UI state for actions
   bool _liked = false;
   bool _disliked = false;
   bool _addedToList = false;
+  bool _isSubscribed = false;
 
-  // Theme
   final Color _accent = const Color(0xFFE53935);
 
-  // Current selected item
   late EpisodeItem _current;
 
-  // ✅ API-driven lists
   List<EpisodeItem> _apiEpisodes = [];
   List<EpisodeItem> _apiRelated = [];
 
@@ -165,7 +191,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // initial from passed args (will be replaced by API if videoId exists)
     _current = EpisodeItem(
       videoId: widget.videoId,
       title: (widget.title ?? "Video").trim(),
@@ -176,8 +201,24 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       tags: widget.tags ?? const ["Kids", "Education", "Islamic Studies"],
     );
 
+    _likes = _current.likeCount;
+    _dislikes = _current.dislikeCount;
+    _subscribeCount = _current.subscribeCount;
+    _subscribeEnabled = _current.subscribeEnabled;
+    _subscribeLabel = _current.subscribeLabel;
+    _subscribeUrl = _current.subscribeUrl.trim().isEmpty ? null : _current.subscribeUrl.trim();
+    _liked = _current.myReaction == "like";
+    _disliked = _current.myReaction == "dislike";
+    _isSubscribed = _current.isSubscribed;
+
     _lockPortraitUi();
     _load();
+  }
+
+  Future<String> _getUserId() async {
+    // yahan apna real logged-in user id lagao
+    // example temporary fallback:
+    return "1";
   }
 
   @override
@@ -259,11 +300,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     });
   }
 
-  // ✅ NEW: "match" heuristic (YouTube doesn't provide Match%)
   int _calcMatchPercent({required int views, required int likes, required int comments}) {
     if (views <= 0) return 0;
 
-    final likeRate = likes / views; // 0.01 = 1%
+    final likeRate = likes / views;
     final commentRate = comments / views;
 
     double score = (likeRate * 9000) + (commentRate * 12000);
@@ -272,19 +312,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     if (pct < 0) pct = 0;
     if (pct > 99) pct = 99;
 
-    // make it realistic on low views
     if (views < 200) pct = min(pct, 75);
     if (views < 50) pct = min(pct, 65);
 
     return pct;
   }
 
-  // ✅ fetch detail + related videos from your API
   Future<void> _fetchVideoDetail(int gen) async {
     final vid = _current.videoId ?? widget.videoId;
     if (vid == null || vid <= 0) return;
 
-    final uri = Uri.parse("https://jinntv.com/api_forApp/video_detail.php?vid=$vid");
+    final userId = await _getUserId();
+    final uri = Uri.parse("https://jinntv.com/api_forApp/video_detail.php?vid=$vid&user_id=$userId");
     final res = await http.get(uri).timeout(const Duration(seconds: 12));
     if (_disposed || gen != _loadGen) return;
 
@@ -308,7 +347,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     final episodes = (data["more_episodes"] as List?) ?? [];
 
     final current = EpisodeItem.fromApi(Map<String, dynamic>.from(video));
-    // keep videoId if not returned (safety)
+
     final mergedCurrent = EpisodeItem(
       videoId: current.videoId ?? vid,
       title: current.title,
@@ -317,12 +356,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       mp4Url: current.mp4Url,
       description: current.description,
       tags: current.tags.isNotEmpty ? current.tags : (_current.tags),
+      likeCount: current.likeCount,
+      dislikeCount: current.dislikeCount,
+      subscribeCount: current.subscribeCount,
+      subscribeEnabled: current.subscribeEnabled,
+      subscribeLabel: current.subscribeLabel,
+      subscribeUrl: current.subscribeUrl,
+      myReaction: current.myReaction,
+      isSubscribed: current.isSubscribed,
     );
 
     final relList = related
         .whereType<Map>()
         .map((e) => EpisodeItem.fromApi(Map<String, dynamic>.from(e)))
-        .where((e) => e.isPlayable) // ✅ filter broken items like youtube/mp4 empty
+        .where((e) => e.isPlayable)
         .toList();
 
     final epList = episodes
@@ -337,6 +384,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       _current = mergedCurrent;
       _apiRelated = relList;
       _apiEpisodes = epList;
+
+      _likes = mergedCurrent.likeCount;
+      _dislikes = mergedCurrent.dislikeCount;
+      _subscribeCount = mergedCurrent.subscribeCount;
+      _subscribeEnabled = mergedCurrent.subscribeEnabled;
+      _subscribeLabel = mergedCurrent.subscribeLabel;
+      _subscribeUrl = mergedCurrent.subscribeUrl.trim().isEmpty ? null : mergedCurrent.subscribeUrl.trim();
+
+      _liked = mergedCurrent.myReaction == "like";
+      _disliked = mergedCurrent.myReaction == "dislike";
+      _isSubscribed = mergedCurrent.isSubscribed;
     });
   }
 
@@ -354,11 +412,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       _brightness = await _safeGetBrightness();
       if (_disposed || gen != _loadGen) return;
 
-      // ✅ 1) fill screen data (title/desc/thumb + related lists)
       await _fetchVideoDetail(gen);
       if (_disposed || gen != _loadGen) return;
 
-      // ✅ 2) prepare player from updated _current
       await _preparePlayer(gen);
       if (_disposed || gen != _loadGen) return;
 
@@ -378,7 +434,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   Future<void> _preparePlayer(int gen) async {
     if (_disposed || gen != _loadGen) return;
 
-    // dispose old fast
     try {
       _yt?.pause();
     } catch (_) {}
@@ -466,25 +521,22 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       DateTime? toDate(dynamic v) {
         final s = "${v ?? ""}".trim();
         if (s.isEmpty) return null;
-        return DateTime.tryParse(s); // publishedAt is ISO8601
+        return DateTime.tryParse(s);
       }
 
       final views = toInt(stats["viewCount"]);
-      final likes = toInt(stats["likeCount"]);
+      final ytLikes = toInt(stats["likeCount"]);
       final comments = toInt(stats["commentCount"]);
       final chId = "${snip["channelId"] ?? ""}".trim();
 
-      // ✅ NEW: date + match
       final publishedAt = toDate(snip["publishedAt"]);
-      final matchPct = _calcMatchPercent(views: views, likes: likes, comments: comments);
+      final matchPct = _calcMatchPercent(views: views, likes: ytLikes, comments: comments);
 
       if (!mounted || gen != _loadGen) return;
       setState(() {
         _views = views;
-        _likes = likes;
         _comments = comments;
         _channelId = chId.isEmpty ? null : chId;
-
         _publishedAt = publishedAt;
         _matchPercent = matchPct;
       });
@@ -533,13 +585,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  Future<void> _openYoutubeSubscribe() async {
-    final ch = _channelId;
-    if (ch == null || ch.isEmpty) return;
-    final uri = Uri.parse("https://www.youtube.com/channel/$ch?sub_confirmation=1");
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   Future<void> _openMp4FullScreen() async {
     final vp = _vp;
     if (vp == null || !vp.value.isInitialized) return;
@@ -561,9 +606,44 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     );
   }
 
-  // ✅ Related/Episode tap behavior:
-  // - If item has videoId => open NEW screen (so it fetches its own related videos)
-  // - Else fallback: switch inside same screen (works for lists you manually passed)
+  Future<void> _saveAction(String action) async {
+    final vid = _current.videoId ?? widget.videoId;
+    if (vid == null || vid <= 0) return;
+
+    final userId = await _getUserId();
+
+    try {
+      final res = await http.post(
+        Uri.parse("https://jinntv.com/api_forApp/video_action.php"),
+        body: {
+          "video_id": "$vid",
+          "user_id": userId,
+          "action": action,
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (!mounted || res.statusCode != 200) return;
+
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map || decoded["ok"] != true) return;
+
+      final data = decoded["data"] ?? {};
+
+      if (!mounted) return;
+      setState(() {
+        _likes = int.tryParse('${data["like_count"] ?? 0}') ?? 0;
+        _dislikes = int.tryParse('${data["dislike_count"] ?? 0}') ?? 0;
+        _subscribeCount = int.tryParse('${data["subscribe_count"] ?? 0}') ?? 0;
+
+        final reaction = '${data["my_reaction"] ?? "none"}';
+        _liked = reaction == "like";
+        _disliked = reaction == "dislike";
+
+        _isSubscribed = ('${data["is_subscribed"] ?? 0}' == '1');
+      });
+    } catch (_) {}
+  }
+
   Future<void> _openItem(EpisodeItem item) async {
     final vid = item.videoId;
     if (vid != null && vid > 0) {
@@ -585,19 +665,23 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       err = null;
 
       _views = 0;
-      _likes = 0;
+      _likes = ep.likeCount;
+      _dislikes = ep.dislikeCount;
+      _subscribeCount = ep.subscribeCount;
       _comments = 0;
       _channelId = null;
 
-      // ✅ reset new meta too
+      _subscribeEnabled = ep.subscribeEnabled;
+      _subscribeLabel = ep.subscribeLabel;
+      _subscribeUrl = ep.subscribeUrl.trim().isEmpty ? null : ep.subscribeUrl.trim();
+
       _publishedAt = null;
       _matchPercent = 0;
 
-      _liked = false;
-      _disliked = false;
+      _liked = ep.myReaction == "like";
+      _disliked = ep.myReaction == "dislike";
+      _isSubscribed = ep.isSubscribed;
       _addedToList = false;
-
-      // keep API lists as-is (no reset)
     });
 
     await _load();
@@ -612,35 +696,34 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF0B0F14),
-       appBar: AppBar(
-  backgroundColor: const Color(0xFF0B0F14),
-  elevation: 0,
-  leadingWidth: 48,
-  leading: IconButton(
-    icon: const Icon(Icons.arrow_back, color: Colors.white),
-    onPressed: _handleBack,
-  ),
-  titleSpacing: 0,
-  title: Row(
-    children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
-      ),
-    ],
-  ),
-  actions: [
-    IconButton(
-      icon: const Icon(Icons.search, color: Colors.white),
-      onPressed: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const SearchScreen()),
-      ),
-    ),
-    const SizedBox(width: 6),
-  ],
-),
-
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0B0F14),
+          elevation: 0,
+          leadingWidth: 48,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: _handleBack,
+          ),
+          titleSpacing: 0,
+          title: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.search, color: Colors.white),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SearchScreen()),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+        ),
         body: Stack(
           children: [
             if (loading) const Center(child: CircularProgressIndicator()),
@@ -745,7 +828,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   }
 
   Widget _infoSection() {
-    final year = _publishedAt?.year; // ✅ from YouTube publishedAt
+    final year = _publishedAt?.year;
     final showMatch = _matchPercent > 0;
 
     return Padding(
@@ -808,26 +891,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
           children: [
             _pill(
               icon: Icons.thumb_up_alt_outlined,
-              label: _fmt(_likes == 0 ? 0 : _likes),
+              label: _fmt(_likes),
               selected: _liked,
-              onTap: () {
-                setState(() {
-                  _liked = !_liked;
-                  if (_liked) _disliked = false;
-                });
-                if (isYt) _openYoutubeVideo();
+              onTap: () async {
+                await _saveAction("like");
               },
             ),
             const SizedBox(width: 5),
-            _iconPill(
+            _pill(
               icon: Icons.thumb_down_alt_outlined,
+              label: _fmt(_dislikes),
               selected: _disliked,
-              onTap: () {
-                setState(() {
-                  _disliked = !_disliked;
-                  if (_disliked) _liked = false;
-                });
-                if (isYt) _openYoutubeVideo();
+              onTap: () async {
+                await _saveAction("dislike");
               },
             ),
             const SizedBox(width: 5),
@@ -847,12 +923,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 await _setBrightness(next);
               },
             ),
-            if (isYt) ...[
+            if (_subscribeEnabled) ...[
               const SizedBox(width: 5),
               _pill(
                 icon: Icons.subscriptions_outlined,
-                label: "Subscribe",
-                onTap: _openYoutubeSubscribe,
+                label: _isSubscribed ? "Subscribed" : _subscribeLabel,
+                selected: _isSubscribed,
+                onTap: () async {
+                  await _saveAction(_isSubscribed ? "unsubscribe" : "subscribe");
+                },
               ),
             ],
             const SizedBox(width: 5),
@@ -966,169 +1045,147 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     );
   }
 
-Widget _moreEpisodes() {
-  final list = _episodes.where((e) => e.isPlayable).toList();
-  if (list.isEmpty) return const SizedBox.shrink();
+  Widget _moreEpisodes() {
+    final list = _episodes.where((e) => e.isPlayable).toList();
+    if (list.isEmpty) return const SizedBox.shrink();
 
-  return Padding(
-    padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                "More Episodes",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: min(6, list.length), // show 6 like YouTube
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (_, i) => _ytEpisodeTile(list[i]),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _ytEpisodeTile(EpisodeItem ep) {
-  return InkWell(
-    onTap: () => _openItem(ep),
-    borderRadius: BorderRadius.circular(12),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ✅ 16:9 thumbnail
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            width: 150,
-            height: 84, // ~16:9
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Container(color: Colors.white10),
-                if (ep.thumbUrl.trim().isNotEmpty)
-                  Image.network(ep.thumbUrl, fit: BoxFit.cover)
-                else
-                  const Icon(Icons.image, color: Colors.white24),
-
-                // subtle bottom gradient
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.35),
-                        Colors.transparent,
-                      ],
-                    ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  "More Episodes",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: min(6, list.length),
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (_, i) => _ytEpisodeTile(list[i]),
+          ),
+        ],
+      ),
+    );
+  }
 
-                // ✅ Duration badge (optional)
-                Positioned(
-                  right: 6,
-                  bottom: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+  Widget _ytEpisodeTile(EpisodeItem ep) {
+    return InkWell(
+      onTap: () => _openItem(ep),
+      borderRadius: BorderRadius.circular(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 150,
+              height: 84,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Container(color: Colors.white10),
+                  if (ep.thumbUrl.trim().isNotEmpty)
+                    Image.network(ep.thumbUrl, fit: BoxFit.cover)
+                  else
+                    const Icon(Icons.image, color: Colors.white24),
+                  Container(
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.75),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      _episodeDurationText(ep), // implement or static
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.35),
+                          Colors.transparent,
+                        ],
                       ),
                     ),
                   ),
-                ),
-              ],
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.75),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _episodeDurationText(ep),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-
-        const SizedBox(width: 10),
-
-        // ✅ Title + meta
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ep.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    height: 1.2,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ep.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-
-                Text(
-                  _episodeMetaText(ep),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.65),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
+                  const SizedBox(height: 6),
+                  Text(
+                    _episodeMetaText(ep),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.65),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
 
-        // ✅ 3-dot menu
-      
-      ],
-    ),
-  );
-}
+  String _episodeMetaText(EpisodeItem ep) {
+    final desc = (ep.description ?? "").trim();
+    if (desc.isEmpty) return "JinnTV • Episode";
+    return desc;
+  }
 
-String _episodeMetaText(EpisodeItem ep) {
-  // YouTube style: channel • views • time
-  // Replace with real fields if available.
-  final desc = (ep.description ?? "").trim();
-  if (desc.isEmpty) return "JinnTV • Episode";
-  return desc; // or: "JinnTV • $desc"
-}
+  String _episodeDurationText(EpisodeItem ep) {
+    return "12:34";
+  }
 
-String _episodeDurationText(EpisodeItem ep) {
-  // If you don’t have duration from API, return blank or default.
-  return "12:34";
-}
-
-void _openAllEpisodes(List<EpisodeItem> list) {
-  // Navigate to your see-all screen
-  // Navigator.push(context, MaterialPageRoute(builder: (_) => EpisodesAllScreen(list: list)));
-}
-
-
+  void _openAllEpisodes(List<EpisodeItem> list) {}
 
   Widget _episodeTile(EpisodeItem ep) {
     return InkWell(
@@ -1187,214 +1244,139 @@ void _openAllEpisodes(List<EpisodeItem> list) {
     );
   }
 
-Widget _relatedVideos() {
-  final list = _moreLike.where((e) => e.isPlayable).toList();
-  if (list.isEmpty) return const SizedBox.shrink();
+  Widget _relatedVideos() {
+    final list = _moreLike.where((e) => e.isPlayable).toList();
+    if (list.isEmpty) return const SizedBox.shrink();
 
-  return Padding(
-    padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Text(
-              "Up next",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const Spacer(),
-            // optional: "Autoplay" toggle style like YouTube
-            // _autoplayToggle(),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: min(10, list.length),
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (_, i) => _ytRelatedTile(list[i]),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _ytRelatedTile(EpisodeItem v) {
-  return InkWell(
-    onTap: () => _openItem(v),
-    borderRadius: BorderRadius.circular(12),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Thumbnail
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: 140,
-              height: 80,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Container(color: Colors.white10),
-                  if (v.thumbUrl.trim().isNotEmpty)
-                    Image.network(v.thumbUrl, fit: BoxFit.cover),
+          Row(
+            children: [
+              const Text(
+                "Up next",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: min(10, list.length),
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (_, i) => _ytRelatedTile(list[i]),
+          ),
+        ],
+      ),
+    );
+  }
 
-                  // bottom gradient
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.55),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Duration badge (optional - if you have it)
-                  Positioned(
-                    right: 6,
-                    bottom: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+  Widget _ytRelatedTile(EpisodeItem v) {
+    return InkWell(
+      onTap: () => _openItem(v),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 140,
+                height: 80,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Container(color: Colors.white10),
+                    if (v.thumbUrl.trim().isNotEmpty)
+                      Image.network(v.thumbUrl, fit: BoxFit.cover),
+                    Container(
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.75),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        _fakeDurationText(v), // replace with your real duration if available
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.55),
+                            Colors.transparent,
+                          ],
                         ),
                       ),
+                    ),
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.75),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          _fakeDurationText(v),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    v.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _metaText(v),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.65),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-
-          const SizedBox(width: 10),
-
-          // Title + meta
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  v.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-
-                // Meta line (channel/views/time) - adjust as per your fields
-                Text(
-                  _metaText(v),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.65),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // // 3-dot menu
-          // InkWell(
-          //   onTap: () => _openMoreMenu(v),
-          //   borderRadius: BorderRadius.circular(10),
-          //   child: Padding(
-          //     padding: const EdgeInsets.all(6),
-          //     child: Icon(
-          //       Icons.more_vert,
-          //       color: Colors.white.withOpacity(0.75),
-          //       size: 20,
-          //     ),
-          //   ),
-          // ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-String _metaText(EpisodeItem v) {
-  // Replace with real fields if you have them:
-  // e.g. "${v.channelName} • ${v.viewsText} • ${v.timeAgo}"
-  return "JinnTV • Recommended";
-}
+  String _metaText(EpisodeItem v) {
+    return "JinnTV • Recommended";
+  }
 
-String _fakeDurationText(EpisodeItem v) {
-  // If you don’t have duration in API, keep it blank or static.
-  return "10:12";
-}
-
-// void _openMoreMenu(EpisodeItem v) {
-//   showModalBottomSheet(
-//     context: context,
-//     backgroundColor: const Color(0xFF121417),
-//     shape: const RoundedRectangleBorder(
-//       borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-//     ),
-//     builder: (_) => SafeArea(
-//       child: Padding(
-//         padding: const EdgeInsets.all(14),
-//         child: Column(
-//           mainAxisSize: MainAxisSize.min,
-//           children: [
-//             Container(
-//               height: 4,
-//               width: 44,
-//               margin: const EdgeInsets.only(bottom: 12),
-//               decoration: BoxDecoration(
-//                 color: Colors.white24,
-//                 borderRadius: BorderRadius.circular(99),
-//               ),
-//             ),
-//             ListTile(
-//               leading: const Icon(Icons.watch_later_outlined, color: Colors.white),
-//               title: const Text("Watch later", style: TextStyle(color: Colors.white)),
-//               onTap: () => Navigator.pop(context),
-//             ),
-//             ListTile(
-//               leading: const Icon(Icons.playlist_add, color: Colors.white),
-//               title: const Text("Save to playlist", style: TextStyle(color: Colors.white)),
-//               onTap: () => Navigator.pop(context),
-//             ),
-//             ListTile(
-//               leading: const Icon(Icons.share_outlined, color: Colors.white),
-//               title: const Text("Share", style: TextStyle(color: Colors.white)),
-//               onTap: () => Navigator.pop(context),
-//             ),
-//           ],
-//         ),
-//       ),
-//     ),
-//   );
-// }
-
+  String _fakeDurationText(EpisodeItem v) {
+    return "10:12";
+  }
 
   Widget _poster(EpisodeItem v) {
     return InkWell(
