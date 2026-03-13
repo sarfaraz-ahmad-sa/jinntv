@@ -65,6 +65,7 @@ dependencies:
   share_plus: ^10.0.0
   screen_brightness: ^1.0.1
   wakelock_plus: ^1.2.8
+  connectivity_plus: ^6.0.3
 
 
 dev_dependencies:
