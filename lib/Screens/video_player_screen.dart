@@ -5,12 +5,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:screen_brightness/screen_brightness.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
@@ -95,7 +94,7 @@ class EpisodeItem {
       subscribeEnabled: _bool(j["subscribe_enabled"]),
       subscribeLabel: _s(j["subscribe_label"]).isEmpty ? "Subscribe" : _s(j["subscribe_label"]),
       subscribeUrl: _s(j["subscribe_url"]),
-      myReaction: _s(j["my_reaction"]).isEmpty ? "none" : _s(j["my_reaction"]),
+      myReaction: _s(j["my_reaction"]).isEmpty ? "none" : _s(j["my_reaction"]).toLowerCase(),
       isSubscribed: _bool(j["is_subscribed"]),
     );
   }
@@ -137,7 +136,8 @@ class VideoPlayerScreen extends StatefulWidget {
   State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
 }
 
-class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindingObserver {
+class _VideoPlayerScreenState extends State<VideoPlayerScreen>
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   PlayerMode _mode = PlayerMode.none;
   YoutubePlayerController? _yt;
   VideoPlayerController? _vp;
@@ -148,10 +148,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   int _loadGen = 0;
   bool _popping = false;
   bool _disposed = false;
-
-  double _brightness = 0.5;
-  bool _showBrightnessOverlay = false;
-  Timer? _brightnessOverlayTimer;
 
   Timer? _debounceStats;
   int _views = 0;
@@ -173,6 +169,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   bool _addedToList = false;
   bool _isSubscribed = false;
 
+  bool _likeBurst = false;
+  bool _dislikeBurst = false;
+  bool _savingReaction = false;
+  bool _savingSubscribe = false;
+
+  late final AnimationController _likeAnimController;
+  late final AnimationController _dislikeAnimController;
+  late final AnimationController _subscribeAnimController;
+
   final Color _accent = const Color(0xFFE53935);
 
   late EpisodeItem _current;
@@ -190,6 +195,27 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+
+    _likeAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+      lowerBound: 0.0,
+      upperBound: 1.0,
+    );
+
+    _dislikeAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+      lowerBound: 0.0,
+      upperBound: 1.0,
+    );
+
+    _subscribeAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+      lowerBound: 0.0,
+      upperBound: 1.0,
+    );
 
     _current = EpisodeItem(
       videoId: widget.videoId,
@@ -216,8 +242,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   }
 
   Future<String> _getUserId() async {
-    // yahan apna real logged-in user id lagao
-    // example temporary fallback:
+    // TODO: real logged-in user id yahan lao
     return "1";
   }
 
@@ -227,7 +252,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     WidgetsBinding.instance.removeObserver(this);
 
     _debounceStats?.cancel();
-    _brightnessOverlayTimer?.cancel();
 
     try {
       _yt?.pause();
@@ -240,6 +264,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     _vp?.dispose();
     _yt = null;
     _vp = null;
+
+    _likeAnimController.dispose();
+    _dislikeAnimController.dispose();
+    _subscribeAnimController.dispose();
 
     WakelockPlus.disable();
 
@@ -276,28 +304,34 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
-  Future<double> _safeGetBrightness() async {
-    try {
-      return await ScreenBrightness().current;
-    } catch (_) {
-      return 0.5;
-    }
+  void _playLikeAnimation() {
+    if (!mounted) return;
+    setState(() => _likeBurst = true);
+    _likeAnimController
+      ..reset()
+      ..forward();
+    Future.delayed(const Duration(milliseconds: 260), () {
+      if (!mounted) return;
+      setState(() => _likeBurst = false);
+    });
   }
 
-  Future<void> _setBrightness(double v) async {
-    _brightness = v.clamp(0.0, 1.0);
-    try {
-      await ScreenBrightness().setScreenBrightness(_brightness);
-    } catch (_) {}
-
+  void _playDislikeAnimation() {
     if (!mounted) return;
-    setState(() => _showBrightnessOverlay = true);
-
-    _brightnessOverlayTimer?.cancel();
-    _brightnessOverlayTimer = Timer(const Duration(milliseconds: 850), () {
+    setState(() => _dislikeBurst = true);
+    _dislikeAnimController
+      ..reset()
+      ..forward();
+    Future.delayed(const Duration(milliseconds: 260), () {
       if (!mounted) return;
-      setState(() => _showBrightnessOverlay = false);
+      setState(() => _dislikeBurst = false);
     });
+  }
+
+  void _playSubscribeAnimation() {
+    _subscribeAnimController
+      ..reset()
+      ..forward();
   }
 
   int _calcMatchPercent({required int views, required int likes, required int comments}) {
@@ -323,7 +357,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     if (vid == null || vid <= 0) return;
 
     final userId = await _getUserId();
-    final uri = Uri.parse("https://jinntv.com/api_forApp/video_detail.php?vid=$vid&user_id=$userId");
+
+    final uri = Uri.parse(
+      "https://jinntv.com/api_forApp/video_detail.php?vid=$vid&user_id=$userId",
+    );
+
     final res = await http.get(uri).timeout(const Duration(seconds: 12));
     if (_disposed || gen != _loadGen) return;
 
@@ -390,7 +428,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       _subscribeCount = mergedCurrent.subscribeCount;
       _subscribeEnabled = mergedCurrent.subscribeEnabled;
       _subscribeLabel = mergedCurrent.subscribeLabel;
-      _subscribeUrl = mergedCurrent.subscribeUrl.trim().isEmpty ? null : mergedCurrent.subscribeUrl.trim();
+      _subscribeUrl = mergedCurrent.subscribeUrl.trim().isEmpty
+          ? null
+          : mergedCurrent.subscribeUrl.trim();
 
       _liked = mergedCurrent.myReaction == "like";
       _disliked = mergedCurrent.myReaction == "dislike";
@@ -409,16 +449,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     }
 
     try {
-      _brightness = await _safeGetBrightness();
-      if (_disposed || gen != _loadGen) return;
-
       await _fetchVideoDetail(gen);
       if (_disposed || gen != _loadGen) return;
 
       await _preparePlayer(gen);
       if (_disposed || gen != _loadGen) return;
 
-      _scheduleYoutubeStatsFetch(gen);
+      if (_mode == PlayerMode.youtube) {
+        _scheduleYoutubeStatsFetch(gen);
+      }
 
       if (!mounted || gen != _loadGen) return;
       setState(() => loading = false);
@@ -440,6 +479,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     try {
       _vp?.pause();
     } catch (_) {}
+
     _yt?.dispose();
     _vp?.dispose();
     _yt = null;
@@ -525,12 +565,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       }
 
       final views = toInt(stats["viewCount"]);
-      final ytLikes = toInt(stats["likeCount"]);
       final comments = toInt(stats["commentCount"]);
       final chId = "${snip["channelId"] ?? ""}".trim();
-
       final publishedAt = toDate(snip["publishedAt"]);
-      final matchPct = _calcMatchPercent(views: views, likes: ytLikes, comments: comments);
+      final matchPct = _calcMatchPercent(
+        views: views,
+        likes: _likes,
+        comments: comments,
+      );
 
       if (!mounted || gen != _loadGen) return;
       setState(() {
@@ -549,7 +591,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
     _loadGen++;
     _debounceStats?.cancel();
-    _brightnessOverlayTimer?.cancel();
 
     try {
       _yt?.pause();
@@ -578,39 +619,81 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     if (mp4.isNotEmpty) Share.share(mp4);
   }
 
-  Future<void> _openYoutubeVideo() async {
-    final id = (_current.youtubeId ?? "").trim();
-    if (id.isEmpty) return;
-    final uri = Uri.parse("https://www.youtube.com/watch?v=$id");
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _openYoutubeFullScreen() async {
+    final yt = _yt;
+    final youtubeId = (_current.youtubeId ?? "").trim();
+
+    if (yt == null || youtubeId.isEmpty) return;
+
+    try {
+      yt.pause();
+    } catch (_) {}
+
+    await Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: true,
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (_, __, ___) => YoutubeFullScreenPage(
+          youtubeId: youtubeId,
+          accent: _accent,
+        ),
+      ),
+    );
   }
 
   Future<void> _openMp4FullScreen() async {
     final vp = _vp;
     if (vp == null || !vp.value.isInitialized) return;
 
-    final beforeBrightness = _brightness;
+    final wasPlaying = vp.value.isPlaying;
+
+    if (wasPlaying) {
+      try {
+        await vp.pause();
+      } catch (_) {}
+    }
 
     await Navigator.of(context).push(
       PageRouteBuilder(
         opaque: true,
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (_, __, ___) => Mp4FullScreenPage(
           controller: vp,
           accent: _accent,
-          initialBrightness: beforeBrightness,
-          onBrightness: (v) async {
-            await _setBrightness(v);
-          },
         ),
       ),
     );
+
+    if (!_disposed && mounted) {
+      try {
+        await vp.play();
+      } catch (_) {}
+    }
   }
 
   Future<void> _saveAction(String action) async {
     final vid = _current.videoId ?? widget.videoId;
     if (vid == null || vid <= 0) return;
 
+    if ((action == "like" || action == "dislike") && _savingReaction) return;
+    if ((action == "subscribe" || action == "unsubscribe") && _savingSubscribe) return;
+
     final userId = await _getUserId();
+
+    if (action == "like") _playLikeAnimation();
+    if (action == "dislike") _playDislikeAnimation();
+    if (action == "subscribe" || action == "unsubscribe") _playSubscribeAnimation();
+
+    setState(() {
+      if (action == "like" || action == "dislike") {
+        _savingReaction = true;
+      }
+      if (action == "subscribe" || action == "unsubscribe") {
+        _savingSubscribe = true;
+      }
+    });
 
     try {
       final res = await http.post(
@@ -622,26 +705,66 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
         },
       ).timeout(const Duration(seconds: 10));
 
-      if (!mounted || res.statusCode != 200) return;
+      if (!mounted) return;
+
+      if (res.statusCode != 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Server error while saving action")),
+        );
+        return;
+      }
 
       final decoded = jsonDecode(res.body);
-      if (decoded is! Map || decoded["ok"] != true) return;
+      if (decoded is! Map || decoded["ok"] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(decoded["message"]?.toString() ?? "Action failed")),
+        );
+        return;
+      }
 
       final data = decoded["data"] ?? {};
 
-      if (!mounted) return;
       setState(() {
         _likes = int.tryParse('${data["like_count"] ?? 0}') ?? 0;
         _dislikes = int.tryParse('${data["dislike_count"] ?? 0}') ?? 0;
         _subscribeCount = int.tryParse('${data["subscribe_count"] ?? 0}') ?? 0;
 
-        final reaction = '${data["my_reaction"] ?? "none"}';
+        final reaction = '${data["my_reaction"] ?? "none"}'.trim().toLowerCase();
         _liked = reaction == "like";
         _disliked = reaction == "dislike";
-
         _isSubscribed = ('${data["is_subscribed"] ?? 0}' == '1');
+
+        _current = EpisodeItem(
+          videoId: _current.videoId,
+          title: _current.title,
+          thumbUrl: _current.thumbUrl,
+          youtubeId: _current.youtubeId,
+          mp4Url: _current.mp4Url,
+          description: _current.description,
+          tags: _current.tags,
+          duration: _current.duration,
+          likeCount: _likes,
+          dislikeCount: _dislikes,
+          subscribeCount: _subscribeCount,
+          subscribeEnabled: _subscribeEnabled,
+          subscribeLabel: _subscribeLabel,
+          subscribeUrl: _subscribeUrl ?? "",
+          myReaction: reaction,
+          isSubscribed: _isSubscribed,
+        );
       });
-    } catch (_) {}
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Network error: $e")),
+      );
+    } finally {
+      if (!mounted) return;
+      setState(() {
+        _savingReaction = false;
+        _savingSubscribe = false;
+      });
+    }
   }
 
   Future<void> _openItem(EpisodeItem item) async {
@@ -729,7 +852,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
             if (loading) const Center(child: CircularProgressIndicator()),
             if (!loading && err != null) _error(err!),
             if (!loading && err == null) _body(),
-            _brightnessOverlay(),
           ],
         ),
       ),
@@ -755,7 +877,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       children: [
         _hero(),
         _infoSection(),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _actionRow(),
         const SizedBox(height: 14),
         _descriptionAndTags(),
@@ -769,59 +891,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   }
 
   Widget _hero() {
-    final radius = BorderRadius.circular(18);
     final thumb = _current.thumbUrl.trim();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          children: [
-            VideoHeroPlayer(
-              mode: _mode,
-              yt: _yt,
-              vp: _vp,
-              thumbUrl: thumb,
-              accent: _accent,
-              onMp4Fullscreen: _openMp4FullScreen,
-            ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.35),
-                        Colors.transparent,
-                        Colors.black.withOpacity(0.35),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (_mode == PlayerMode.mp4)
-              Positioned(
-                right: 10,
-                bottom: 10,
-                child: InkWell(
-                  onTap: _openMp4FullScreen,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(.55),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white10),
-                    ),
-                    child: const Icon(Icons.fullscreen, color: Colors.white, size: 18),
-                  ),
-                ),
-              ),
-          ],
+        borderRadius: BorderRadius.circular(18),
+        child: VideoHeroPlayer(
+          mode: _mode,
+          yt: _yt,
+          vp: _vp,
+          thumbUrl: thumb,
+          accent: _accent,
+          onMp4Fullscreen: _openMp4FullScreen,
+          onYoutubeFullscreen: _openYoutubeFullScreen,
         ),
       ),
     );
@@ -880,32 +963,34 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
   }
 
   Widget _actionRow() {
-    final isYt = (_current.youtubeId ?? "").trim().isNotEmpty;
-
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+      padding: const EdgeInsets.fromLTRB(10, 0, 5, 0),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         child: Row(
           children: [
-            _pill(
+            _animatedReactionPill(
               icon: Icons.thumb_up_alt_outlined,
               label: _fmt(_likes),
               selected: _liked,
-              onTap: () async {
-                await _saveAction("like");
-              },
+              onTap: () async => _saveAction("like"),
+              controller: _likeAnimController,
+              burst: _likeBurst,
             ),
             const SizedBox(width: 5),
-            _pill(
+            _animatedReactionPill(
               icon: Icons.thumb_down_alt_outlined,
               label: _fmt(_dislikes),
               selected: _disliked,
-              onTap: () async {
-                await _saveAction("dislike");
-              },
+              onTap: () async => _saveAction("dislike"),
+              controller: _dislikeAnimController,
+              burst: _dislikeBurst,
             ),
+            if (_subscribeEnabled) ...[
+              const SizedBox(width: 8),
+              _youtubeSubscribeButton(),
+            ],
             const SizedBox(width: 5),
             _pill(
               icon: _addedToList ? Icons.check : Icons.add,
@@ -916,33 +1001,131 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
             const SizedBox(width: 5),
             _iconPill(icon: Icons.share, onTap: _share),
             const SizedBox(width: 5),
-            _iconPill(
-              icon: Icons.brightness_6_outlined,
-              onTap: () async {
-                final next = min(1.0, _brightness + 0.15);
-                await _setBrightness(next);
-              },
-            ),
-            if (_subscribeEnabled) ...[
-              const SizedBox(width: 5),
-              _pill(
-                icon: Icons.subscriptions_outlined,
-                label: _isSubscribed ? "Subscribed" : _subscribeLabel,
-                selected: _isSubscribed,
-                onTap: () async {
-                  await _saveAction(_isSubscribed ? "unsubscribe" : "subscribe");
-                },
-              ),
-            ],
-            const SizedBox(width: 5),
             _pill(
               icon: Icons.comment_outlined,
               label: _fmt(_comments),
-              onTap: isYt ? _openYoutubeVideo : null,
+              onTap: null,
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _animatedReactionPill({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback? onTap,
+    required AnimationController controller,
+    required bool burst,
+  }) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (_, __) {
+        final t = controller.value;
+        final scale = 1 + (sin(t * pi) * 0.14);
+
+        return Transform.scale(
+          scale: scale,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _pill(
+                icon: icon,
+                label: label,
+                selected: selected,
+                onTap: onTap,
+              ),
+              if (burst)
+                Positioned(
+                  top: -10,
+                  right: -4,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: burst ? 1 : 0,
+                      duration: const Duration(milliseconds: 120),
+                      child: Icon(
+                        Icons.favorite,
+                        color: selected ? Colors.white : Colors.white70,
+                        size: 12,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _youtubeSubscribeButton() {
+    return AnimatedBuilder(
+      animation: _subscribeAnimController,
+      builder: (_, __) {
+        final t = _subscribeAnimController.value;
+        final scale = 1 + (sin(t * pi) * 0.08);
+
+        return Transform.scale(
+          scale: scale,
+          child: InkWell(
+            onTap: _savingSubscribe
+                ? null
+                : () async {
+                    await _saveAction(_isSubscribed ? "unsubscribe" : "subscribe");
+                  },
+            borderRadius: BorderRadius.circular(999),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: _isSubscribed ? Colors.white10 : _accent,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: _isSubscribed ? Colors.white24 : _accent,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _isSubscribed
+                        ? Icons.notifications_active_outlined
+                        : Icons.subscriptions_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _isSubscribed ? "Subscribed" : _subscribeLabel,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(.18),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      _fmt(_subscribeCount),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -952,16 +1135,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     bool selected = false,
     required VoidCallback? onTap,
   }) {
+    final isDisabled = onTap == null;
     final bg = selected ? Colors.white : Colors.white10;
-    final fg = selected ? Colors.black : Colors.white;
+    final fg = selected ? Colors.black : (isDisabled ? Colors.white54 : Colors.white);
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: bg,
+          color: isDisabled ? Colors.white10.withOpacity(.65) : bg,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: Colors.white10),
         ),
@@ -972,7 +1157,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
             const SizedBox(width: 5),
             Text(
               label,
-              style: TextStyle(color: fg, fontWeight: FontWeight.w400),
+              style: TextStyle(color: fg, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -1054,9 +1239,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   "More Episodes",
                   style: TextStyle(
@@ -1098,7 +1283,23 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                 children: [
                   Container(color: Colors.white10),
                   if (ep.thumbUrl.trim().isNotEmpty)
-                    Image.network(ep.thumbUrl, fit: BoxFit.cover)
+                    CachedNetworkImage(
+                      imageUrl: ep.thumbUrl,
+                      fit: BoxFit.cover,
+                      memCacheWidth: 420,
+                      fadeInDuration: const Duration(milliseconds: 100),
+                      placeholder: (_, __) => Container(
+                        color: Colors.white10,
+                        alignment: Alignment.center,
+                        child: const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                      errorWidget: (_, __, ___) =>
+                          const Icon(Icons.image, color: Colors.white24),
+                    )
                   else
                     const Icon(Icons.image, color: Colors.white24),
                   Container(
@@ -1185,65 +1386,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
     return "12:34";
   }
 
-  void _openAllEpisodes(List<EpisodeItem> list) {}
-
-  Widget _episodeTile(EpisodeItem ep) {
-    return InkWell(
-      onTap: () => _openItem(ep),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.white10,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white10),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 120,
-                height: 70,
-                color: Colors.white10,
-                child: ep.thumbUrl.trim().isEmpty
-                    ? const Icon(Icons.image, color: Colors.white24)
-                    : Image.network(ep.thumbUrl, fit: BoxFit.cover),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ep.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    (ep.description ?? "").isEmpty ? " " : ep.description!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white54, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(" ", style: TextStyle(color: Colors.white54)),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _relatedVideos() {
     final list = _moreLike.where((e) => e.isPlayable).toList();
     if (list.isEmpty) return const SizedBox.shrink();
@@ -1253,9 +1395,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const Text(
+              Text(
                 "Up next",
                 style: TextStyle(
                   color: Colors.white,
@@ -1263,7 +1405,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              const Spacer(),
+              Spacer(),
             ],
           ),
           const SizedBox(height: 10),
@@ -1298,7 +1440,25 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
                   children: [
                     Container(color: Colors.white10),
                     if (v.thumbUrl.trim().isNotEmpty)
-                      Image.network(v.thumbUrl, fit: BoxFit.cover),
+                      CachedNetworkImage(
+                        imageUrl: v.thumbUrl,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 400,
+                        fadeInDuration: const Duration(milliseconds: 100),
+                        placeholder: (_, __) => Container(
+                          color: Colors.white10,
+                          alignment: Alignment.center,
+                          child: const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                        errorWidget: (_, __, ___) =>
+                            const Icon(Icons.image, color: Colors.white24),
+                      )
+                    else
+                      const Icon(Icons.image, color: Colors.white24),
                     Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -1376,90 +1536,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindi
 
   String _fakeDurationText(EpisodeItem v) {
     return "10:12";
-  }
-
-  Widget _poster(EpisodeItem v) {
-    return InkWell(
-      onTap: () => _openItem(v),
-      borderRadius: BorderRadius.circular(14),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Container(color: Colors.white10),
-            if (v.thumbUrl.trim().isNotEmpty) Image.network(v.thumbUrl, fit: BoxFit.cover),
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    Colors.black.withOpacity(0.55),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 8,
-              right: 8,
-              bottom: 8,
-              child: Text(
-                v.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _brightnessOverlay() {
-    if (!_showBrightnessOverlay) return const SizedBox.shrink();
-
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: 90,
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.black.withOpacity(.65),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white10),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.brightness_6, color: Colors.white),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 140,
-                child: LinearProgressIndicator(
-                  value: _brightness,
-                  backgroundColor: Colors.white10,
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                "${(_brightness * 100).round()}%",
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   String _fmt(int n) {
