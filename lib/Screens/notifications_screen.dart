@@ -1,10 +1,3 @@
-// lib/Screens/notifications_screen.dart
-// ✅ MERGED: JinnTV branded notifications screen
-// - YouTube/Facebook style inbox
-// - unread badge
-// - tap routing
-// - auto-refresh on push
-// - branded header with back arrow + logo
 
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -310,13 +303,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 5),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                      
                         child: Image.asset(
                           'assets/images/jinn-tv-logo.png',
                           height: 40,
