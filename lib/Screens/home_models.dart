@@ -1,5 +1,3 @@
-// lib/Screens/home_models.dart
-
 class HomeBundle {
   final bool ok;
   final String message;
