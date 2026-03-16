@@ -16,7 +16,6 @@ class VideoHeroPlayer extends StatefulWidget {
   final String thumbUrl;
   final Color accent;
 
-  // callbacks
   final VoidCallback? onYoutubeFullscreen;
   final Future<void> Function()? onMp4Fullscreen;
 
@@ -36,11 +35,9 @@ class VideoHeroPlayer extends StatefulWidget {
 }
 
 class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
-  // MP4 overlay controls
   bool _mp4OverlayVisible = true;
   Timer? _overlayTimer;
 
-  // Seek toast
   bool _showSeekToast = false;
   String _seekToastText = "";
   Timer? _seekToastTimer;
@@ -168,7 +165,11 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
           ),
           child: Text(
             _seekToastText,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+            ),
           ),
         ),
       ),
@@ -179,7 +180,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
   Widget build(BuildContext context) {
     final thumb = widget.thumbUrl;
 
-    // ---- YOUTUBE ----
     if (widget.mode == PlayerMode.youtube && widget.yt != null) {
       return AspectRatio(
         aspectRatio: 16 / 9,
@@ -192,11 +192,24 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
                 controller: widget.yt!,
                 showVideoProgressIndicator: true,
                 progressIndicatorColor: widget.accent,
-                bottomActions: const [
-                  CurrentPosition(),
-                  ProgressBar(isExpanded: true),
-                  RemainingDuration(),
-                  FullScreenButton(),
+                progressColors: ProgressBarColors(
+                  playedColor: widget.accent,
+                  handleColor: widget.accent,
+                  bufferedColor: Colors.white30,
+                  backgroundColor: Colors.white10,
+                ),
+                bottomActions: [
+                  const SizedBox(width: 8),
+                  const CurrentPosition(),
+                  const SizedBox(width: 8),
+                  const ProgressBar(isExpanded: true),
+                  const SizedBox(width: 8),
+                  const RemainingDuration(),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: widget.onYoutubeFullscreen,
+                    icon: const Icon(Icons.fullscreen, color: Colors.white),
+                  ),
                 ],
               ),
               builder: (context, player) => player,
@@ -206,15 +219,11 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
       );
     }
 
-    // ---- MP4 ----
     if (widget.mode == PlayerMode.mp4 && widget.vp != null && widget.vp!.value.isInitialized) {
-      // first show overlay auto hide once
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _mp4OverlayVisible) {
-          // keep as is
-        } else if (mounted) {
-          _showMp4Overlay(autoHide: true);
-        }
+        if (!mounted) return;
+        if (_mp4OverlayVisible) return;
+        _showMp4Overlay(autoHide: true);
       });
 
       return LayoutBuilder(
@@ -229,7 +238,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
                 fit: StackFit.expand,
                 children: [
                   _netImage(thumb, fit: BoxFit.cover, memW: 900),
-
                   ClipRect(
                     child: FittedBox(
                       fit: BoxFit.cover,
@@ -241,9 +249,7 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
                       ),
                     ),
                   ),
-
                   _seekToast(),
-
                   AnimatedOpacity(
                     opacity: _mp4OverlayVisible ? 1.0 : 0.0,
                     duration: const Duration(milliseconds: 180),
@@ -296,7 +302,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
                                 ),
                               ),
                             ),
-                            // optional full button on overlay right-top
                             Positioned(
                               right: 6,
                               top: 6,
@@ -321,7 +326,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
       );
     }
 
-    // ---- NONE ----
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: Stack(
@@ -329,29 +333,23 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer> {
         children: [
           _netImage(thumb, fit: BoxFit.cover, memW: 900),
           Container(color: Colors.black.withOpacity(0.72)),
-          const Center(child: Icon(Icons.error_outline, color: Colors.white70, size: 46)),
+          const Center(
+            child: Icon(Icons.error_outline, color: Colors.white70, size: 46),
+          ),
         ],
       ),
     );
   }
 }
 
-/* =========================
-   MP4 Fullscreen Page (Netflix style)
-   ========================= */
-
 class Mp4FullScreenPage extends StatefulWidget {
   final VideoPlayerController controller;
   final Color accent;
-  final double initialBrightness;
-  final ValueChanged<double> onBrightness;
 
   const Mp4FullScreenPage({
     super.key,
     required this.controller,
     required this.accent,
-    required this.initialBrightness,
-    required this.onBrightness,
   });
 
   @override
@@ -362,8 +360,6 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
   bool overlay = true;
   Timer? _overlayTimer;
 
-  double brightness = 0.5;
-
   String toastText = "";
   bool showToast = false;
   Timer? toastTimer;
@@ -371,15 +367,13 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
   @override
   void initState() {
     super.initState();
-    brightness = widget.initialBrightness;
-
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
-
     _showOverlay(autoHide: true);
+    widget.controller.play();
   }
 
   @override
@@ -470,7 +464,7 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                 Positioned.fill(
                   child: ClipRect(
                     child: FittedBox(
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       alignment: Alignment.center,
                       child: SizedBox(
                         width: c.value.size.width,
@@ -480,7 +474,6 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                     ),
                   ),
                 ),
-
                 AnimatedOpacity(
                   opacity: showToast ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 150),
@@ -494,12 +487,15 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                       ),
                       child: Text(
                         toastText,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ),
                 ),
-
                 AnimatedOpacity(
                   opacity: overlay ? 1 : 0,
                   duration: const Duration(milliseconds: 180),
@@ -510,35 +506,15 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                       child: Stack(
                         children: [
                           Positioned(
-                            left: 10,
-                            right: 10,
                             top: 18,
-                            child: Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                                  onPressed: () => Navigator.of(context).pop(),
-                                ),
-                                const Spacer(),
-                                const Icon(Icons.brightness_6, color: Colors.white70, size: 18),
-                                const SizedBox(width: 8),
-                                SizedBox(
-                                  width: 160,
-                                  child: Slider(
-                                    value: brightness,
-                                    min: 0,
-                                    max: 1,
-                                    onChanged: (v) {
-                                      setState(() => brightness = v);
-                                      widget.onBrightness(v);
-                                      _showOverlay(autoHide: true);
-                                    },
-                                  ),
-                                ),
-                              ],
+                            left: 10,
+                            child: SafeArea(
+                              child: IconButton(
+                                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                                onPressed: () => Navigator.of(context).pop(),
+                              ),
                             ),
                           ),
-
                           Center(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -553,7 +529,9 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                                   iconSize: 74,
                                   color: Colors.white,
                                   icon: Icon(
-                                    c.value.isPlaying ? Icons.pause_circle_outline : Icons.play_circle_outline,
+                                    c.value.isPlaying
+                                        ? Icons.pause_circle_outline
+                                        : Icons.play_circle_outline,
                                   ),
                                   onPressed: () async {
                                     if (c.value.isPlaying) {
@@ -575,7 +553,6 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                               ],
                             ),
                           ),
-
                           Positioned(
                             left: 14,
                             right: 14,
@@ -599,6 +576,110 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class YoutubeFullScreenPage extends StatefulWidget {
+  final String youtubeId;
+  final Color accent;
+
+  const YoutubeFullScreenPage({
+    super.key,
+    required this.youtubeId,
+    required this.accent,
+  });
+
+  @override
+  State<YoutubeFullScreenPage> createState() => _YoutubeFullScreenPageState();
+}
+
+class _YoutubeFullScreenPageState extends State<YoutubeFullScreenPage> {
+  late YoutubePlayerController _controller;
+  bool _showBack = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = YoutubePlayerController(
+      initialVideoId: widget.youtubeId,
+      flags: const YoutubePlayerFlags(
+        autoPlay: true,
+        mute: false,
+        enableCaption: true,
+        forceHD: true,
+      ),
+    );
+    _enterFullScreen();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _exitFullScreen();
+    super.dispose();
+  }
+
+  Future<void> _enterFullScreen() async {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  Future<void> _exitFullScreen() async {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: GestureDetector(
+        onTap: () => setState(() => _showBack = !_showBack),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: YoutubePlayer(
+                controller: _controller,
+                showVideoProgressIndicator: true,
+                progressIndicatorColor: widget.accent,
+                progressColors: ProgressBarColors(
+                  playedColor: widget.accent,
+                  handleColor: widget.accent,
+                  bufferedColor: Colors.white30,
+                  backgroundColor: Colors.white10,
+                ),
+                bottomActions: const [
+                  SizedBox(width: 8),
+                  CurrentPosition(),
+                  SizedBox(width: 8),
+                  ProgressBar(isExpanded: true),
+                  SizedBox(width: 8),
+                  RemainingDuration(),
+                  SizedBox(width: 8),
+                ],
+              ),
+            ),
+            if (_showBack)
+              Positioned(
+                top: 20,
+                left: 12,
+                child: SafeArea(
+                  child: IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
