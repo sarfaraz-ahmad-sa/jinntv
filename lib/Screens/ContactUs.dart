@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl_phone_field/phone_number.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 
 import '../theme/jinntv_theme.dart';
 import 'app_shell.dart';
@@ -33,10 +32,12 @@ class _ContactUsScreenState extends State<ContactUsScreen>
   final _subjectNode = FocusNode();
   final _messageNode = FocusNode();
 
+  final ValueNotifier<String?> _copiedKey = ValueNotifier<String?>(null);
+
   bool _submitting = false;
   bool _loading = true;
   bool _refreshing = false;
-  String? _copiedKey;
+  bool _isFetchingContent = false;
   String? _error;
 
   String _fullPhoneNumber = '';
@@ -49,6 +50,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
 
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _periodicSync;
+  Timer? _copyResetTimer;
 
   @override
   void initState() {
@@ -64,7 +66,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
       }
     });
 
-    _periodicSync = Timer.periodic(const Duration(minutes: 2), (_) {
+    _periodicSync = Timer.periodic(const Duration(minutes: 5), (_) {
       _loadContactContent(silent: true);
     });
   }
@@ -84,6 +86,8 @@ class _ContactUsScreenState extends State<ContactUsScreen>
     WidgetsBinding.instance.removeObserver(this);
     _connectivitySub?.cancel();
     _periodicSync?.cancel();
+    _copyResetTimer?.cancel();
+    _copiedKey.dispose();
 
     super.dispose();
   }
@@ -96,7 +100,9 @@ class _ContactUsScreenState extends State<ContactUsScreen>
   }
 
   Future<void> _loadContactContent({bool silent = false}) async {
-    if (!mounted) return;
+    if (!mounted || _isFetchingContent) return;
+
+    _isFetchingContent = true;
 
     if (!silent) {
       setState(() {
@@ -104,17 +110,20 @@ class _ContactUsScreenState extends State<ContactUsScreen>
         _error = null;
       });
     } else {
-      setState(() {
-        _refreshing = true;
-      });
+      if (mounted) {
+        setState(() {
+          _refreshing = true;
+        });
+      }
     }
 
     try {
       final res = await http
-          .get(Uri.parse(_contentApiUrl), headers: const {
-            'Accept': 'application/json',
-          })
-          .timeout(const Duration(seconds: 20));
+          .get(
+            Uri.parse(_contentApiUrl),
+            headers: const {'Accept': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
@@ -127,6 +136,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
             ContactUsData.fromJson(map['data'] as Map<String, dynamic>);
 
         if (!mounted) return;
+
         setState(() {
           _data = data;
           _error = null;
@@ -138,8 +148,14 @@ class _ContactUsScreenState extends State<ContactUsScreen>
       if (_data == null) {
         _data = ContactUsData.fallback();
       }
-      _error = e.toString();
+
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+      });
     } finally {
+      _isFetchingContent = false;
+
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -158,7 +174,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
     await Clipboard.setData(ClipboardData(text: value));
     if (!mounted) return;
 
-    setState(() => _copiedKey = key);
+    _copiedKey.value = key;
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -169,9 +185,10 @@ class _ContactUsScreenState extends State<ContactUsScreen>
       ),
     );
 
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted && _copiedKey == key) {
-        setState(() => _copiedKey = null);
+    _copyResetTimer?.cancel();
+    _copyResetTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted && _copiedKey.value == key) {
+        _copiedKey.value = null;
       }
     });
   }
@@ -253,6 +270,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
 
         _fullPhoneNumber = '';
         _phoneObj = null;
+
         setState(() {});
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -285,6 +303,27 @@ class _ContactUsScreenState extends State<ContactUsScreen>
     }
   }
 
+  Widget _buildActionTile({
+    required IconData icon,
+    required String title,
+    required String value,
+    required String keyName,
+  }) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: _copiedKey,
+      builder: (_, copied, __) {
+        return _ActionTile(
+          icon: icon,
+          title: title,
+          value: value,
+          isCopied: copied == keyName,
+          onCopy: () => _copy(value, keyName),
+          onFullScreen: () => _openFullScreen(title, value),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = _data ?? ContactUsData.fallback();
@@ -304,12 +343,14 @@ class _ContactUsScreenState extends State<ContactUsScreen>
           Positioned(
             top: -90,
             left: -60,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: JinnTvTheme.purple.withOpacity(.22),
+            child: IgnorePointer(
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: JinnTvTheme.purple.withOpacity(.22),
+                ),
               ),
             ),
           ),
@@ -317,12 +358,14 @@ class _ContactUsScreenState extends State<ContactUsScreen>
           Positioned(
             top: 110,
             right: -70,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: JinnTvTheme.pink.withOpacity(.16),
+            child: IgnorePointer(
+              child: Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: JinnTvTheme.pink.withOpacity(.16),
+                ),
               ),
             ),
           ),
@@ -330,12 +373,14 @@ class _ContactUsScreenState extends State<ContactUsScreen>
           Positioned(
             bottom: -70,
             left: 30,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: JinnTvTheme.blue.withOpacity(.08),
+            child: IgnorePointer(
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: JinnTvTheme.blue.withOpacity(.08),
+                ),
               ),
             ),
           ),
@@ -428,53 +473,23 @@ class _ContactUsScreenState extends State<ContactUsScreen>
                                               final isWide = c.maxWidth >= 720;
 
                                               final tiles = <Widget>[
-                                                _ActionTile(
+                                                _buildActionTile(
                                                   icon: Icons.email_rounded,
                                                   title: 'Email',
                                                   value: d.supportEmail,
-                                                  isCopied:
-                                                      _copiedKey == 'email',
-                                                  onCopy: () => _copy(
-                                                    d.supportEmail,
-                                                    'email',
-                                                  ),
-                                                  onFullScreen: () =>
-                                                      _openFullScreen(
-                                                    'Email',
-                                                    d.supportEmail,
-                                                  ),
+                                                  keyName: 'email',
                                                 ),
-                                                _ActionTile(
+                                                _buildActionTile(
                                                   icon: Icons.phone_rounded,
                                                   title: 'Phone',
                                                   value: d.supportPhone,
-                                                  isCopied:
-                                                      _copiedKey == 'phone',
-                                                  onCopy: () => _copy(
-                                                    d.supportPhone,
-                                                    'phone',
-                                                  ),
-                                                  onFullScreen: () =>
-                                                      _openFullScreen(
-                                                    'Phone',
-                                                    d.supportPhone,
-                                                  ),
+                                                  keyName: 'phone',
                                                 ),
-                                                _ActionTile(
+                                                _buildActionTile(
                                                   icon: Icons.location_on_rounded,
                                                   title: 'Address',
                                                   value: d.supportAddress,
-                                                  isCopied:
-                                                      _copiedKey == 'address',
-                                                  onCopy: () => _copy(
-                                                    d.supportAddress,
-                                                    'address',
-                                                  ),
-                                                  onFullScreen: () =>
-                                                      _openFullScreen(
-                                                    'Address',
-                                                    d.supportAddress,
-                                                  ),
+                                                  keyName: 'address',
                                                 ),
                                               ];
 
@@ -501,8 +516,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
                                                     .map(
                                                       (w) => SizedBox(
                                                         width:
-                                                            (c.maxWidth - 12) /
-                                                                2,
+                                                            (c.maxWidth - 12) / 2,
                                                         child: w,
                                                       ),
                                                     )
@@ -698,6 +712,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
                                               ),
                                               fontSize: 12.5,
                                             ),
+                                            textAlign: TextAlign.center,
                                           ),
                                         ),
 
@@ -705,8 +720,13 @@ class _ContactUsScreenState extends State<ContactUsScreen>
                                           const Padding(
                                             padding: EdgeInsets.only(top: 12),
                                             child: Center(
-                                              child: CircularProgressIndicator(
-                                                color: JinnTvTheme.pink,
+                                              child: SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2.2,
+                                                  color: JinnTvTheme.pink,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -758,8 +778,7 @@ class ContactUsData {
       supportAddress: (json['support_address'] ?? '').toString(),
       responseNote: (json['response_note'] ?? '').toString(),
       logoImage: (json['logo_image'] ?? '').toString(),
-      contactSubmitUrl:
-          (json['contact_submit_url'] ?? '').toString(),
+      contactSubmitUrl: (json['contact_submit_url'] ?? '').toString(),
     );
   }
 
@@ -795,24 +814,37 @@ class _TopHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Row(
         children: [
-          Container(
-            child: IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-              onPressed: onBack,
+          IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
             ),
+            onPressed: onBack,
           ),
           const SizedBox(width: 5),
-          Container(
+          SizedBox(
             width: 120,
-            padding: const EdgeInsets.all(6),
             child: logoUrl.isNotEmpty
                 ? Image.network(
                     logoUrl,
                     fit: BoxFit.contain,
+                    cacheWidth: 300,
+                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                      if (wasSynchronouslyLoaded || frame != null) {
+                        return child;
+                      }
+                      return const SizedBox(
+                        height: 40,
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      );
+                    },
                     errorBuilder: (_, __, ___) => Image.asset(
                       'assets/images/jinn-tv-logo.png',
                       fit: BoxFit.contain,
@@ -851,65 +883,61 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: JinnTvTheme.primaryGradient,
-            boxShadow: [
-              BoxShadow(
-                color: JinnTvTheme.pink.withOpacity(0.20),
-                blurRadius: 18,
-                offset: const Offset(0, 10),
-              )
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.20),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.support_agent_rounded,
-                  color: Colors.white,
-                  size: 28,
-                ),
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: JinnTvTheme.primaryGradient,
+          boxShadow: [
+            BoxShadow(
+              color: JinnTvTheme.pink.withOpacity(0.20),
+              blurRadius: 18,
+              offset: const Offset(0, 10),
+            )
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.20),
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.85),
-                        height: 1.35,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
+              child: const Icon(
+                Icons.support_agent_rounded,
+                color: Colors.white,
+                size: 28,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.85),
+                      height: 1.35,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -929,46 +957,42 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: JinnTvTheme.card,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: JinnTvTheme.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      gradient: JinnTvTheme.accentGradient,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: Colors.white),
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: JinnTvTheme.card,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: JinnTvTheme.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: JinnTvTheme.accentGradient,
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  child: Icon(icon, color: Colors.white),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              child,
-            ],
-          ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            child,
+          ],
         ),
       ),
     );
@@ -1033,6 +1057,8 @@ class _ActionTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -1051,9 +1077,7 @@ class _ActionTile extends StatelessWidget {
               onPressed: onFullScreen,
             ),
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              transitionBuilder: (child, anim) =>
-                  ScaleTransition(scale: anim, child: child),
+              duration: const Duration(milliseconds: 160),
               child: isCopied
                   ? const _Pill(
                       key: ValueKey('copied'),
@@ -1344,27 +1368,21 @@ class _FullScreenValueView extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(22),
-                            color: JinnTvTheme.card,
-                            border: Border.all(color: JinnTvTheme.border),
-                          ),
-                          child: SelectableText(
-                            value,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              height: 1.4,
-                            ),
-                          ),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        color: JinnTvTheme.card,
+                        border: Border.all(color: JinnTvTheme.border),
+                      ),
+                      child: SelectableText(
+                        value,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          height: 1.4,
                         ),
                       ),
                     ),
