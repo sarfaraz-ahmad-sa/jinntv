@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
 import 'home_repo.dart';
 import 'home_models.dart';
 import 'video_player_screen.dart';
+import 'app_shell.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -21,37 +23,53 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   // ---------------- THEME ----------------
   static const Color bg = Color(0xFF000000);
-  static const Color card = Color(0xFF0F1117);
+  static const Color card = Color(0xFF111318);
   static const Color accent = Color(0xFFE50914);
   static const Color softText = Colors.white70;
   static const Color mutedText = Colors.white54;
 
   // ---------------- API ----------------
   static const String api = "https://jinntv.com/api_forApp/search.php";
-  static const int _limit = 30;
-  static const int _minChars = 2;
+  static const int _limit = 20;
+  static const int _minChars = 1;
 
   // ---------------- STATE ----------------
   final TextEditingController _ctrl = TextEditingController();
   final FocusNode _focus = FocusNode();
+  final ScrollController _scroll = ScrollController();
 
   Timer? _debounce;
   http.Client? _client;
 
   bool _loading = false;
+  bool _loadingMore = false;
   bool _searched = false;
+  bool _hasMore = false;
+
   String _query = "";
   String? _error;
+  String? _friendlyMessage;
+  bool _fallbackUsed = false;
+
+  int _page = 1;
+  int _searchToken = 0;
 
   List<VideoItem> _results = [];
-  List<String> _recentSearches = []; // Local history (could be persisted later)
+  List<String> _recentSearches = [];
+  List<String> _apiSuggestions = [];
 
-  // ---------------- CATALOG CATEGORIES ----------------
+  // ---------------- CACHE ----------------
+  final Map<String, List<VideoItem>> _queryCache = {};
+  final Map<String, List<String>> _suggestionsCache = {};
+  final Map<String, String?> _friendlyCache = {};
+  final Map<String, bool> _fallbackCache = {};
+  final Map<String, DateTime> _cacheTime = {};
+  static const Duration _cacheTtl = Duration(minutes: 10);
+
+  // ---------------- CATALOG ----------------
   late final HomeRepository _homeRepo;
   bool _catalogLoading = true;
   List<CatalogCategory> _catalogCats = [];
-
-  int _searchToken = 0; // helps discard old responses
 
   @override
   void initState() {
@@ -62,33 +80,10 @@ class _SearchScreenState extends State<SearchScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
-    
+
+    _scroll.addListener(_onScroll);
     _loadCatalog();
-  }
-
-  Future<void> _loadCatalog() async {
-    try {
-      final resp = await _homeRepo.fetchCatalog(categoryId: 0, q: "");
-      
-      // Top 10 categories
-      final filtered = resp.categories
-          .where((c) => c.name.toLowerCase() != "all" && c.id != 0)
-          .take(10)
-          .toList();
-
-      if (mounted) {
-        setState(() {
-           _catalogCats = filtered;
-           _catalogLoading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-           _catalogLoading = false;
-        });
-      }
-    }
+    _loadRecentSearches();
   }
 
   @override
@@ -97,7 +92,135 @@ class _SearchScreenState extends State<SearchScreen> {
     _client?.close();
     _ctrl.dispose();
     _focus.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  // ---------------- INIT LOADS ----------------
+
+  Future<void> _loadCatalog() async {
+    try {
+      final resp = await _homeRepo.fetchCatalog(categoryId: 0, q: "");
+
+      final filtered = resp.categories
+          .where((c) => c.name.toLowerCase() != "all" && c.id != 0)
+          .take(10)
+          .toList();
+
+      if (!mounted) return;
+      setState(() {
+        _catalogCats = filtered;
+        _catalogLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _catalogLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadRecentSearches() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList("jinntv_recent_searches") ?? [];
+    if (!mounted) return;
+    setState(() {
+      _recentSearches = saved;
+    });
+  }
+
+  Future<void> _saveRecentSearches() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList("jinntv_recent_searches", _recentSearches);
+  }
+
+  // ---------------- HELPERS ----------------
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    if (_loading || _loadingMore || !_hasMore) return;
+
+    final position = _scroll.position;
+    if (position.pixels >= position.maxScrollExtent - 350) {
+      _loadMore();
+    }
+  }
+
+  bool _isCacheFresh(String q) {
+    final time = _cacheTime[q];
+    if (time == null) return false;
+    return DateTime.now().difference(time) <= _cacheTtl;
+  }
+
+  void _addToRecent(String q) {
+    final normalized = q.trim();
+    if (normalized.isEmpty) return;
+
+    _recentSearches.remove(normalized);
+    _recentSearches.insert(0, normalized);
+
+    if (_recentSearches.length > 10) {
+      _recentSearches = _recentSearches.take(10).toList();
+    }
+
+    _saveRecentSearches();
+  }
+
+  List<String> _buildSuggestions() {
+    final q = _ctrl.text.trim().toLowerCase();
+    final Set<String> suggestions = {};
+
+    for (final item in _apiSuggestions) {
+      if (item.trim().isNotEmpty) suggestions.add(item.trim());
+    }
+
+    if (q.isEmpty) {
+      suggestions.addAll(_recentSearches);
+      for (final cat in _catalogCats) {
+        if (cat.name.trim().isNotEmpty) suggestions.add(cat.name.trim());
+      }
+      return suggestions.take(12).toList();
+    }
+
+    for (final item in _recentSearches) {
+      if (item.toLowerCase().contains(q)) {
+        suggestions.add(item);
+      }
+    }
+
+    for (final cat in _catalogCats) {
+      if (cat.name.toLowerCase().contains(q)) {
+        suggestions.add(cat.name);
+      }
+    }
+
+    for (final entry in _queryCache.entries) {
+      for (final item in entry.value) {
+        final title = (item.title ?? "").trim();
+        if (title.isNotEmpty && title.toLowerCase().contains(q)) {
+          suggestions.add(title);
+          if (suggestions.length >= 12) break;
+        }
+      }
+      if (suggestions.length >= 12) break;
+    }
+
+    return suggestions.take(12).toList();
+  }
+
+  void _handleBack() {
+    _focus.unfocus();
+
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => const AppShell(),
+      ),
+    );
   }
 
   // ---------------- SEARCH ----------------
@@ -105,7 +228,6 @@ class _SearchScreenState extends State<SearchScreen> {
   void _onChanged(String value) {
     final q = value.trim();
     _query = q;
-
     _debounce?.cancel();
 
     if (q.isEmpty) {
@@ -113,48 +235,79 @@ class _SearchScreenState extends State<SearchScreen> {
       setState(() {
         _searched = false;
         _loading = false;
+        _loadingMore = false;
         _error = null;
+        _friendlyMessage = null;
+        _fallbackUsed = false;
         _results = [];
+        _apiSuggestions = [];
+        _page = 1;
+        _hasMore = false;
       });
       return;
     }
 
-    if (q.length < _minChars) {
+    // instant cache preview
+    if (_queryCache.containsKey(q) && _isCacheFresh(q)) {
       if (!mounted) return;
       setState(() {
-        _searched = false;
+        _searched = true;
         _loading = false;
         _error = null;
-        _results = [];
+        _page = 1;
+        _results = List<VideoItem>.from(_queryCache[q]!);
+        _apiSuggestions = List<String>.from(_suggestionsCache[q] ?? []);
+        _friendlyMessage = _friendlyCache[q];
+        _fallbackUsed = _fallbackCache[q] ?? false;
+        _hasMore = _results.length >= _limit;
       });
-      return;
+    } else {
+      if (mounted) {
+        setState(() {
+          _apiSuggestions = _buildSuggestions();
+        });
+      }
     }
 
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      _search(q);
+    _debounce = Timer(const Duration(milliseconds: 220), () {
+      _submitSearch();
     });
+
+    if (mounted) setState(() {});
   }
 
-  Future<void> _search(String q) async {
+  Future<void> _search(String q, {bool loadMore = false}) async {
     final int currentToken = ++_searchToken;
+    final int nextPage = loadMore ? _page + 1 : 1;
 
     if (!mounted) return;
+
     setState(() {
-      _loading = true;
-      _searched = true;
-      _error = null;
+      if (loadMore) {
+        _loadingMore = true;
+      } else {
+        _loading = true;
+        _searched = true;
+        _error = null;
+        _page = 1;
+        _hasMore = false;
+
+        if (!_queryCache.containsKey(q) || !_isCacheFresh(q)) {
+          _results = [];
+        }
+      }
     });
 
     try {
       final uri = Uri.parse(api).replace(queryParameters: {
         "keyword": q,
-        "page": "1",
+        "page": "$nextPage",
         "limit": "$_limit",
       });
 
       final response = await _client!
           .get(uri)
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200) {
         throw Exception("Server returned ${response.statusCode}");
@@ -165,66 +318,112 @@ class _SearchScreenState extends State<SearchScreen> {
         throw Exception("Invalid server response");
       }
 
-      if (decoded["ok"] != true) {
-        throw Exception(decoded["message"]?.toString() ?? "Search failed");
-      }
+      final bool ok = decoded["ok"] == true;
+      final Map<String, dynamic> data =
+          (decoded["data"] is Map<String, dynamic>)
+              ? decoded["data"] as Map<String, dynamic>
+              : <String, dynamic>{};
 
-      final itemsRaw = decoded["data"]?["items"];
+      final itemsRaw = data["items"];
       if (itemsRaw is! List) {
         throw Exception("Invalid items format");
       }
+
+      final suggestionsRaw = data["suggestions"];
+      final List<String> suggestions = suggestionsRaw is List
+          ? suggestionsRaw
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
+          : [];
 
       final List<VideoItem> items = itemsRaw
           .whereType<Map>()
           .map((e) => VideoItem.fromJson(Map<String, dynamic>.from(e)))
           .toList(growable: false);
 
-      // Ignore stale response
+      final bool hasMore = data["has_more"] == true ||
+          ((data["total_pages"] is num) &&
+              (data["page"] is num) &&
+              (data["page"] as num) < (data["total_pages"] as num));
+
+      final String? friendly = data["friendly_message"]?.toString();
+      final bool fallbackUsed = data["fallback_used"] == true;
+
       if (!mounted || currentToken != _searchToken) return;
 
       setState(() {
-        _results = items;
+        if (loadMore) {
+          _results.addAll(items);
+          _page = nextPage;
+        } else {
+          _results = items;
+          _page = 1;
+          _apiSuggestions = suggestions;
+          _friendlyMessage = friendly;
+          _fallbackUsed = fallbackUsed;
+        }
+
         _loading = false;
+        _loadingMore = false;
+        _error = ok ? null : (decoded["message"]?.toString() ?? "Search issue");
+        _hasMore = hasMore;
       });
-    } catch (e) {
+
+      if (!loadMore) {
+        _queryCache[q] = List<VideoItem>.from(_results);
+        _suggestionsCache[q] = List<String>.from(_apiSuggestions);
+        _friendlyCache[q] = _friendlyMessage;
+        _fallbackCache[q] = _fallbackUsed;
+        _cacheTime[q] = DateTime.now();
+      }
+    } catch (_) {
       if (!mounted || currentToken != _searchToken) return;
 
       setState(() {
         _loading = false;
-        _error = e.toString().replaceFirst("Exception: ", "");
+        _loadingMore = false;
+        _error = "Please check your internet and try again.";
       });
     }
   }
 
   void _submitSearch([String? overrideQuery]) {
-    final q = overrideQuery ?? _ctrl.text.trim();
+    final q = (overrideQuery ?? _ctrl.text).trim();
+
     if (overrideQuery != null) {
       _ctrl.text = overrideQuery;
       _query = overrideQuery;
-      // Move cursor to end
-      _ctrl.selection = TextSelection.fromPosition(TextPosition(offset: _ctrl.text.length));
+      _ctrl.selection = TextSelection.fromPosition(
+        TextPosition(offset: _ctrl.text.length),
+      );
     }
-    
+
     _debounce?.cancel();
     _focus.unfocus();
 
-    if (q.length < _minChars) {
+    if (q.isEmpty) {
       setState(() {
         _searched = false;
         _results = [];
+        _apiSuggestions = [];
         _error = null;
+        _friendlyMessage = null;
+        _fallbackUsed = false;
+        _page = 1;
+        _hasMore = false;
       });
       return;
     }
-    
-    if (q.isNotEmpty && !_recentSearches.contains(q)) {
-      _recentSearches.insert(0, q);
-      if (_recentSearches.length > 10) {
-        _recentSearches.removeLast();
-      }
-    }
-    
+
+    _addToRecent(q);
     _search(q);
+  }
+
+  Future<void> _loadMore() async {
+    final q = _ctrl.text.trim();
+    if (q.isEmpty) return;
+    await _search(q, loadMore: true);
   }
 
   void _clearSearch() {
@@ -236,8 +435,14 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _searched = false;
       _loading = false;
+      _loadingMore = false;
       _error = null;
+      _friendlyMessage = null;
+      _fallbackUsed = false;
       _results = [];
+      _apiSuggestions = [];
+      _page = 1;
+      _hasMore = false;
     });
 
     _focus.requestFocus();
@@ -246,8 +451,16 @@ class _SearchScreenState extends State<SearchScreen> {
   void _fillSearch(String text) {
     _ctrl.text = text;
     _query = text;
-    _ctrl.selection = TextSelection.fromPosition(TextPosition(offset: text.length));
-    _onChanged(text); 
+    _ctrl.selection =
+        TextSelection.fromPosition(TextPosition(offset: text.length));
+    setState(() {});
+  }
+
+  void _removeRecent(String text) {
+    setState(() {
+      _recentSearches.remove(text);
+    });
+    _saveRecentSearches();
   }
 
   void _open(VideoItem v) {
@@ -268,14 +481,21 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _searchBar(),
-            Expanded(child: _body()),
-          ],
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+        _handleBack();
+      },
+      child: Scaffold(
+        backgroundColor: bg,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _searchBar(),
+              Expanded(child: _body()),
+            ],
+          ),
         ),
       ),
     );
@@ -283,25 +503,33 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _searchBar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       child: Row(
         children: [
           IconButton(
             splashRadius: 22,
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-            onPressed: () => Navigator.pop(context),
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+            onPressed: _handleBack,
           ),
           Expanded(
             child: Container(
-              height: 50,
+              height: 54,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(30),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
                 children: [
-                  const Icon(Icons.search_rounded, color: Colors.black54),
+                  const Icon(
+                    Icons.search_rounded,
+                    color: Colors.black45,
+                    size: 24,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
@@ -313,7 +541,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       cursorColor: accent,
                       style: const TextStyle(
                         color: Colors.black87,
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                       decoration: const InputDecoration(
@@ -355,8 +583,16 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _body() {
-    if (!_searched && _query.isEmpty) {
-       return _buildEmptyState();
+    final currentText = _ctrl.text.trim();
+    final showSuggestions =
+        currentText.isNotEmpty && (!_searched || (_results.isEmpty && !_loading));
+
+    if (!_searched && currentText.isEmpty) {
+      return _buildIdleState();
+    }
+
+    if (showSuggestions && _results.isEmpty && !_loading) {
+      return _buildSuggestionsView();
     }
 
     if (_loading && _results.isEmpty) {
@@ -375,20 +611,154 @@ class _SearchScreenState extends State<SearchScreen> {
       children: [
         _resultsHeader(),
         Expanded(
-          child: ListView.builder(
-            key: ValueKey("results_$_query"),
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 18, top: 4),
-            itemCount: _results.length,
-            cacheExtent: 1200,
-            itemBuilder: (_, i) {
-              final item = _results[i];
-              return RepaintBoundary(
-                child: _VideoCard(
-                  key: ValueKey(item.id ?? '$i-${item.title}'),
-                  video: item,
-                  onTap: () => _open(item),
+          child: RefreshIndicator(
+            color: accent,
+            backgroundColor: card,
+            onRefresh: () async => _submitSearch(),
+            child: ListView.builder(
+              controller: _scroll,
+              key: ValueKey("results_$_query"),
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              padding: const EdgeInsets.only(top: 6, bottom: 20),
+              itemCount: _results.length + (_loadingMore ? 1 : 0),
+              cacheExtent: 1200,
+              itemBuilder: (_, i) {
+                if (i >= _results.length) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 18),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white54,
+                      ),
+                    ),
+                  );
+                }
+
+                final item = _results[i];
+                return RepaintBoundary(
+                  child: _VideoCard(
+                    key: ValueKey(item.id ?? '$i-${item.title}'),
+                    video: item,
+                    onTap: () => _open(item),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIdleState() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_catalogLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: accent,
+              ),
+            ),
+          )
+        else if (_catalogCats.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Text(
+              "Top Categories",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              itemCount: _catalogCats.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final cat = _catalogCats[index];
+                return ActionChip(
+                  backgroundColor: card,
+                  side: const BorderSide(color: Colors.white24, width: 0.5),
+                  label: Text(
+                    cat.name,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  onPressed: () {
+                    _fillSearch(cat.name);
+                    _submitSearch(cat.name);
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_recentSearches.isNotEmpty)
+          Expanded(child: _recentList())
+        else
+          Expanded(child: _emptyHint()),
+      ],
+    );
+  }
+
+  Widget _buildSuggestionsView() {
+    final suggestions = _buildSuggestions();
+
+    if (suggestions.isEmpty) {
+      return _buildIdleState();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_friendlyMessage != null && _friendlyMessage!.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Text(
+              _friendlyMessage!,
+              style: const TextStyle(
+                color: Colors.white54,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsets.only(top: 4),
+            itemCount: suggestions.length,
+            separatorBuilder: (_, __) => const Divider(
+              color: Colors.white12,
+              height: 1,
+              indent: 16,
+              endIndent: 16,
+            ),
+            itemBuilder: (context, index) {
+              final s = suggestions[index];
+              return ListTile(
+                leading: const Icon(Icons.search, color: Colors.white54),
+                title: Text(
+                  s,
+                  style: const TextStyle(color: Colors.white),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
+                trailing:
+                    const Icon(Icons.north_west, color: Colors.white38, size: 18),
+                onTap: () => _submitSearch(s),
               );
             },
           ),
@@ -397,96 +767,56 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
-     return Column(
-       crossAxisAlignment: CrossAxisAlignment.start,
-       children: [
-          if (_catalogLoading)
-             const Padding(
-               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-               child: SizedBox(
-                  width: 20, 
-                  height: 20, 
-                  child: CircularProgressIndicator(strokeWidth: 2, color: accent)
-               ),
-             )
-          else if (_catalogCats.isNotEmpty) ...[
-             const Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Text("Top Categories", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-             ),
-             SizedBox(
-               height: 40,
-               child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _catalogCats.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                     final cat = _catalogCats[index];
-                     return ActionChip(
-                        backgroundColor: card,
-                        side: BorderSide(color: Colors.white24, width: 0.5),
-                        label: Text(cat.name, style: const TextStyle(color: Colors.white)),
-                        onPressed: () => _fillSearch(cat.name),
-                     );
-                  },
-               ),
-             ),
-             const SizedBox(height: 12),
-          ],
-          
-          if (_recentSearches.isNotEmpty) ...[
-             const Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Text("Recent", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-             ),
-             Expanded(
-               child: ListView.builder(
-                 itemCount: _recentSearches.length,
-                 itemBuilder: (context, index) {
-                   final recent = _recentSearches[index];
-                   return ListTile(
-                     leading: const Icon(Icons.history, color: Colors.white54),
-                     title: Text(recent, style: const TextStyle(color: Colors.white)),
-                     trailing: IconButton(
-                       icon: const Icon(Icons.north_west, color: Colors.white54, size: 20),
-                       onPressed: () => _fillSearch(recent),
-                     ),
-                     onTap: () => _submitSearch(recent),
-                   );
-                 },
-               ),
-             )
-          ] else ...[
-             Expanded(child: _emptyHint()),
-          ]
-       ],
-     );
+  Widget _recentList() {
+    return ListView.builder(
+      itemCount: _recentSearches.length,
+      itemBuilder: (context, index) {
+        final recent = _recentSearches[index];
+        return ListTile(
+          leading: const Icon(Icons.history, color: Colors.white54),
+          title: Text(recent, style: const TextStyle(color: Colors.white)),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.north_west, color: Colors.white54, size: 20),
+                onPressed: () => _fillSearch(recent),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, color: Colors.white38, size: 18),
+                onPressed: () => _removeRecent(recent),
+              ),
+            ],
+          ),
+          onTap: () => _submitSearch(recent),
+        );
+      },
+    );
   }
 
   Widget _resultsHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(
-              "${_results.length} result${_results.length == 1 ? '' : 's'}",
-              style: const TextStyle(
-                color: softText,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+          Text(
+            "${_results.length} result${_results.length == 1 ? '' : 's'}",
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          if (_loading)
-            const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white54,
+          if ((_friendlyMessage ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _friendlyMessage!,
+                style: TextStyle(
+                  color: _fallbackUsed ? Colors.white54 : Colors.white38,
+                  fontSize: 12,
+                ),
               ),
             ),
         ],
@@ -495,16 +825,16 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _emptyHint() {
-    return Center(
+    return const Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: EdgeInsets.symmetric(horizontal: 24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
+          children: [
             Icon(Icons.search_rounded, color: Colors.white24, size: 78),
             SizedBox(height: 14),
             Text(
-              "Search Islamic videos",
+              "Search videos on JinnTV",
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 18,
@@ -513,7 +843,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
             SizedBox(height: 6),
             Text(
-              "Start typing to discover lectures, naats and Islamic content",
+              "Start typing to discover shows, episodes and Islamic content",
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white54,
@@ -533,26 +863,43 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.video_library_outlined,
-                color: Colors.white24, size: 56),
+            const Icon(Icons.search_off_rounded, color: Colors.white24, size: 56),
             const SizedBox(height: 12),
-            const Text(
-              "No videos found",
-              style: TextStyle(
+            Text(
+              _friendlyMessage ?? "No exact match found",
+              textAlign: TextAlign.center,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              "Try another keyword for \"$_query\"",
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white54,
-                fontSize: 13,
+            const SizedBox(height: 10),
+            if (_apiSuggestions.isNotEmpty) ...[
+              const Text(
+                "Try these searches",
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: _apiSuggestions.map((s) {
+                  return ActionChip(
+                    backgroundColor: const Color(0xFF161A22),
+                    side: const BorderSide(color: Colors.white24, width: 0.5),
+                    label:
+                        Text(s, style: const TextStyle(color: Colors.white)),
+                    onPressed: () => _submitSearch(s),
+                  );
+                }).toList(),
+              ),
+            ],
           ],
         ),
       ),
@@ -566,11 +913,14 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded,
-                color: Colors.white54, size: 44),
+            const Icon(
+              Icons.wifi_off_rounded,
+              color: Colors.white54,
+              size: 44,
+            ),
             const SizedBox(height: 12),
             const Text(
-              "Unable to load results",
+              "Check your connection",
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
@@ -579,7 +929,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              _error ?? "Unknown error",
+              _error ?? "Please try again.",
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white54,
@@ -606,12 +956,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _skeletonList() {
     return ListView.builder(
-      itemCount: 6,
+      itemCount: 5,
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 18),
-      itemBuilder: (_, __) {
-        return const _SkeletonCard();
-      },
+      padding: const EdgeInsets.only(top: 6, bottom: 18),
+      itemBuilder: (_, __) => const _SkeletonCard(),
     );
   }
 }
@@ -635,69 +983,62 @@ class _VideoCard extends StatelessWidget {
     final description = (video.description ?? "").trim();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Material(
-        color: Colors.transparent,
+        color: const Color(0xFF111318),
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (thumb.isNotEmpty)
-                      CachedNetworkImage(
-                        imageUrl: thumb,
-                        fit: BoxFit.cover,
-                        fadeInDuration: const Duration(milliseconds: 180),
-                        memCacheWidth: 900,
-                        placeholder: (_, __) => const _ThumbPlaceholder(),
-                        errorWidget: (_, __, ___) => const _ThumbPlaceholder(),
-                      )
-                    else
-                      const _ThumbPlaceholder(),
-                  ],
+              Container(
+                color: const Color(0xFF0B0D12),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: thumb.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: thumb,
+                          fit: BoxFit.contain,
+                          fadeInDuration: const Duration(milliseconds: 120),
+                          memCacheWidth: 1000,
+                          placeholder: (_, __) => const _ThumbPlaceholder(),
+                          errorWidget: (_, __, ___) => const _ThumbPlaceholder(),
+                        )
+                      : const _ThumbPlaceholder(),
                 ),
               ),
-              const SizedBox(height: 12),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const CircleAvatar(
-                      radius: 20,
-                      backgroundColor: Color(0xFF161A22),
-                      child: Icon(Icons.account_circle, color: Colors.white24, size: 28),
-                    ),
-                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            title,
+                            title.isEmpty ? "Untitled Video" : title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 16,
-                              height: 1.25,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              height: 1.28,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           if (description.isNotEmpty) ...[
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 5),
                             Text(
                               description,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.white54,
-                                fontSize: 13,
+                                color: Colors.white60,
+                                fontSize: 12.5,
+                                height: 1.3,
                               ),
                             ),
                           ],
@@ -705,7 +1046,14 @@ class _VideoCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(Icons.more_vert, color: Colors.white54, size: 20),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.more_vert,
+                        color: Colors.white38,
+                        size: 20,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -730,7 +1078,7 @@ class _ThumbPlaceholder extends StatelessWidget {
         child: Icon(
           Icons.ondemand_video_rounded,
           color: Colors.white24,
-          size: 38,
+          size: 42,
         ),
       ),
     );
@@ -743,43 +1091,33 @@ class _SkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Container(color: Colors.white10),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white10,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(height: 16, width: double.infinity, color: Colors.white10),
-                      const SizedBox(height: 8),
-                      Container(height: 14, width: 220, color: Colors.white10),
-                    ],
-                  ),
-                ),
-              ],
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: Material(
+        color: const Color(0xFF111318),
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Container(color: Colors.white10),
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(height: 16, width: double.infinity, color: Colors.white10),
+                  const SizedBox(height: 8),
+                  Container(height: 14, width: 220, color: Colors.white10),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
