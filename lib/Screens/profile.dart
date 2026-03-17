@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../db/db_helper.dart';
 import 'login.dart';
@@ -16,6 +15,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   bool _saving = false;
   bool _isEditing = false;
+  bool _navigatingAway = false;
 
   String? _userId;
   Map<String, dynamic>? _user;
@@ -27,7 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    _loadProfile(initial: true);
   }
 
   @override
@@ -38,39 +38,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  Future<void> _loadProfile() async {
-    setState(() => _loading = true);
+  Future<void> _loadProfile({bool initial = false}) async {
+    if (!mounted || _saving || _navigatingAway) return;
+
+    if (initial) {
+      setState(() => _loading = true);
+    }
 
     try {
       final userId = await DBHelper.getActiveUserId();
+
+      if (!mounted || _navigatingAway) return;
+
       if (userId == null || userId.trim().isEmpty) {
-        if (!mounted) return;
         _goToLogin();
         return;
       }
 
       final user = await DBHelper.fetchUser(userId);
 
+      if (!mounted || _navigatingAway) return;
+
       _userId = userId;
       _user = user;
 
-      _nameCtrl.text = (user?['name'] ?? '').toString();
-      _emailCtrl.text = (user?['email'] ?? '').toString();
-      _phoneCtrl.text = (user?['phoneno'] ?? '').toString();
+      final name = (user?['name'] ?? '').toString();
+      final email = (user?['email'] ?? '').toString();
+      final phone = (user?['phoneno'] ?? '').toString();
+
+      _nameCtrl.value = TextEditingValue(
+        text: name,
+        selection: TextSelection.collapsed(offset: name.length),
+      );
+      _emailCtrl.value = TextEditingValue(
+        text: email,
+        selection: TextSelection.collapsed(offset: email.length),
+      );
+      _phoneCtrl.value = TextEditingValue(
+        text: phone,
+        selection: TextSelection.collapsed(offset: phone.length),
+      );
     } catch (e) {
       await DBHelper.addLog("Profile load error: $e");
-      if (mounted) {
+      if (mounted && !_navigatingAway) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Failed to load profile: $e')),
         );
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !_navigatingAway) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   Future<void> _saveProfile() async {
-    if (_userId == null) return;
+    if (_userId == null || _saving || _navigatingAway) return;
 
     final name = _nameCtrl.text.trim();
     final email = _emailCtrl.text.trim();
@@ -90,6 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() => _saving = true);
 
     try {
@@ -102,33 +126,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final refreshed = await DBHelper.fetchUser(_userId!);
 
+      if (!mounted || _navigatingAway) return;
+
       setState(() {
         _user = refreshed;
         _isEditing = false;
       });
 
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profile updated successfully')),
       );
     } catch (e) {
       await DBHelper.addLog("Profile update error: $e");
-      if (!mounted) return;
+      if (!mounted || _navigatingAway) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to update profile: $e')),
       );
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted && !_navigatingAway) {
+        setState(() => _saving = false);
+      }
     }
   }
 
   Future<void> _logout() async {
+    if (_saving) return;
+    _navigatingAway = true;
     await DBHelper.logout();
     if (!mounted) return;
     _goToLogin();
   }
 
   void _goToLogin() {
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -143,28 +174,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
+  Future<bool> _onWillPop() async {
+    if (_saving) return false;
+    _navigatingAway = true;
+    return true;
+  }
+
   Widget _glassCard({required Widget child, EdgeInsets? padding}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: padding ?? const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            color: Colors.white.withOpacity(0.08),
-            border: Border.all(color: Colors.white.withOpacity(0.10)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.20),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+    return Container(
+      padding: padding ?? const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: Colors.white.withOpacity(0.07),
+        border: Border.all(color: Colors.white.withOpacity(0.10)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
-          child: child,
-        ),
+        ],
       ),
+      child: child,
     );
   }
 
@@ -179,6 +210,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
+        enabled: !_saving,
         style: const TextStyle(
           color: Colors.white,
           fontSize: 15,
@@ -242,6 +274,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 4),
                 Text(
                   value.isEmpty ? '—' : value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
@@ -268,7 +302,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
+          onTap: _saving ? null : onTap,
           child: Ink(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -281,9 +315,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   width: 46,
                   height: 46,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [Color(0xff7C3AED), Color(0xffEC4899)],
                     ),
                   ),
@@ -331,384 +365,392 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final status = (_user?['status'] ?? 'Active').toString();
     final joined = (_user?['user_registered'] ?? '').toString();
 
-    return Scaffold(
-      backgroundColor: const Color(0xff070B1A),
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color(0xff070B1A),
-                  Color(0xff120E2A),
-                  Color(0xff1D1033),
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+    return WillPopScope(
+      onWillPop: _onWillPop,
+      child: Scaffold(
+        backgroundColor: const Color(0xff070B1A),
+        body: Stack(
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xff070B1A),
+                    Color(0xff120E2A),
+                    Color(0xff1D1033),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
               ),
             ),
-          ),
-
-          Positioned(
-            top: -80,
-            left: -50,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xff7C3AED).withOpacity(.25),
+            Positioned(
+              top: -80,
+              left: -50,
+              child: IgnorePointer(
+                child: Container(
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xff7C3AED).withOpacity(.18),
+                  ),
+                ),
               ),
             ),
-          ),
-
-          Positioned(
-            top: 120,
-            right: -60,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xffEC4899).withOpacity(.18),
+            Positioned(
+              top: 120,
+              right: -60,
+              child: IgnorePointer(
+                child: Container(
+                  width: 180,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xffEC4899).withOpacity(.12),
+                  ),
+                ),
               ),
             ),
-          ),
-
-          SafeArea(
-            child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: Color(0xffEC4899),
-                    ),
-                  )
-                : RefreshIndicator(
-                    color: const Color(0xffEC4899),
-                    onRefresh: _loadProfile,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                      children: [
-                        // HEADER WITH LOGO
-                     Row(
-  children: [
-    Container(
-      child: IconButton(
-        onPressed: () {
-          Navigator.pop(context);
-        },
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: Colors.white,
-          size: 20,
-        ),
-      ),
-    ),
-
-    const SizedBox(width: 10),
-
-    Container(
- 
-      child: Image.asset(
-        'assets/images/jinn-tv-logo.png',
-        height: 40,
-        fit: BoxFit.contain,
-      ),
-    ),
-
-    const SizedBox(width: 12),
-
-    const Expanded(
-      child: Text(
-        'My Profile',
-        textAlign: TextAlign.start,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    ),
-
-    Container(
-      child: IconButton(
-        onPressed: () {
-          setState(() {
-            _isEditing = !_isEditing;
-            if (!_isEditing) {
-              _nameCtrl.text = name;
-              _emailCtrl.text = email;
-              _phoneCtrl.text = phone;
-            }
-          });
-        },
-        icon: Icon(
-          _isEditing ? Icons.close_rounded : Icons.edit_rounded,
-          color: Colors.white,
-        ),
-      ),
-    ),
-  ],
-),
-
-                        const SizedBox(height: 22),
-
-                        // MAIN PROFILE CARD
-                        _glassCard(
-                          child: Column(
+            SafeArea(
+              child: _loading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xffEC4899),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: const Color(0xffEC4899),
+                      onRefresh: () => _loadProfile(),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                        children: [
+                          Row(
                             children: [
-                              Container(
-                                width: 105,
-                                height: 105,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xff7C3AED),
-                                      Color(0xffEC4899),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xffEC4899)
-                                          .withOpacity(.30),
-                                      blurRadius: 22,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
+                              IconButton(
+                                onPressed: _saving
+                                    ? null
+                                    : () {
+                                        _navigatingAway = true;
+                                        Navigator.pop(context);
+                                      },
+                                icon: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  color: Colors.white,
+                                  size: 20,
                                 ),
-                                child: Center(
-                                  child: Text(
-                                    _initials(name.isEmpty ? 'User' : name),
+                              ),
+                              const SizedBox(width: 10),
+                              Image.asset(
+                                'assets/images/jinn-tv-logo.png',
+                                height: 40,
+                                fit: BoxFit.contain,
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Text(
+                                  'My Profile',
+                                  textAlign: TextAlign.start,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: _saving
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          _isEditing = !_isEditing;
+                                          if (!_isEditing) {
+                                            _nameCtrl.text = name;
+                                            _emailCtrl.text = email;
+                                            _phoneCtrl.text = phone;
+                                          }
+                                        });
+                                      },
+                                icon: Icon(
+                                  _isEditing
+                                      ? Icons.close_rounded
+                                      : Icons.edit_rounded,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 22),
+                          RepaintBoundary(
+                            child: _glassCard(
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 105,
+                                    height: 105,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xff7C3AED),
+                                          Color(0xffEC4899),
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xffEC4899)
+                                              .withOpacity(.25),
+                                          blurRadius: 18,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        _initials(name.isEmpty ? 'User' : name),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 30,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    name.isEmpty ? 'User Name' : name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 30,
+                                      fontSize: 22,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                name.isEmpty ? 'User Name' : name,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                email.isEmpty ? 'No email found' : email,
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(.72),
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(999),
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      const Color(0xff7C3AED).withOpacity(.35),
-                                      const Color(0xffEC4899).withOpacity(.35),
-                                    ],
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    email.isEmpty ? 'No email found' : email,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(.72),
+                                      fontSize: 14,
+                                    ),
                                   ),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(.10),
-                                  ),
-                                ),
-                                child: Text(
-                                  '$role • $status',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        // ACCOUNT SECTION
-                        _glassCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Account Details',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              if (_isEditing) ...[
-                                _buildField(
-                                  label: 'Full Name',
-                                  controller: _nameCtrl,
-                                  icon: Icons.person_outline_rounded,
-                                ),
-                                _buildField(
-                                  label: 'Email Address',
-                                  controller: _emailCtrl,
-                                  icon: Icons.mail_outline_rounded,
-                                  keyboardType: TextInputType.emailAddress,
-                                ),
-                                _buildField(
-                                  label: 'Phone Number',
-                                  controller: _phoneCtrl,
-                                  icon: Icons.call_outlined,
-                                  keyboardType: TextInputType.phone,
-                                ),
-                                const SizedBox(height: 6),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: ElevatedButton(
-                                    onPressed: _saving ? null : _saveProfile,
-                                    style: ElevatedButton.styleFrom(
-                                      elevation: 0,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 16,
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(999),
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          const Color(0xff7C3AED)
+                                              .withOpacity(.35),
+                                          const Color(0xffEC4899)
+                                              .withOpacity(.35),
+                                        ],
                                       ),
-                                      backgroundColor: const Color(0xffEC4899),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: Colors.white.withOpacity(.10),
                                       ),
                                     ),
-                                    child: _saving
-                                        ? const SizedBox(
-                                            width: 20,
-                                            height: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Text(
-                                            'Save Changes',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
+                                    child: Text(
+                                      '$role • $status',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ] else ...[
-                                _infoRow(
-                                  Icons.person_outline_rounded,
-                                  'Full Name',
-                                  name,
-                                ),
-                                _infoRow(
-                                  Icons.mail_outline_rounded,
-                                  'Email Address',
-                                  email,
-                                ),
-                                _infoRow(
-                                  Icons.phone_outlined,
-                                  'Phone Number',
-                                  phone,
-                                ),
-                                _infoRow(
-                                  Icons.badge_outlined,
-                                  'User ID',
-                                  _userId ?? '',
-                                ),
-                                _infoRow(
-                                  Icons.calendar_month_outlined,
-                                  'Registered On',
-                                  joined,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        // ACTIONS
-                        _glassCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'More',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                ],
                               ),
-                              const SizedBox(height: 14),
-                              _menuTile(
-                                icon: Icons.notifications_none_rounded,
-                                title: 'Notifications',
-                                subtitle: 'View app notifications',
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const NotificationsScreen(),
-                                    ),
-                                  );
-                                },
-                              ),
-                              _menuTile(
-                                icon: Icons.receipt_long_outlined,
-                                title: 'App Logs',
-                                subtitle: 'See SQL and API logs',
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const SqlLogsScreen(),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: _logout,
-                            icon: const Icon(Icons.logout_rounded),
-                            label: const Text('Logout'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(
-                                color: Colors.white.withOpacity(.16),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              backgroundColor: Colors.white.withOpacity(.04),
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 18),
+                          RepaintBoundary(
+                            child: _glassCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Account Details',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  if (_isEditing) ...[
+                                    _buildField(
+                                      label: 'Full Name',
+                                      controller: _nameCtrl,
+                                      icon: Icons.person_outline_rounded,
+                                    ),
+                                    _buildField(
+                                      label: 'Email Address',
+                                      controller: _emailCtrl,
+                                      icon: Icons.mail_outline_rounded,
+                                      keyboardType:
+                                          TextInputType.emailAddress,
+                                    ),
+                                    _buildField(
+                                      label: 'Phone Number',
+                                      controller: _phoneCtrl,
+                                      icon: Icons.call_outlined,
+                                      keyboardType: TextInputType.phone,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: ElevatedButton(
+                                        onPressed:
+                                            _saving ? null : _saveProfile,
+                                        style: ElevatedButton.styleFrom(
+                                          elevation: 0,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 16,
+                                          ),
+                                          backgroundColor:
+                                              const Color(0xffEC4899),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(16),
+                                          ),
+                                        ),
+                                        child: _saving
+                                            ? const SizedBox(
+                                                width: 20,
+                                                height: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: Colors.white,
+                                                ),
+                                              )
+                                            : const Text(
+                                                'Save Changes',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                      ),
+                                    ),
+                                  ] else ...[
+                                    _infoRow(
+                                      Icons.person_outline_rounded,
+                                      'Full Name',
+                                      name,
+                                    ),
+                                    _infoRow(
+                                      Icons.mail_outline_rounded,
+                                      'Email Address',
+                                      email,
+                                    ),
+                                    _infoRow(
+                                      Icons.phone_outlined,
+                                      'Phone Number',
+                                      phone,
+                                    ),
+                                    _infoRow(
+                                      Icons.badge_outlined,
+                                      'User ID',
+                                      _userId ?? '',
+                                    ),
+                                    _infoRow(
+                                      Icons.calendar_month_outlined,
+                                      'Registered On',
+                                      joined,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          RepaintBoundary(
+                            child: _glassCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'More',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  _menuTile(
+                                    icon: Icons.notifications_none_rounded,
+                                    title: 'Notifications',
+                                    subtitle: 'View app notifications',
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const NotificationsScreen(),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  _menuTile(
+                                    icon: Icons.receipt_long_outlined,
+                                    title: 'App Logs',
+                                    subtitle: 'See SQL and API logs',
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const SqlLogsScreen(),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _saving ? null : _logout,
+                              icon: const Icon(Icons.logout_rounded),
+                              label: const Text('Logout'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: BorderSide(
+                                  color: Colors.white.withOpacity(.16),
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                backgroundColor:
+                                    Colors.white.withOpacity(.04),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

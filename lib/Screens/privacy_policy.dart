@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,10 +12,8 @@ class PrivacyPolicyScreen extends StatefulWidget {
 
 class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
   String? copiedEmail;
+  Timer? _copyResetTimer;
 
-  final _scroll = ScrollController();
-
-  // Section keys for jump-to
   final _kContact = GlobalKey();
   final _kCollection = GlobalKey();
   final _kUse = GlobalKey();
@@ -21,7 +21,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
   final _kChoices = GlobalKey();
   final _kSecurity = GlobalKey();
 
-  String searchText = '';
+  final TextEditingController _searchCtrl = TextEditingController();
 
   static const _emailGeneral = 'salam@jinntv.com';
   static const _emailPrivacy = 'privacy@jinntv.com';
@@ -41,8 +41,11 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
       ),
     );
 
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted && copiedEmail == fieldTag) setState(() => copiedEmail = null);
+    _copyResetTimer?.cancel();
+    _copyResetTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted && copiedEmail == fieldTag) {
+        setState(() => copiedEmail = null);
+      }
     });
   }
 
@@ -59,35 +62,45 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
     if (ctx == null) return;
     Scrollable.ensureVisible(
       ctx,
-      duration: const Duration(milliseconds: 380),
+      duration: const Duration(milliseconds: 320),
       curve: Curves.easeOutCubic,
       alignment: 0.05,
     );
   }
 
-  // Lightweight search: jump to the most relevant section based on query
   void _searchAndJump(String q) {
     final s = q.trim().toLowerCase();
     if (s.isEmpty) return;
 
-    // Map common keywords to sections
-    if (s.contains('contact') || s.contains('email') || s.contains('privacy@') || s.contains('salam@')) {
+    if (s.contains('contact') ||
+        s.contains('email') ||
+        s.contains('privacy@') ||
+        s.contains('salam@')) {
       _jumpTo(_kContact);
       return;
     }
-    if (s.contains('collect') || s.contains('information') || s.contains('cookie') || s.contains('device')) {
+    if (s.contains('collect') ||
+        s.contains('information') ||
+        s.contains('cookie') ||
+        s.contains('device')) {
       _jumpTo(_kCollection);
       return;
     }
-    if (s.contains('use') || s.contains('personalize') || s.contains('marketing')) {
+    if (s.contains('use') ||
+        s.contains('personalize') ||
+        s.contains('marketing')) {
       _jumpTo(_kUse);
       return;
     }
-    if (s.contains('profile') || s.contains('remember me') || s.contains('account')) {
+    if (s.contains('profile') ||
+        s.contains('remember me') ||
+        s.contains('account')) {
       _jumpTo(_kAccess);
       return;
     }
-    if (s.contains('choice') || s.contains('unsubscribe') || s.contains('push')) {
+    if (s.contains('choice') ||
+        s.contains('unsubscribe') ||
+        s.contains('push')) {
       _jumpTo(_kChoices);
       return;
     }
@@ -96,13 +109,13 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
       return;
     }
 
-    // Default: go to collection (most likely)
     _jumpTo(_kCollection);
   }
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _copyResetTimer?.cancel();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -110,21 +123,15 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-
-    final titleMed = theme.textTheme.titleMedium ?? const TextStyle(fontSize: 18, fontWeight: FontWeight.w800);
-    final titleSm = theme.textTheme.titleSmall ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
-    final bodyMed = theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14);
-    final bodySmall = theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12);
+    final bodySmall =
+        theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12);
 
     return Scaffold(
       body: CustomScrollView(
-        controller: _scroll,
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar(
             pinned: true,
-            floating: true,
-            snap: true,
             elevation: 0,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
@@ -139,10 +146,13 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
             ),
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
-              child: Divider(height: 1, thickness: 1, color: cs.outlineVariant.withOpacity(0.6)),
+              child: Divider(
+                height: 1,
+                thickness: 1,
+                color: cs.outlineVariant.withOpacity(0.6),
+              ),
             ),
           ),
-
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -153,40 +163,51 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _HeaderCard(
+                      const _HeaderCard(
                         title: 'Privacy Policy',
                         subtitle:
                             'This statement explains our practices and your choices regarding collection, use, and disclosure of certain information, including personal information, by Ishara Foundation ("JinnTV").',
                       ),
-
                       const SizedBox(height: 12),
-
-                      // Search + Quick Jump Chips
                       _SearchBar(
-                        hint: 'Search & jump (e.g., cookies, security, email)...',
-                        onChanged: (v) => setState(() => searchText = v),
+                        controller: _searchCtrl,
+                        hint:
+                            'Search & jump (e.g., cookies, security, email)...',
                         onSubmit: _searchAndJump,
                       ),
-
                       const SizedBox(height: 10),
-
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            _JumpChip(text: 'Contact', onTap: () => _jumpTo(_kContact)),
-                            _JumpChip(text: 'Collection', onTap: () => _jumpTo(_kCollection)),
-                            _JumpChip(text: 'Use', onTap: () => _jumpTo(_kUse)),
-                            _JumpChip(text: 'Account', onTap: () => _jumpTo(_kAccess)),
-                            _JumpChip(text: 'Choices', onTap: () => _jumpTo(_kChoices)),
-                            _JumpChip(text: 'Security', onTap: () => _jumpTo(_kSecurity)),
+                            _JumpChip(
+                              text: 'Contact',
+                              onTap: () => _jumpTo(_kContact),
+                            ),
+                            _JumpChip(
+                              text: 'Collection',
+                              onTap: () => _jumpTo(_kCollection),
+                            ),
+                            _JumpChip(
+                              text: 'Use',
+                              onTap: () => _jumpTo(_kUse),
+                            ),
+                            _JumpChip(
+                              text: 'Account',
+                              onTap: () => _jumpTo(_kAccess),
+                            ),
+                            _JumpChip(
+                              text: 'Choices',
+                              onTap: () => _jumpTo(_kChoices),
+                            ),
+                            _JumpChip(
+                              text: 'Security',
+                              onTap: () => _jumpTo(_kSecurity),
+                            ),
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 14),
-
-                      // CONTACT
                       _SectionCard(
                         key: _kContact,
                         title: 'Contacting Us',
@@ -200,8 +221,10 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                             _EmailTileImproved(
                               email: _emailGeneral,
                               isCopied: copiedEmail == 'general',
-                              onCopy: () => _copyText(_emailGeneral, 'general'),
-                              onFullScreen: () => _openFullScreen('Email', _emailGeneral),
+                              onCopy: () =>
+                                  _copyText(_emailGeneral, 'general'),
+                              onFullScreen: () =>
+                                  _openFullScreen('Email', _emailGeneral),
                             ),
                             const SizedBox(height: 10),
                             const _Paragraph(
@@ -210,8 +233,10 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                             _EmailTileImproved(
                               email: _emailPrivacy,
                               isCopied: copiedEmail == 'privacy',
-                              onCopy: () => _copyText(_emailPrivacy, 'privacy'),
-                              onFullScreen: () => _openFullScreen('Email', _emailPrivacy),
+                              onCopy: () =>
+                                  _copyText(_emailPrivacy, 'privacy'),
+                              onFullScreen: () =>
+                                  _openFullScreen('Email', _emailPrivacy),
                             ),
                             const SizedBox(height: 10),
                             const _Paragraph(
@@ -220,55 +245,68 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 12),
                       _SectionCard(
                         key: _kCollection,
                         title: 'Collection of Information',
                         icon: Icons.inventory_2_rounded,
-                        child: Column(
+                        child: const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            _Paragraph('We receive and store information about you such as:'),
+                          children: [
+                            _Paragraph(
+                              'We receive and store information about you such as:',
+                            ),
                             _SubTitle('Information you provide to us'),
                             _Paragraph(
                               'We collect information you provide to us including your name, email address, date of birth, and telephone number. This may be collected when you use our service or interact with customer service.',
                             ),
                             _SubTitle('Information we collect automatically'),
-                            _BulletItem('Your activity on JinnTV such as title selections, shows watched, and search queries.'),
-                            _BulletItem('Customer service interactions including call logs and chat transcripts.'),
-                            _BulletItem('Device and software characteristics, IP address and connection type.'),
-                            _BulletItem('Information collected via cookies, web beacons, and advertising technologies.'),
+                            _BulletItem(
+                              'Your activity on JinnTV such as title selections, shows watched, and search queries.',
+                            ),
+                            _BulletItem(
+                              'Customer service interactions including call logs and chat transcripts.',
+                            ),
+                            _BulletItem(
+                              'Device and software characteristics, IP address and connection type.',
+                            ),
+                            _BulletItem(
+                              'Information collected via cookies, web beacons, and advertising technologies.',
+                            ),
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 12),
                       _SectionCard(
                         key: _kUse,
                         title: 'Use of Information',
                         icon: Icons.auto_awesome_rounded,
-                        child: Column(
+                        child: const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             _Paragraph(
                               'We use information to provide, analyze, administer, enhance and personalize our services and marketing efforts, process registrations and payments, and communicate with you.',
                             ),
-                            _BulletItem('Provide personalized content and recommendations.'),
-                            _BulletItem('Improve user experience and service performance.'),
-                            _BulletItem('Send service-related communications and promotional updates.'),
+                            _BulletItem(
+                              'Provide personalized content and recommendations.',
+                            ),
+                            _BulletItem(
+                              'Improve user experience and service performance.',
+                            ),
+                            _BulletItem(
+                              'Send service-related communications and promotional updates.',
+                            ),
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 12),
                       _SectionCard(
                         key: _kAccess,
                         title: 'Access to Account and Profiles',
                         icon: Icons.manage_accounts_rounded,
-                        child: Column(
+                        child: const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             _SubTitle('"Remember me" function'),
                             _Paragraph(
                               'For ease of access, you can use "Remember me on this device" when you log in. This helps provide direct account access without requiring re-entry of credentials when your browser revisits the service.',
@@ -280,15 +318,14 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 12),
                       _SectionCard(
                         key: _kChoices,
                         title: 'Your Choices',
                         icon: Icons.tune_rounded,
-                        child: Column(
+                        child: const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             _SubTitle('Email & text messages'),
                             _Paragraph(
                               'If you no longer want to receive certain communications via email or text message, click "unsubscribe" in the email or reply STOP.',
@@ -300,10 +337,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 12),
-
-                      // SECURITY
                       _SectionCard(
                         key: _kSecurity,
                         title: 'Security',
@@ -312,13 +346,13 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                           'We use reasonable administrative, logical, physical, and managerial measures to safeguard your personal information.',
                         ),
                       ),
-
                       const SizedBox(height: 18),
-
                       Center(
                         child: Text(
                           'Last updated: 2026',
-                          style: bodySmall.copyWith(color: cs.onSurfaceVariant),
+                          style: bodySmall.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
@@ -360,7 +394,7 @@ class _HeaderCard extends StatelessWidget {
             color: cs.primary.withOpacity(0.20),
             blurRadius: 18,
             offset: const Offset(0, 10),
-          )
+          ),
         ],
       ),
       child: Row(
@@ -372,7 +406,11 @@ class _HeaderCard extends StatelessWidget {
               color: Colors.white.withOpacity(0.20),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(Icons.privacy_tip_rounded, color: Colors.white, size: 26),
+            child: const Icon(
+              Icons.privacy_tip_rounded,
+              color: Colors.white,
+              size: 26,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -381,7 +419,10 @@ class _HeaderCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: (theme.textTheme.titleMedium ?? const TextStyle(fontSize: 18)).copyWith(
+                  style:
+                      (theme.textTheme.titleMedium ??
+                              const TextStyle(fontSize: 18))
+                          .copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
                   ),
@@ -389,7 +430,10 @@ class _HeaderCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   subtitle,
-                  style: (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12)).copyWith(
+                  style:
+                      (theme.textTheme.bodySmall ??
+                              const TextStyle(fontSize: 12))
+                          .copyWith(
                     color: Colors.white.withOpacity(0.85),
                     height: 1.35,
                   ),
@@ -404,13 +448,13 @@ class _HeaderCard extends StatelessWidget {
 }
 
 class _SearchBar extends StatelessWidget {
+  final TextEditingController controller;
   final String hint;
-  final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmit;
 
   const _SearchBar({
+    required this.controller,
     required this.hint,
-    required this.onChanged,
     required this.onSubmit,
   });
 
@@ -419,11 +463,20 @@ class _SearchBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
 
     return TextField(
-      onChanged: onChanged,
+      controller: controller,
       onSubmitted: onSubmit,
       decoration: InputDecoration(
         hintText: hint,
         prefixIcon: const Icon(Icons.search),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  controller.clear();
+                  FocusManager.instance.primaryFocus?.unfocus();
+                },
+              ),
         filled: true,
         fillColor: cs.surfaceContainerHighest.withOpacity(0.55),
         border: OutlineInputBorder(
@@ -458,7 +511,9 @@ class _JumpChip extends StatelessWidget {
         },
         backgroundColor: cs.primary.withOpacity(0.10),
         labelStyle: TextStyle(color: cs.primary, fontWeight: FontWeight.w800),
-        shape: StadiumBorder(side: BorderSide(color: cs.primary.withOpacity(0.18))),
+        shape: StadiumBorder(
+          side: BorderSide(color: cs.primary.withOpacity(0.18)),
+        ),
       ),
     );
   }
@@ -469,7 +524,12 @@ class _SectionCard extends StatelessWidget {
   final IconData icon;
   final Widget child;
 
-  const _SectionCard({super.key, required this.title, required this.icon, required this.child});
+  const _SectionCard({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -499,8 +559,10 @@ class _SectionCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   title,
-                  style: (theme.textTheme.titleSmall ?? const TextStyle(fontSize: 16))
-                      .copyWith(fontWeight: FontWeight.w900),
+                  style:
+                      (theme.textTheme.titleSmall ??
+                              const TextStyle(fontSize: 16))
+                          .copyWith(fontWeight: FontWeight.w900),
                 ),
               ],
             ),
@@ -524,9 +586,9 @@ class _SubTitle extends StatelessWidget {
       padding: const EdgeInsets.only(top: 14, bottom: 6),
       child: Text(
         text,
-        style: (theme.textTheme.titleMedium ?? const TextStyle(fontSize: 18)).copyWith(
-          fontWeight: FontWeight.w900,
-        ),
+        style:
+            (theme.textTheme.titleMedium ?? const TextStyle(fontSize: 18))
+                .copyWith(fontWeight: FontWeight.w900),
       ),
     );
   }
@@ -541,9 +603,11 @@ class _Paragraph extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: SelectableText(
+      child: Text(
         text,
-        style: (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(height: 1.55),
+        style:
+            (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14))
+                .copyWith(height: 1.55),
       ),
     );
   }
@@ -565,13 +629,20 @@ class _BulletItem extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(Icons.check_circle_rounded, size: 18, color: cs.primary),
+            child: Icon(
+              Icons.check_circle_rounded,
+              size: 18,
+              color: cs.primary,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: SelectableText(
+            child: Text(
               text,
-              style: (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(height: 1.45),
+              style:
+                  (theme.textTheme.bodyMedium ??
+                          const TextStyle(fontSize: 14))
+                      .copyWith(height: 1.45),
             ),
           ),
         ],
@@ -620,7 +691,10 @@ class _EmailTileImproved extends StatelessWidget {
               Expanded(
                 child: Text(
                   email,
-                  style: (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(
+                  style:
+                      (theme.textTheme.bodyMedium ??
+                              const TextStyle(fontSize: 14))
+                          .copyWith(
                     color: cs.primary,
                     fontWeight: FontWeight.w900,
                   ),
@@ -631,12 +705,9 @@ class _EmailTileImproved extends StatelessWidget {
                 icon: Icon(Icons.open_in_full, color: cs.onSurfaceVariant),
                 onPressed: onFullScreen,
               ),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
-                child: isCopied
-                    ? _Pill(key: const ValueKey('copied'), text: 'Copied', icon: Icons.check_rounded)
-                    : _Pill(key: const ValueKey('copy'), text: 'Copy', icon: Icons.copy_rounded),
+              _Pill(
+                text: isCopied ? 'Copied' : 'Copy',
+                icon: isCopied ? Icons.check_rounded : Icons.copy_rounded,
               ),
             ],
           ),
@@ -670,7 +741,9 @@ class _Pill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             text,
-            style: (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12)).copyWith(
+            style:
+                (theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12))
+                    .copyWith(
               color: cs.primary,
               fontWeight: FontWeight.w900,
             ),
@@ -729,7 +802,9 @@ class _FullScreenValueView extends StatelessWidget {
           ),
           child: SelectableText(
             value,
-            style: (theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22)).copyWith(
+            style:
+                (theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22))
+                    .copyWith(
               fontWeight: FontWeight.w900,
               height: 1.4,
             ),

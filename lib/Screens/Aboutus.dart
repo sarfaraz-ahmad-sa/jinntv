@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -23,56 +21,53 @@ class _AboutUsScreenState extends State<AboutUsScreen>
   AboutUsData? _data;
   bool _loading = true;
   bool _refreshing = false;
+  bool _isFetching = false;
+  bool _leaving = false;
   String? _error;
-
-  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
-  Timer? _periodicSync;
+  DateTime? _lastFetchAt;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _loadAboutUs();
-
-    _connectivitySub =
-        Connectivity().onConnectivityChanged.listen((results) {
-      final hasInternet = results.any((e) => e != ConnectivityResult.none);
-      if (hasInternet) {
-        _loadAboutUs(silent: true);
-      }
-    });
-
-    _periodicSync = Timer.periodic(const Duration(minutes: 2), (_) {
-      _loadAboutUs(silent: true);
-    });
+    _loadAboutUs(initial: true);
   }
 
   @override
   void dispose() {
+    _leaving = true;
     WidgetsBinding.instance.removeObserver(this);
-    _connectivitySub?.cancel();
-    _periodicSync?.cancel();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _loadAboutUs(silent: true);
+      final last = _lastFetchAt;
+      if (last == null ||
+          DateTime.now().difference(last) > const Duration(minutes: 2)) {
+        _loadAboutUs(silent: true);
+      }
     }
   }
 
-  Future<void> _loadAboutUs({bool silent = false}) async {
-    if (!mounted) return;
+  Future<void> _loadAboutUs({
+    bool initial = false,
+    bool silent = false,
+  }) async {
+    if (!mounted || _leaving || _isFetching) return;
 
-    if (!silent) {
+    _isFetching = true;
+
+    if (initial) {
       setState(() {
         _loading = true;
         _error = null;
       });
-    } else {
+    } else if (!silent) {
       setState(() {
         _refreshing = true;
+        _error = null;
       });
     }
 
@@ -82,7 +77,7 @@ class _AboutUsScreenState extends State<AboutUsScreen>
             Uri.parse(_apiUrl),
             headers: const {'Accept': 'application/json'},
           )
-          .timeout(const Duration(seconds: 20));
+          .timeout(const Duration(seconds: 12));
 
       if (response.statusCode != 200) {
         throw Exception('HTTP ${response.statusCode}');
@@ -94,7 +89,10 @@ class _AboutUsScreenState extends State<AboutUsScreen>
         final aboutData =
             AboutUsData.fromJson(jsonMap['data'] as Map<String, dynamic>);
 
-        if (!mounted) return;
+        if (!mounted || _leaving) return;
+
+        _lastFetchAt = DateTime.now();
+
         setState(() {
           _data = aboutData;
           _error = null;
@@ -106,9 +104,17 @@ class _AboutUsScreenState extends State<AboutUsScreen>
       if (_data == null) {
         _data = AboutUsData.fallback();
       }
-      _error = e.toString();
+
+      if (!mounted || _leaving) return;
+
+      setState(() {
+        _error = e.toString();
+      });
     } finally {
-      if (!mounted) return;
+      _isFetching = false;
+
+      if (!mounted || _leaving) return;
+
       setState(() {
         _loading = false;
         _refreshing = false;
@@ -120,188 +126,217 @@ class _AboutUsScreenState extends State<AboutUsScreen>
   Widget build(BuildContext context) {
     final data = _data ?? AboutUsData.fallback();
 
-    return Scaffold(
-      backgroundColor: JinnTvTheme.bg,
-      body: Stack(
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: JinnTvTheme.backgroundGradient,
-              ),
-            ),
-          ),
-
-          Positioned(
-            top: -90,
-            left: -60,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: JinnTvTheme.purple.withOpacity(.22),
-              ),
-            ),
-          ),
-
-          Positioned(
-            top: 120,
-            right: -70,
-            child: Container(
-              width: 210,
-              height: 210,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: JinnTvTheme.pink.withOpacity(.15),
-              ),
-            ),
-          ),
-
-          Positioned(
-            bottom: -80,
-            left: 20,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: JinnTvTheme.blue.withOpacity(.10),
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: Column(
-              children: [
-                _TopBar(
-                  title: 'About',
-                  logoUrl: data.logoImage,
-                 onBack: () {
-                  if (Navigator.canPop(context)) {
-                    Navigator.pop(context);
-                  } else {
-                    Navigator.pushReplacementNamed(context, '/');
-                  }
-                },
+    return WillPopScope(
+      onWillPop: () async {
+        _leaving = true;
+        return true;
+      },
+      child: Scaffold(
+        backgroundColor: JinnTvTheme.bg,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: JinnTvTheme.backgroundGradient,
                 ),
-                Expanded(
-                  child: _loading && _data == null
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: JinnTvTheme.pink,
-                          ),
-                        )
-                      : RefreshIndicator(
-                          color: JinnTvTheme.pink,
-                          onRefresh: () => _loadAboutUs(),
-                          child: ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-                            physics: const BouncingScrollPhysics(
-                              parent: AlwaysScrollableScrollPhysics(),
+              ),
+            ),
+            Positioned(
+              top: -90,
+              left: -60,
+              child: IgnorePointer(
+                child: Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.purple.withOpacity(.22),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 120,
+              right: -70,
+              child: IgnorePointer(
+                child: Container(
+                  width: 210,
+                  height: 210,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.pink.withOpacity(.15),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -80,
+              left: 20,
+              child: IgnorePointer(
+                child: Container(
+                  width: 180,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.blue.withOpacity(.10),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  _TopBar(
+                    title: 'About',
+                    logoUrl: data.logoImage,
+                    onBack: () {
+                      _leaving = true;
+                      if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      } else {
+                        Navigator.pushReplacementNamed(context, '/');
+                      }
+                    },
+                  ),
+                  Expanded(
+                    child: _loading && _data == null
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: JinnTvTheme.pink,
                             ),
-                            children: [
-                              if (_error != null)
-                                Container(
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.orange.withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: Colors.orange.withOpacity(0.30),
-                                    ),
+                          )
+                        : RefreshIndicator(
+                            color: JinnTvTheme.pink,
+                            onRefresh: () => _loadAboutUs(),
+                            child: CustomScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              slivers: [
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    10,
+                                    16,
+                                    28,
                                   ),
-                                  child: Text(
-                                    'Sync issue. Showing available content.',
-                                    style: TextStyle(
-                                      color: Colors.orange.shade200,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-
-                              _HeroCard(data: data),
-
-                              const SizedBox(height: 18),
-
-                              _Section(
-                                title: 'Our Mission',
-                                child: _Paragraph(data.mission),
-                              ),
-                              const SizedBox(height: 16),
-
-                              _Section(
-                                title: 'Our Vision',
-                                child: _Paragraph(data.vision),
-                              ),
-                              const SizedBox(height: 16),
-
-                              _Section(
-                                title: 'Our Values',
-                                child: Column(
-                                  children: data.values
-                                      .map(
-                                        (v) => Padding(
-                                          padding:
+                                  sliver: SliverList(
+                                    delegate: SliverChildListDelegate([
+                                      if (_error != null)
+                                        Container(
+                                          margin:
                                               const EdgeInsets.only(bottom: 12),
-                                          child: _InfoTile(
-                                            title: v.title,
-                                            subtitle: v.description,
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                Colors.orange.withOpacity(0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: Colors.orange
+                                                  .withOpacity(0.30),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Sync issue. Showing available content.',
+                                            style: TextStyle(
+                                              color: Colors.orange.shade200,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                         ),
-                                      )
-                                      .toList(),
-                                ),
-                              ),
-
-                              const SizedBox(height: 16),
-
-                              _Section(
-                                title: 'Our Team',
-                                child: _Paragraph(data.team),
-                              ),
-
-                              const SizedBox(height: 16),
-
-                              _Section(
-                                title: 'Our Stats',
-                                child: GridView.builder(
-                                  shrinkWrap: true,
-                                  physics:
-                                      const NeverScrollableScrollPhysics(),
-                                  itemCount: data.stats.length,
-                                  gridDelegate:
-                                      const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    mainAxisSpacing: 12,
-                                    crossAxisSpacing: 12,
-                                    childAspectRatio: 1.18,
+                                      _HeroCard(data: data),
+                                      const SizedBox(height: 18),
+                                      _Section(
+                                        title: 'Our Mission',
+                                        child: _Paragraph(data.mission),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _Section(
+                                        title: 'Our Vision',
+                                        child: _Paragraph(data.vision),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _Section(
+                                        title: 'Our Values',
+                                        child: Column(
+                                          children: data.values
+                                              .map(
+                                                (v) => Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                    bottom: 12,
+                                                  ),
+                                                  child: _InfoTile(
+                                                    title: v.title,
+                                                    subtitle: v.description,
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _Section(
+                                        title: 'Our Team',
+                                        child: _Paragraph(data.team),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _Section(
+                                        title: 'Our Stats',
+                                        child: LayoutBuilder(
+                                          builder: (context, c) {
+                                            final cols =
+                                                c.maxWidth >= 700 ? 4 : 2;
+                                            return GridView.builder(
+                                              shrinkWrap: true,
+                                              physics:
+                                                  const NeverScrollableScrollPhysics(),
+                                              itemCount: data.stats.length,
+                                              gridDelegate:
+                                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: cols,
+                                                mainAxisSpacing: 12,
+                                                crossAxisSpacing: 12,
+                                                childAspectRatio:
+                                                    cols == 4 ? 1.22 : 1.18,
+                                              ),
+                                              itemBuilder: (context, index) {
+                                                return _StatCard(
+                                                  item: data.stats[index],
+                                                );
+                                              },
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      if (_refreshing)
+                                        const Padding(
+                                          padding: EdgeInsets.only(top: 14),
+                                          child: Center(
+                                            child: SizedBox(
+                                              width: 22,
+                                              height: 22,
+                                              child:
+                                                  CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: JinnTvTheme.pink,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ]),
                                   ),
-                                  itemBuilder: (context, index) {
-                                    return _StatCard(item: data.stats[index]);
-                                  },
                                 ),
-                              ),
-
-                              if (_refreshing)
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 14),
-                                  child: Center(
-                                    child: CircularProgressIndicator(
-                                      color: JinnTvTheme.pink,
-                                    ),
-                                  ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -436,24 +471,38 @@ class _TopBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Row(
         children: [
-          Container(
-            child: IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-              onPressed: onBack,
+          IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
             ),
+            onPressed: onBack,
           ),
           const SizedBox(width: 5),
-          Container(
+          SizedBox(
             width: 120,
-            padding: const EdgeInsets.all(6),
             child: logoUrl.isNotEmpty
                 ? Image.network(
                     logoUrl,
                     fit: BoxFit.contain,
+                    cacheWidth: 300,
+                    frameBuilder:
+                        (context, child, frame, wasSynchronouslyLoaded) {
+                      if (wasSynchronouslyLoaded || frame != null) {
+                        return child;
+                      }
+                      return const SizedBox(
+                        height: 40,
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      );
+                    },
                     errorBuilder: (_, __, ___) => Image.asset(
                       'assets/images/jinn-tv-logo.png',
                       fit: BoxFit.contain,
@@ -489,62 +538,69 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _GlassCard(
-      padding: const EdgeInsets.all(5),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: AspectRatio(
-          aspectRatio: 16 / 9,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _NetworkOrAssetImage(
-                imageUrl: data.heroImage,
-                fallbackAsset: 'assets/images/about-heros.png',
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      Colors.black.withOpacity(.82),
-                      Colors.black.withOpacity(.18),
-                      Colors.transparent,
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          color: JinnTvTheme.card,
+          border: Border.all(color: JinnTvTheme.border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _NetworkOrAssetImage(
+                  imageUrl: data.heroImage,
+                  fallbackAsset: 'assets/images/about-heros.png',
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withOpacity(.82),
+                        Colors.black.withOpacity(.18),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: 18,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 24,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        data.subtitle,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(.88),
+                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ),
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: 18,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 24,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      data.subtitle,
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(.88),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -563,21 +619,30 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 18,
+    return RepaintBoundary(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          color: JinnTvTheme.card,
+          border: Border.all(color: JinnTvTheme.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
       ),
     );
   }
@@ -596,34 +661,6 @@ class _Paragraph extends StatelessWidget {
         color: Colors.white.withOpacity(.82),
         fontSize: 14,
         height: 1.7,
-      ),
-    );
-  }
-}
-
-class _GlassCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-
-  const _GlassCard({
-    required this.child,
-    this.padding,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          width: double.infinity,
-          padding: padding ?? const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: JinnTvTheme.card,
-          ),
-          child: child,
-        ),
       ),
     );
   }
@@ -681,42 +718,44 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: JinnTvTheme.primaryGradient,
-        boxShadow: [
-          BoxShadow(
-            color: JinnTvTheme.pink.withOpacity(.18),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            item.value,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 24,
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: JinnTvTheme.primaryGradient,
+          boxShadow: [
+            BoxShadow(
+              color: JinnTvTheme.pink.withOpacity(.18),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            item.label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              item.value,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 24,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              item.label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -737,6 +776,21 @@ class _NetworkOrAssetImage extends StatelessWidget {
       return Image.network(
         imageUrl,
         fit: BoxFit.cover,
+        cacheWidth: 1200,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) {
+            return child;
+          }
+          return Container(
+            color: const Color(0xFF111827),
+            alignment: Alignment.center,
+            child: const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        },
         errorBuilder: (_, __, ___) => Image.asset(
           fallbackAsset,
           fit: BoxFit.cover,

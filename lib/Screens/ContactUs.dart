@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -32,47 +31,35 @@ class _ContactUsScreenState extends State<ContactUsScreen>
   final _subjectNode = FocusNode();
   final _messageNode = FocusNode();
 
-  final ValueNotifier<String?> _copiedKey = ValueNotifier<String?>(null);
-
   bool _submitting = false;
   bool _loading = true;
   bool _refreshing = false;
   bool _isFetchingContent = false;
+  bool _leaving = false;
   String? _error;
 
+  String? _copiedKey;
   String _fullPhoneNumber = '';
   PhoneNumber? _phoneObj;
+  DateTime? _lastFetchAt;
 
   static const _contentApiUrl =
       'https://jinntv.com/jinn-tv-admin/api_contact_us.php';
 
   ContactUsData? _data;
-
-  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
-  Timer? _periodicSync;
   Timer? _copyResetTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _loadContactContent();
-
-    _connectivitySub =
-        Connectivity().onConnectivityChanged.listen((results) {
-      final hasInternet = results.any((e) => e != ConnectivityResult.none);
-      if (hasInternet) {
-        _loadContactContent(silent: true);
-      }
-    });
-
-    _periodicSync = Timer.periodic(const Duration(minutes: 5), (_) {
-      _loadContactContent(silent: true);
-    });
+    _loadContactContent(initial: true);
   }
 
   @override
   void dispose() {
+    _leaving = true;
+
     _name.dispose();
     _email.dispose();
     _subject.dispose();
@@ -84,10 +71,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
     _messageNode.dispose();
 
     WidgetsBinding.instance.removeObserver(this);
-    _connectivitySub?.cancel();
-    _periodicSync?.cancel();
     _copyResetTimer?.cancel();
-    _copiedKey.dispose();
 
     super.dispose();
   }
@@ -95,26 +79,32 @@ class _ContactUsScreenState extends State<ContactUsScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _loadContactContent(silent: true);
+      final last = _lastFetchAt;
+      if (last == null ||
+          DateTime.now().difference(last) > const Duration(minutes: 2)) {
+        _loadContactContent(silent: true);
+      }
     }
   }
 
-  Future<void> _loadContactContent({bool silent = false}) async {
-    if (!mounted || _isFetchingContent) return;
+  Future<void> _loadContactContent({
+    bool initial = false,
+    bool silent = false,
+  }) async {
+    if (!mounted || _leaving || _isFetchingContent) return;
 
     _isFetchingContent = true;
 
-    if (!silent) {
+    if (initial) {
       setState(() {
         _loading = true;
         _error = null;
       });
-    } else {
-      if (mounted) {
-        setState(() {
-          _refreshing = true;
-        });
-      }
+    } else if (!silent) {
+      setState(() {
+        _refreshing = true;
+        _error = null;
+      });
     }
 
     try {
@@ -123,7 +113,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
             Uri.parse(_contentApiUrl),
             headers: const {'Accept': 'application/json'},
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 12));
 
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
@@ -135,7 +125,9 @@ class _ContactUsScreenState extends State<ContactUsScreen>
         final data =
             ContactUsData.fromJson(map['data'] as Map<String, dynamic>);
 
-        if (!mounted) return;
+        if (!mounted || _leaving) return;
+
+        _lastFetchAt = DateTime.now();
 
         setState(() {
           _data = data;
@@ -149,14 +141,16 @@ class _ContactUsScreenState extends State<ContactUsScreen>
         _data = ContactUsData.fallback();
       }
 
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
+
       setState(() {
         _error = e.toString();
       });
     } finally {
       _isFetchingContent = false;
 
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
+
       setState(() {
         _loading = false;
         _refreshing = false;
@@ -172,9 +166,9 @@ class _ContactUsScreenState extends State<ContactUsScreen>
 
   Future<void> _copy(String value, String key) async {
     await Clipboard.setData(ClipboardData(text: value));
-    if (!mounted) return;
+    if (!mounted || _leaving) return;
 
-    _copiedKey.value = key;
+    setState(() => _copiedKey = key);
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -187,8 +181,8 @@ class _ContactUsScreenState extends State<ContactUsScreen>
 
     _copyResetTimer?.cancel();
     _copyResetTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted && _copiedKey.value == key) {
-        _copiedKey.value = null;
+      if (mounted && !_leaving && _copiedKey == key) {
+        setState(() => _copiedKey = null);
       }
     });
   }
@@ -246,10 +240,10 @@ class _ContactUsScreenState extends State<ContactUsScreen>
           )
           .timeout(const Duration(seconds: 20));
 
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
 
       final server = res.body.trim();
-      final success = (res.statusCode == 200 && server == '1');
+      final success = res.statusCode == 200 && server == '1';
 
       setState(() => _submitting = false);
 
@@ -281,8 +275,10 @@ class _ContactUsScreenState extends State<ContactUsScreen>
         );
       }
     } on TimeoutException {
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
+
       setState(() => _submitting = false);
+
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -291,8 +287,10 @@ class _ContactUsScreenState extends State<ContactUsScreen>
         ),
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
+
       setState(() => _submitting = false);
+
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -309,18 +307,13 @@ class _ContactUsScreenState extends State<ContactUsScreen>
     required String value,
     required String keyName,
   }) {
-    return ValueListenableBuilder<String?>(
-      valueListenable: _copiedKey,
-      builder: (_, copied, __) {
-        return _ActionTile(
-          icon: icon,
-          title: title,
-          value: value,
-          isCopied: copied == keyName,
-          onCopy: () => _copy(value, keyName),
-          onFullScreen: () => _openFullScreen(title, value),
-        );
-      },
+    return _ActionTile(
+      icon: icon,
+      title: title,
+      value: value,
+      isCopied: _copiedKey == keyName,
+      onCopy: () => _copy(value, keyName),
+      onFullScreen: () => _openFullScreen(title, value),
     );
   }
 
@@ -328,421 +321,423 @@ class _ContactUsScreenState extends State<ContactUsScreen>
   Widget build(BuildContext context) {
     final d = _data ?? ContactUsData.fallback();
 
-    return Scaffold(
-      backgroundColor: JinnTvTheme.bg,
-      body: Stack(
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: JinnTvTheme.backgroundGradient,
-              ),
-            ),
-          ),
-
-          Positioned(
-            top: -90,
-            left: -60,
-            child: IgnorePointer(
-              child: Container(
-                width: 240,
-                height: 240,
+    return WillPopScope(
+      onWillPop: () async {
+        if (_submitting) return false;
+        _leaving = true;
+        return true;
+      },
+      child: Scaffold(
+        backgroundColor: JinnTvTheme.bg,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: JinnTvTheme.purple.withOpacity(.22),
+                  gradient: JinnTvTheme.backgroundGradient,
                 ),
               ),
             ),
-          ),
-
-          Positioned(
-            top: 110,
-            right: -70,
-            child: IgnorePointer(
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: JinnTvTheme.pink.withOpacity(.16),
+            Positioned(
+              top: -90,
+              left: -60,
+              child: IgnorePointer(
+                child: Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.purple.withOpacity(.22),
+                  ),
                 ),
               ),
             ),
-          ),
-
-          Positioned(
-            bottom: -70,
-            left: 30,
-            child: IgnorePointer(
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: JinnTvTheme.blue.withOpacity(.08),
+            Positioned(
+              top: 110,
+              right: -70,
+              child: IgnorePointer(
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.pink.withOpacity(.16),
+                  ),
                 ),
               ),
             ),
-          ),
-
-          SafeArea(
-            child: _loading && _data == null
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: JinnTvTheme.pink,
-                    ),
-                  )
-                : RefreshIndicator(
-                    color: JinnTvTheme.pink,
-                    onRefresh: () => _loadContactContent(),
-                    child: CustomScrollView(
-                      physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
+            Positioned(
+              bottom: -70,
+              left: 30,
+              child: IgnorePointer(
+                child: Container(
+                  width: 180,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.blue.withOpacity(.08),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: _loading && _data == null
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: JinnTvTheme.pink,
                       ),
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: _TopHeader(
-                            logoUrl: d.logoImage,
-                            onBack: () {
-                              if (Navigator.canPop(context)) {
-                                Navigator.pop(context);
-                              } else {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const AppShell(),
-                                  ),
-                                );
-                              }
-                            },
+                    )
+                  : RefreshIndicator(
+                      color: JinnTvTheme.pink,
+                      onRefresh: () => _loadContactContent(),
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: _TopHeader(
+                              logoUrl: d.logoImage,
+                              onBack: () {
+                                if (_submitting) return;
+                                _leaving = true;
+                                if (Navigator.canPop(context)) {
+                                  Navigator.pop(context);
+                                } else {
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const AppShell(),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
                           ),
-                        ),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 860),
-                                child: Form(
-                                  key: _formKey,
-                                  child: AbsorbPointer(
-                                    absorbing: _submitting,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        if (_error != null)
-                                          Container(
-                                            margin: const EdgeInsets.only(
-                                              bottom: 12,
-                                            ),
-                                            padding: const EdgeInsets.all(12),
-                                            decoration: BoxDecoration(
-                                              color: Colors.orange.withOpacity(
-                                                0.12,
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 860),
+                                  child: Form(
+                                    key: _formKey,
+                                    child: AbsorbPointer(
+                                      absorbing: _submitting,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          if (_error != null)
+                                            Container(
+                                              margin: const EdgeInsets.only(
+                                                bottom: 12,
                                               ),
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              border: Border.all(
+                                              padding: const EdgeInsets.all(12),
+                                              decoration: BoxDecoration(
                                                 color: Colors.orange.withOpacity(
-                                                  0.30,
+                                                  0.12,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: Colors.orange
+                                                      .withOpacity(0.30),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                'Sync issue. Showing available content.',
+                                                style: TextStyle(
+                                                  color: Colors.orange.shade200,
+                                                  fontSize: 12.5,
                                                 ),
                                               ),
                                             ),
+                                          _HeroCard(
+                                            title: d.pageTitle,
+                                            subtitle: d.pageSubtitle,
+                                          ),
+                                          const SizedBox(height: 14),
+                                          _SectionCard(
+                                            title: 'Contact details',
+                                            icon: Icons.contact_mail_rounded,
+                                            child: LayoutBuilder(
+                                              builder: (context, c) {
+                                                final isWide =
+                                                    c.maxWidth >= 720;
+
+                                                final tiles = <Widget>[
+                                                  _buildActionTile(
+                                                    icon: Icons.email_rounded,
+                                                    title: 'Email',
+                                                    value: d.supportEmail,
+                                                    keyName: 'email',
+                                                  ),
+                                                  _buildActionTile(
+                                                    icon: Icons.phone_rounded,
+                                                    title: 'Phone',
+                                                    value: d.supportPhone,
+                                                    keyName: 'phone',
+                                                  ),
+                                                  _buildActionTile(
+                                                    icon: Icons.location_on_rounded,
+                                                    title: 'Address',
+                                                    value: d.supportAddress,
+                                                    keyName: 'address',
+                                                  ),
+                                                ];
+
+                                                if (!isWide) {
+                                                  return Column(
+                                                    children: [
+                                                      for (int i = 0;
+                                                          i < tiles.length;
+                                                          i++) ...[
+                                                        tiles[i],
+                                                        if (i !=
+                                                            tiles.length - 1)
+                                                          const SizedBox(
+                                                            height: 10,
+                                                          ),
+                                                      ],
+                                                    ],
+                                                  );
+                                                }
+
+                                                return Wrap(
+                                                  spacing: 12,
+                                                  runSpacing: 12,
+                                                  children: tiles
+                                                      .map(
+                                                        (w) => SizedBox(
+                                                          width:
+                                                              (c.maxWidth - 12) /
+                                                                  2,
+                                                          child: w,
+                                                        ),
+                                                      )
+                                                      .toList(),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          _SectionCard(
+                                            title: 'Send a message',
+                                            icon: Icons.edit_rounded,
+                                            child: Column(
+                                              children: [
+                                                _Field(
+                                                  label: 'Name *',
+                                                  hint: 'Your full name',
+                                                  controller: _name,
+                                                  focusNode: _nameNode,
+                                                  textInputAction:
+                                                      TextInputAction.next,
+                                                  keyboardType:
+                                                      TextInputType.name,
+                                                  onSubmitted: (_) =>
+                                                      _emailNode.requestFocus(),
+                                                  validator: (v) =>
+                                                      (v == null ||
+                                                              v.trim().isEmpty)
+                                                          ? 'Name is required'
+                                                          : null,
+                                                ),
+                                                _Field(
+                                                  label: 'Email *',
+                                                  hint:
+                                                      'your.email@example.com',
+                                                  controller: _email,
+                                                  focusNode: _emailNode,
+                                                  textInputAction:
+                                                      TextInputAction.next,
+                                                  keyboardType:
+                                                      TextInputType
+                                                          .emailAddress,
+                                                  onSubmitted: (_) =>
+                                                      FocusScope.of(context)
+                                                          .nextFocus(),
+                                                  validator: (v) {
+                                                    if (v == null ||
+                                                        v.trim().isEmpty) {
+                                                      return 'Email is required';
+                                                    }
+                                                    if (!_isValidEmail(v)) {
+                                                      return 'Enter a valid email';
+                                                    }
+                                                    return null;
+                                                  },
+                                                ),
+                                                _PhoneField(
+                                                  label: 'Phone (optional)',
+                                                  initialCountryCode: 'PK',
+                                                  onChanged: (phone) {
+                                                    _phoneObj = phone;
+                                                    _fullPhoneNumber =
+                                                        phone.completeNumber;
+                                                  },
+                                                  validator: (phone) {
+                                                    if (phone == null) {
+                                                      return null;
+                                                    }
+                                                    if (phone.number
+                                                        .trim()
+                                                        .isEmpty) {
+                                                      return null;
+                                                    }
+
+                                                    try {
+                                                      final ok =
+                                                          phone.isValidNumber();
+                                                      if (!ok) {
+                                                        return 'Enter a valid phone number';
+                                                      }
+                                                    } catch (_) {
+                                                      if (phone.number
+                                                              .trim()
+                                                              .length <
+                                                          7) {
+                                                        return 'Enter a valid phone number';
+                                                      }
+                                                    }
+                                                    return null;
+                                                  },
+                                                ),
+                                                _Field(
+                                                  label: 'Subject *',
+                                                  hint:
+                                                      'What is this regarding?',
+                                                  controller: _subject,
+                                                  focusNode: _subjectNode,
+                                                  textInputAction:
+                                                      TextInputAction.next,
+                                                  onSubmitted: (_) =>
+                                                      _messageNode
+                                                          .requestFocus(),
+                                                  validator: (v) =>
+                                                      (v == null ||
+                                                              v.trim().isEmpty)
+                                                          ? 'Subject is required'
+                                                          : null,
+                                                ),
+                                                _Field(
+                                                  label: 'Message *',
+                                                  hint: 'Tell us more…',
+                                                  controller: _message,
+                                                  focusNode: _messageNode,
+                                                  textInputAction:
+                                                      TextInputAction.newline,
+                                                  maxLines: 5,
+                                                  keyboardType:
+                                                      TextInputType.multiline,
+                                                  validator: (v) =>
+                                                      (v == null ||
+                                                              v.trim().isEmpty)
+                                                          ? 'Message is required'
+                                                          : null,
+                                                ),
+                                                const SizedBox(height: 6),
+                                                SizedBox(
+                                                  width: double.infinity,
+                                                  child: DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                      gradient: JinnTvTheme
+                                                          .primaryGradient,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        16,
+                                                      ),
+                                                    ),
+                                                    child: ElevatedButton.icon(
+                                                      onPressed: _submitting
+                                                          ? null
+                                                          : _submit,
+                                                      icon: _submitting
+                                                          ? const SizedBox(
+                                                              width: 18,
+                                                              height: 18,
+                                                              child:
+                                                                  CircularProgressIndicator(
+                                                                strokeWidth: 2,
+                                                                color:
+                                                                    Colors.white,
+                                                              ),
+                                                            )
+                                                          : const Icon(
+                                                              Icons.send_rounded,
+                                                            ),
+                                                      label: Text(
+                                                        _submitting
+                                                            ? 'Sending…'
+                                                            : 'Send message',
+                                                      ),
+                                                      style: ElevatedButton.styleFrom(
+                                                        backgroundColor:
+                                                            Colors.transparent,
+                                                        shadowColor:
+                                                            Colors.transparent,
+                                                        foregroundColor:
+                                                            Colors.white,
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                          vertical: 14,
+                                                        ),
+                                                        shape:
+                                                            RoundedRectangleBorder(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(16),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 18),
+                                          Center(
                                             child: Text(
-                                              'Sync issue. Showing available content.',
+                                              d.responseNote,
                                               style: TextStyle(
-                                                color: Colors.orange.shade200,
+                                                color: Colors.white
+                                                    .withOpacity(.65),
                                                 fontSize: 12.5,
                                               ),
+                                              textAlign: TextAlign.center,
                                             ),
                                           ),
-
-                                        _HeroCard(
-                                          title: d.pageTitle,
-                                          subtitle: d.pageSubtitle,
-                                        ),
-                                        const SizedBox(height: 14),
-
-                                        _SectionCard(
-                                          title: 'Contact details',
-                                          icon: Icons.contact_mail_rounded,
-                                          child: LayoutBuilder(
-                                            builder: (context, c) {
-                                              final isWide = c.maxWidth >= 720;
-
-                                              final tiles = <Widget>[
-                                                _buildActionTile(
-                                                  icon: Icons.email_rounded,
-                                                  title: 'Email',
-                                                  value: d.supportEmail,
-                                                  keyName: 'email',
-                                                ),
-                                                _buildActionTile(
-                                                  icon: Icons.phone_rounded,
-                                                  title: 'Phone',
-                                                  value: d.supportPhone,
-                                                  keyName: 'phone',
-                                                ),
-                                                _buildActionTile(
-                                                  icon: Icons.location_on_rounded,
-                                                  title: 'Address',
-                                                  value: d.supportAddress,
-                                                  keyName: 'address',
-                                                ),
-                                              ];
-
-                                              if (!isWide) {
-                                                return Column(
-                                                  children: [
-                                                    for (int i = 0;
-                                                        i < tiles.length;
-                                                        i++) ...[
-                                                      tiles[i],
-                                                      if (i != tiles.length - 1)
-                                                        const SizedBox(
-                                                          height: 10,
-                                                        ),
-                                                    ],
-                                                  ],
-                                                );
-                                              }
-
-                                              return Wrap(
-                                                spacing: 12,
-                                                runSpacing: 12,
-                                                children: tiles
-                                                    .map(
-                                                      (w) => SizedBox(
-                                                        width:
-                                                            (c.maxWidth - 12) / 2,
-                                                        child: w,
-                                                      ),
-                                                    )
-                                                    .toList(),
-                                              );
-                                            },
-                                          ),
-                                        ),
-
-                                        const SizedBox(height: 12),
-
-                                        _SectionCard(
-                                          title: 'Send a message',
-                                          icon: Icons.edit_rounded,
-                                          child: Column(
-                                            children: [
-                                              _Field(
-                                                label: 'Name *',
-                                                hint: 'Your full name',
-                                                controller: _name,
-                                                focusNode: _nameNode,
-                                                textInputAction:
-                                                    TextInputAction.next,
-                                                keyboardType:
-                                                    TextInputType.name,
-                                                onSubmitted: (_) =>
-                                                    _emailNode.requestFocus(),
-                                                validator: (v) =>
-                                                    (v == null ||
-                                                            v.trim().isEmpty)
-                                                        ? 'Name is required'
-                                                        : null,
-                                              ),
-                                              _Field(
-                                                label: 'Email *',
-                                                hint:
-                                                    'your.email@example.com',
-                                                controller: _email,
-                                                focusNode: _emailNode,
-                                                textInputAction:
-                                                    TextInputAction.next,
-                                                keyboardType:
-                                                    TextInputType.emailAddress,
-                                                onSubmitted: (_) =>
-                                                    FocusScope.of(context)
-                                                        .nextFocus(),
-                                                validator: (v) {
-                                                  if (v == null ||
-                                                      v.trim().isEmpty) {
-                                                    return 'Email is required';
-                                                  }
-                                                  if (!_isValidEmail(v)) {
-                                                    return 'Enter a valid email';
-                                                  }
-                                                  return null;
-                                                },
-                                              ),
-                                              _PhoneField(
-                                                label: 'Phone (optional)',
-                                                initialCountryCode: 'PK',
-                                                onChanged: (phone) {
-                                                  _phoneObj = phone;
-                                                  _fullPhoneNumber =
-                                                      phone.completeNumber;
-                                                },
-                                                validator: (phone) {
-                                                  if (phone == null) {
-                                                    return null;
-                                                  }
-                                                  if (phone.number
-                                                      .trim()
-                                                      .isEmpty) {
-                                                    return null;
-                                                  }
-
-                                                  try {
-                                                    final ok =
-                                                        phone.isValidNumber();
-                                                    if (!ok) {
-                                                      return 'Enter a valid phone number';
-                                                    }
-                                                  } catch (_) {
-                                                    if (phone.number
-                                                            .trim()
-                                                            .length <
-                                                        7) {
-                                                      return 'Enter a valid phone number';
-                                                    }
-                                                  }
-                                                  return null;
-                                                },
-                                              ),
-                                              _Field(
-                                                label: 'Subject *',
-                                                hint:
-                                                    'What is this regarding?',
-                                                controller: _subject,
-                                                focusNode: _subjectNode,
-                                                textInputAction:
-                                                    TextInputAction.next,
-                                                onSubmitted: (_) =>
-                                                    _messageNode.requestFocus(),
-                                                validator: (v) =>
-                                                    (v == null ||
-                                                            v.trim().isEmpty)
-                                                        ? 'Subject is required'
-                                                        : null,
-                                              ),
-                                              _Field(
-                                                label: 'Message *',
-                                                hint: 'Tell us more…',
-                                                controller: _message,
-                                                focusNode: _messageNode,
-                                                textInputAction:
-                                                    TextInputAction.newline,
-                                                maxLines: 5,
-                                                keyboardType:
-                                                    TextInputType.multiline,
-                                                validator: (v) =>
-                                                    (v == null ||
-                                                            v.trim().isEmpty)
-                                                        ? 'Message is required'
-                                                        : null,
-                                              ),
-                                              const SizedBox(height: 6),
-                                              SizedBox(
-                                                width: double.infinity,
-                                                child: DecoratedBox(
-                                                  decoration: BoxDecoration(
-                                                    gradient: JinnTvTheme
-                                                        .primaryGradient,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      16,
-                                                    ),
-                                                  ),
-                                                  child: ElevatedButton.icon(
-                                                    onPressed: _submitting
-                                                        ? null
-                                                        : _submit,
-                                                    icon: _submitting
-                                                        ? const SizedBox(
-                                                            width: 18,
-                                                            height: 18,
-                                                            child:
-                                                                CircularProgressIndicator(
-                                                              strokeWidth: 2,
-                                                              color: Colors.white,
-                                                            ),
-                                                          )
-                                                        : const Icon(
-                                                            Icons.send_rounded,
-                                                          ),
-                                                    label: Text(
-                                                      _submitting
-                                                          ? 'Sending…'
-                                                          : 'Send message',
-                                                    ),
-                                                    style: ElevatedButton.styleFrom(
-                                                      backgroundColor:
-                                                          Colors.transparent,
-                                                      shadowColor:
-                                                          Colors.transparent,
-                                                      foregroundColor:
-                                                          Colors.white,
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                        vertical: 14,
-                                                      ),
-                                                      shape:
-                                                          RoundedRectangleBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                          16,
-                                                        ),
-                                                      ),
-                                                    ),
+                                          if (_refreshing)
+                                            const Padding(
+                                              padding:
+                                                  EdgeInsets.only(top: 12),
+                                              child: Center(
+                                                child: SizedBox(
+                                                  width: 22,
+                                                  height: 22,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2.2,
+                                                    color: JinnTvTheme.pink,
                                                   ),
                                                 ),
                                               ),
-                                            ],
-                                          ),
-                                        ),
-
-                                        const SizedBox(height: 18),
-
-                                        Center(
-                                          child: Text(
-                                            d.responseNote,
-                                            style: TextStyle(
-                                              color: Colors.white.withOpacity(
-                                                .65,
-                                              ),
-                                              fontSize: 12.5,
                                             ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ),
-
-                                        if (_refreshing)
-                                          const Padding(
-                                            padding: EdgeInsets.only(top: 12),
-                                            child: Center(
-                                              child: SizedBox(
-                                                width: 22,
-                                                height: 22,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2.2,
-                                                  color: JinnTvTheme.pink,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -830,7 +825,8 @@ class _TopHeader extends StatelessWidget {
                     logoUrl,
                     fit: BoxFit.contain,
                     cacheWidth: 300,
-                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                    frameBuilder:
+                        (context, child, frame, wasSynchronouslyLoaded) {
                       if (wasSynchronouslyLoaded || frame != null) {
                         return child;
                       }

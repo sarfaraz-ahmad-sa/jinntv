@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -21,60 +20,48 @@ class _SupportUsScreenState extends State<SupportUsScreen>
   static const String _apiUrl =
       'https://jinntv.com/jinn-tv-admin/api_support_us.php';
 
-  final ValueNotifier<String?> _copiedField = ValueNotifier<String?>(null);
-
   SupportUsData? _data;
   bool _loading = true;
   bool _refreshing = false;
   bool _isFetching = false;
+  bool _leaving = false;
   String? _error;
+  String? _copiedField;
 
-  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
-  Timer? _periodicSync;
   Timer? _copyResetTimer;
+  DateTime? _lastFetchAt;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-
-    _loadSupportUs();
-
-    _connectivitySub =
-        Connectivity().onConnectivityChanged.listen((results) {
-      final hasInternet = results.any((e) => e != ConnectivityResult.none);
-      if (hasInternet) {
-        _loadSupportUs(silent: true);
-      }
-    });
-
-    _periodicSync = Timer.periodic(const Duration(minutes: 5), (_) {
-      _loadSupportUs(silent: true);
-    });
+    _loadSupportUs(initial: true);
   }
 
   @override
   void dispose() {
+    _leaving = true;
     WidgetsBinding.instance.removeObserver(this);
-    _connectivitySub?.cancel();
-    _periodicSync?.cancel();
     _copyResetTimer?.cancel();
-    _copiedField.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _loadSupportUs(silent: true);
+      final last = _lastFetchAt;
+      if (last == null ||
+          DateTime.now().difference(last) > const Duration(minutes: 2)) {
+        _loadSupportUs(silent: true);
+      }
     }
   }
 
   Future<void> _copy(String value, String field) async {
     await Clipboard.setData(ClipboardData(text: value));
-    if (!mounted) return;
+    if (!mounted || _leaving) return;
 
-    _copiedField.value = field;
+    setState(() => _copiedField = field);
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -87,28 +74,30 @@ class _SupportUsScreenState extends State<SupportUsScreen>
 
     _copyResetTimer?.cancel();
     _copyResetTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted && _copiedField.value == field) {
-        _copiedField.value = null;
+      if (mounted && !_leaving && _copiedField == field) {
+        setState(() => _copiedField = null);
       }
     });
   }
 
-  Future<void> _loadSupportUs({bool silent = false}) async {
-    if (!mounted || _isFetching) return;
+  Future<void> _loadSupportUs({
+    bool initial = false,
+    bool silent = false,
+  }) async {
+    if (!mounted || _leaving || _isFetching) return;
 
     _isFetching = true;
 
-    if (!silent) {
+    if (initial) {
       setState(() {
         _loading = true;
         _error = null;
       });
-    } else {
-      if (mounted) {
-        setState(() {
-          _refreshing = true;
-        });
-      }
+    } else if (!silent) {
+      setState(() {
+        _refreshing = true;
+        _error = null;
+      });
     }
 
     try {
@@ -117,7 +106,7 @@ class _SupportUsScreenState extends State<SupportUsScreen>
             Uri.parse(_apiUrl),
             headers: const {'Accept': 'application/json'},
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 12));
 
       if (response.statusCode != 200) {
         throw Exception('HTTP ${response.statusCode}');
@@ -129,7 +118,9 @@ class _SupportUsScreenState extends State<SupportUsScreen>
         final data =
             SupportUsData.fromJson(map['data'] as Map<String, dynamic>);
 
-        if (!mounted) return;
+        if (!mounted || _leaving) return;
+
+        _lastFetchAt = DateTime.now();
 
         setState(() {
           _data = data;
@@ -143,7 +134,7 @@ class _SupportUsScreenState extends State<SupportUsScreen>
         _data = SupportUsData.fallback();
       }
 
-      if (mounted) {
+      if (mounted && !_leaving) {
         setState(() {
           _error = e.toString();
         });
@@ -151,7 +142,8 @@ class _SupportUsScreenState extends State<SupportUsScreen>
     } finally {
       _isFetching = false;
 
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
+
       setState(() {
         _loading = false;
         _refreshing = false;
@@ -256,17 +248,12 @@ class _SupportUsScreenState extends State<SupportUsScreen>
   }
 
   Widget _buildCopyRow(String label, String value, String fieldKey) {
-    return ValueListenableBuilder<String?>(
-      valueListenable: _copiedField,
-      builder: (_, copied, __) {
-        return _CopyRowModern(
-          label: label,
-          value: value,
-          isCopied: copied == fieldKey,
-          onCopy: () => _copy(value, fieldKey),
-          onFullScreen: () => _openValueFullScreen(label, value),
-        );
-      },
+    return _CopyRowModern(
+      label: label,
+      value: value,
+      isCopied: _copiedField == fieldKey,
+      onCopy: () => _copy(value, fieldKey),
+      onFullScreen: () => _openValueFullScreen(label, value),
     );
   }
 
@@ -293,295 +280,343 @@ class _SupportUsScreenState extends State<SupportUsScreen>
   Widget build(BuildContext context) {
     final d = _data ?? SupportUsData.fallback();
 
-    return Scaffold(
-      backgroundColor: JinnTvTheme.bg,
-      body: Stack(
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: JinnTvTheme.backgroundGradient,
-              ),
-            ),
-          ),
-
-          Positioned(
-            top: -90,
-            left: -60,
-            child: IgnorePointer(
-              child: Container(
-                width: 240,
-                height: 240,
+    return WillPopScope(
+      onWillPop: () async {
+        _leaving = true;
+        return true;
+      },
+      child: Scaffold(
+        backgroundColor: JinnTvTheme.bg,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: JinnTvTheme.purple.withOpacity(.22),
+                  gradient: JinnTvTheme.backgroundGradient,
                 ),
               ),
             ),
-          ),
-
-          Positioned(
-            top: 110,
-            right: -70,
-            child: IgnorePointer(
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: JinnTvTheme.pink.withOpacity(.16),
+            Positioned(
+              top: -90,
+              left: -60,
+              child: IgnorePointer(
+                child: Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.purple.withOpacity(.22),
+                  ),
                 ),
               ),
             ),
-          ),
-
-          Positioned(
-            bottom: -70,
-            left: 30,
-            child: IgnorePointer(
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: JinnTvTheme.blue.withOpacity(.08),
+            Positioned(
+              top: 110,
+              right: -70,
+              child: IgnorePointer(
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.pink.withOpacity(.16),
+                  ),
                 ),
               ),
             ),
-          ),
-
-          SafeArea(
-            child: _loading && _data == null
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: JinnTvTheme.pink,
-                    ),
-                  )
-                : RefreshIndicator(
-                    color: JinnTvTheme.pink,
-                    onRefresh: () => _loadSupportUs(),
-                    child: CustomScrollView(
-                      physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
+            Positioned(
+              bottom: -70,
+              left: 30,
+              child: IgnorePointer(
+                child: Container(
+                  width: 180,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: JinnTvTheme.blue.withOpacity(.08),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: _loading && _data == null
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: JinnTvTheme.pink,
                       ),
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: _TopHeader(
-                            logoUrl: d.logoImage,
-                            onBack: () {
-                              if (Navigator.canPop(context)) {
-                                Navigator.pop(context);
-                              } else {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const AppShell(),
-                                  ),
-                                );
-                              }
-                            },
+                    )
+                  : RefreshIndicator(
+                      color: JinnTvTheme.pink,
+                      onRefresh: () => _loadSupportUs(),
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: _TopHeader(
+                              logoUrl: d.logoImage,
+                              onBack: () {
+                                _leaving = true;
+                                if (Navigator.canPop(context)) {
+                                  Navigator.pop(context);
+                                } else {
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const AppShell(),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
                           ),
-                        ),
-                        SliverToBoxAdapter(
-                          child: Padding(
+                          SliverPadding(
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 900),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (_error != null)
-                                      Container(
-                                        margin:
-                                            const EdgeInsets.only(bottom: 12),
-                                        padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: Colors.orange.withOpacity(0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: Colors.orange
-                                                .withOpacity(0.30),
+                            sliver: SliverToBoxAdapter(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 900),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (_error != null)
+                                        Container(
+                                          margin:
+                                              const EdgeInsets.only(bottom: 12),
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                Colors.orange.withOpacity(0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: Colors.orange
+                                                  .withOpacity(0.30),
+                                            ),
                                           ),
-                                        ),
-                                        child: Text(
-                                          'Sync issue. Showing available content.',
-                                          style: TextStyle(
-                                            color: Colors.orange.shade200,
-                                            fontSize: 12.5,
-                                          ),
-                                        ),
-                                      ),
-
-                                    _HeroCard(
-                                      title: d.pageTitle,
-                                      subtitle: d.pageSubtitle,
-                                      primaryCtaText: 'Copy Bank Details',
-                                      onPrimaryCtaTap: _openBankBottomSheet,
-                                    ),
-
-                                    const SizedBox(height: 18),
-
-                                    const Text(
-                                      'Why support us',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      d.whySupportText,
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(.82),
-                                        fontSize: 14,
-                                        height: 1.6,
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 16),
-
-                                    LayoutBuilder(
-                                      builder: (context, c) {
-                                        final cols =
-                                            c.maxWidth >= 760 ? 4 : 2;
-                                        return GridView.builder(
-                                          itemCount: d.features.length,
-                                          shrinkWrap: true,
-                                          physics:
-                                              const NeverScrollableScrollPhysics(),
-                                          gridDelegate:
-                                              SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount: cols,
-                                            crossAxisSpacing: 12,
-                                            mainAxisSpacing: 12,
-                                            childAspectRatio:
-                                                cols == 4 ? 1.35 : 1.25,
-                                          ),
-                                          itemBuilder: (_, index) {
-                                            final f = d.features[index];
-                                            return _FeatureTile(
-                                              icon: _mapIcon(f.icon),
-                                              title: f.title,
-                                            );
-                                          },
-                                        );
-                                      },
-                                    ),
-
-                                    const SizedBox(height: 20),
-
-                                    const Text(
-                                      'Ways to support',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-
-                                    _SectionCard(
-                                      title: 'Bank transfer',
-                                      icon: Icons.account_balance_rounded,
-                                      trailing: TextButton.icon(
-                                        onPressed: _copyAllBankDetails,
-                                        icon: const Icon(
-                                          Icons.copy_rounded,
-                                          size: 18,
-                                        ),
-                                        label: const Text('Copy All'),
-                                        style: TextButton.styleFrom(
-                                          foregroundColor: JinnTvTheme.pink,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          _buildCopyRow(
-                                              'Bank Name', d.bankName, 'bank'),
-                                          _buildCopyRow('Account Title',
-                                              d.accountTitle, 'title'),
-                                          _buildCopyRow('Account Number',
-                                              d.accountNumber, 'account'),
-                                          _buildCopyRow('IBAN', d.iban, 'iban'),
-                                          _buildCopyRow(
-                                              'Branch', d.branchName, 'branch'),
-                                        ],
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 14),
-
-                                    _SectionCard(
-                                      title: 'Other ways to help',
-                                      icon: Icons.volunteer_activism_rounded,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: List.generate(
-                                          d.otherWays.length,
-                                          (index) =>
-                                              _BulletLine(d.otherWays[index]),
-                                        ),
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 18),
-
-                                    Center(
-                                      child: Column(
-                                        children: [
-                                          Text(
-                                            d.closingText,
+                                          child: Text(
+                                            'Sync issue. Showing available content.',
                                             style: TextStyle(
-                                              color: Colors.white
-                                                  .withOpacity(.75),
+                                              color: Colors.orange.shade200,
                                               fontSize: 12.5,
                                             ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            d.closingNote,
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w900,
-                                              color: JinnTvTheme.pink,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    if (_refreshing)
-                                      const Padding(
-                                        padding: EdgeInsets.only(top: 12),
-                                        child: Center(
-                                          child: SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.2,
-                                              color: JinnTvTheme.pink,
-                                            ),
                                           ),
                                         ),
+                                      _HeroCard(
+                                        title: d.pageTitle,
+                                        subtitle: d.pageSubtitle,
+                                        primaryCtaText: 'Copy Bank Details',
+                                        onPrimaryCtaTap: _openBankBottomSheet,
                                       ),
-                                  ],
+                                      const SizedBox(height: 18),
+                                      const Text(
+                                        'Why support us',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        d.whySupportText,
+                                        style: TextStyle(
+                                          color: Colors.white.withOpacity(.82),
+                                          fontSize: 14,
+                                          height: 1.6,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            sliver: SliverToBoxAdapter(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 900),
+                                  child: const Text(
+                                    'Ways to support',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            sliver: SliverToBoxAdapter(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 900),
+                                  child: LayoutBuilder(
+                                    builder: (context, c) {
+                                      final cols = c.maxWidth >= 760 ? 4 : 2;
+                                      final features = d.features;
+
+                                      return GridView.builder(
+                                        itemCount: features.length,
+                                        shrinkWrap: true,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        gridDelegate:
+                                            SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: cols,
+                                          crossAxisSpacing: 12,
+                                          mainAxisSpacing: 12,
+                                          childAspectRatio:
+                                              cols == 4 ? 1.35 : 1.25,
+                                        ),
+                                        itemBuilder: (_, index) {
+                                          final f = features[index];
+                                          return _FeatureTile(
+                                            icon: _mapIcon(f.icon),
+                                            title: f.title,
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                            sliver: SliverToBoxAdapter(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 900),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Ways to support',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _SectionCard(
+                                        title: 'Bank transfer',
+                                        icon:
+                                            Icons.account_balance_rounded,
+                                        trailing: TextButton.icon(
+                                          onPressed: _copyAllBankDetails,
+                                          icon: const Icon(
+                                            Icons.copy_rounded,
+                                            size: 18,
+                                          ),
+                                          label: const Text('Copy All'),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                JinnTvTheme.pink,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            _buildCopyRow('Bank Name',
+                                                d.bankName, 'bank'),
+                                            _buildCopyRow('Account Title',
+                                                d.accountTitle, 'title'),
+                                            _buildCopyRow('Account Number',
+                                                d.accountNumber, 'account'),
+                                            _buildCopyRow(
+                                                'IBAN', d.iban, 'iban'),
+                                            _buildCopyRow('Branch',
+                                                d.branchName, 'branch'),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      _SectionCard(
+                                        title: 'Other ways to help',
+                                        icon: Icons
+                                            .volunteer_activism_rounded,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: List.generate(
+                                            d.otherWays.length,
+                                            (index) => _BulletLine(
+                                                d.otherWays[index]),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 18),
+                                      Center(
+                                        child: Column(
+                                          children: [
+                                            Text(
+                                              d.closingText,
+                                              style: TextStyle(
+                                                color: Colors.white
+                                                    .withOpacity(.75),
+                                                fontSize: 12.5,
+                                              ),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              d.closingNote,
+                                              style: const TextStyle(
+                                                fontSize: 18,
+                                                fontWeight:
+                                                    FontWeight.w900,
+                                                color: JinnTvTheme.pink,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (_refreshing)
+                                        const Padding(
+                                          padding:
+                                              EdgeInsets.only(top: 12),
+                                          child: Center(
+                                            child: SizedBox(
+                                              width: 22,
+                                              height: 22,
+                                              child:
+                                                  CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: JinnTvTheme.pink,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      const SizedBox(height: 24),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -718,7 +753,8 @@ class _TopHeader extends StatelessWidget {
                     logoUrl,
                     fit: BoxFit.contain,
                     cacheWidth: 300,
-                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                    frameBuilder:
+                        (context, child, frame, wasSynchronouslyLoaded) {
                       if (wasSynchronouslyLoaded || frame != null) {
                         return child;
                       }
