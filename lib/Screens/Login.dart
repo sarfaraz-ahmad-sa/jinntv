@@ -403,27 +403,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       const SizedBox(height: 26),
 
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(28),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                          child: Container(
-                            padding: const EdgeInsets.all(22),
-                            decoration: BoxDecoration(
-                              color: JinnTvTheme.card,
-                              borderRadius: BorderRadius.circular(28),
-                              border: Border.all(color: JinnTvTheme.border),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(.24),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 14),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+                      RepaintBoundary(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(28),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                            child: Container(
+                              padding: const EdgeInsets.all(22),
+                              decoration: BoxDecoration(
+                                color: JinnTvTheme.card,
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(color: JinnTvTheme.border),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(.24),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 14),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                 const Center(
                                   child: Column(
                                     children: [
@@ -549,12 +550,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                 const SizedBox(height: 20),
 
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     const Text(
                                       "Don't have an account? ",
                                       style: TextStyle(color: Colors.white60),
+                                      softWrap: true,
                                     ),
                                     GestureDetector(
                                       onTap: () {
@@ -615,7 +618,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       _isGoogleLoading ? null : _loginWithGoogle,
                                   loading: _isGoogleLoading,
                                 ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

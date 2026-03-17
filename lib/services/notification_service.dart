@@ -13,6 +13,7 @@
 //   flutter_local_notifications
 //   DBHelper.getUserIdInt()
 
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -114,6 +115,8 @@ class NotificationService {
 
   static const String _ackUrl =
       "https://jinntv.com/api_forApp/notificationAck.php";
+  static const String _listUrl =
+      "https://jinntv.com/api_forApp/getNotifications.php";
 
   bool _inited = false;
 
@@ -195,6 +198,7 @@ class NotificationService {
 
       // UI refresh signal (NotificationsScreen reload)
       NotifBus.instance.bumpRefresh();
+      await _refreshUnreadCount();
 
       debugPrint("FCM onMessage => title=$title data=${msg.data}");
     });
@@ -203,8 +207,12 @@ class NotificationService {
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) async {
       await _ackOpened(msg);
       NotifBus.instance.bumpRefresh();
+      await _refreshUnreadCount();
       _routeFromMessage(context, msg);
     });
+
+    // Initial unread sync (Home badge shows correct count on app open)
+    await _refreshUnreadCount();
   }
 
   /// ✅ Call once in AppShell.initState() to handle "killed app" tap
@@ -216,6 +224,7 @@ class NotificationService {
 
     await _ackOpened(msg);
     NotifBus.instance.bumpRefresh();
+    await _refreshUnreadCount();
     _routeFromMessage(context, msg);
   }
 
@@ -266,6 +275,28 @@ class NotificationService {
       debugPrint("ACK($event) => ${res.statusCode} ${res.body}");
     } catch (e) {
       debugPrint("ACK($event) error => $e");
+    }
+  }
+
+  /// Keeps HomeScreen unread badge in sync with server.
+  Future<void> _refreshUnreadCount() async {
+    try {
+      final uid = await DBHelper.getUserIdInt();
+      if (uid == null || uid <= 0) return;
+
+      final uri = Uri.parse("$_listUrl?user_id=$uid&limit=1&offset=0");
+      final res = await http.get(uri);
+      if (res.statusCode != 200) return;
+
+      final json = jsonDecode(res.body);
+      if (json is! Map) return;
+
+      final unread = json["unread"];
+      final unreadInt =
+          (unread is int) ? unread : int.tryParse(unread?.toString() ?? "") ?? 0;
+      NotifBus.instance.setUnread(unreadInt);
+    } catch (_) {
+      // ignore: best-effort badge sync
     }
   }
 

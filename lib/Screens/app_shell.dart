@@ -99,27 +99,11 @@ NotificationService.instance.handleInitialMessage(context);
     });
   }
 
-  Widget _animatedBody() {
+  Widget _body() {
     final idx = _currentIndex.clamp(0, 3);
-
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, anim) {
-        final fade = FadeTransition(opacity: anim, child: child);
-
-        final offsetAnim = Tween<Offset>(
-          begin: const Offset(0.04, 0),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
-
-        return SlideTransition(position: offsetAnim, child: fade);
-      },
-      child: KeyedSubtree(
-        key: ValueKey<int>(idx),
-        child: _tabs[idx],
-      ),
+    return IndexedStack(
+      index: idx,
+      children: _tabs,
     );
   }
 
@@ -127,7 +111,7 @@ NotificationService.instance.handleInitialMessage(context);
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
-      body: _animatedBody(),
+      body: _body(),
       bottomNavigationBar: AppBottomNav(
         backgroundColor: _bg,
         currentIndex: _currentIndex,

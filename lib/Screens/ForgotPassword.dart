@@ -87,28 +87,29 @@ class ForgotPasswordScreen extends StatelessWidget {
 
                       const SizedBox(height: 26),
 
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(28),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(22),
-                            decoration: BoxDecoration(
-                              color: JinnTvTheme.card,
-                              borderRadius: BorderRadius.circular(28),
-                              border: Border.all(color: JinnTvTheme.border),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(.24),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 14),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+                      RepaintBoundary(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(28),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(22),
+                              decoration: BoxDecoration(
+                                color: JinnTvTheme.card,
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(color: JinnTvTheme.border),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(.24),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 14),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                 const Center(
                                   child: Text(
                                     'Forgot Password?',
@@ -190,7 +191,8 @@ class ForgotPasswordScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

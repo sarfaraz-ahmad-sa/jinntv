@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -175,6 +176,11 @@ void _handleRedirect(Map<String, dynamic> data) {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Improves perceived performance (fewer image re-downloads / decodes).
+  // Keep conservative for low-end devices.
+  PaintingBinding.instance.imageCache.maximumSize = 1500;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20; // 80 MB
+
   // ✅ Firebase init
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
@@ -219,6 +225,9 @@ class MyApp extends StatelessWidget {
       navigatorKey: navKey,
       debugShowCheckedModeBanner: false,
       title: 'Jinn TV',
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        overscroll: false,
+      ),
       theme: ThemeData(
         brightness: Brightness.light,
         useMaterial3: true,
