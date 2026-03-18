@@ -1095,7 +1095,7 @@ class _VideoGridCard extends StatelessWidget {
             Container(
               color: const Color(0xFF0B0D12),
               child: AspectRatio(
-                aspectRatio: 16 / 9,
+                aspectRatio: 10 / 9,
                 child: thumb.isNotEmpty
                     ? CachedNetworkImage(
                         imageUrl: thumb,
@@ -1112,13 +1112,13 @@ class _VideoGridCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
               child: Text(
                 title.isEmpty ? "Untitled Video" : title,
-                maxLines: 2,
+                maxLines: 5,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 13.5,
                   height: 1.25,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
