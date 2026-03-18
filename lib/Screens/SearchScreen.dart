@@ -27,6 +27,8 @@ class _SearchScreenState extends State<SearchScreen> {
   static const Color accent = Color(0xFFE50914);
   static const Color softText = Colors.white70;
   static const Color mutedText = Colors.white54;
+  static const Color field = Color(0xFF0E1116);
+  static const Color fieldBorder = Color(0x22FFFFFF);
 
   // ---------------- API ----------------
   static const String api = "https://jinntv.com/api_forApp/search.php";
@@ -269,7 +271,7 @@ class _SearchScreenState extends State<SearchScreen> {
       }
     }
 
-    _debounce = Timer(const Duration(milliseconds: 220), () {
+    _debounce = Timer(const Duration(milliseconds: 150), () {
       _submitSearch();
     });
 
@@ -281,6 +283,14 @@ class _SearchScreenState extends State<SearchScreen> {
     final int nextPage = loadMore ? _page + 1 : 1;
 
     if (!mounted) return;
+
+    // Cancel in-flight search requests for snappy typing experience.
+    if (!loadMore) {
+      try {
+        _client?.close();
+      } catch (_) {}
+      _client = http.Client();
+    }
 
     setState(() {
       if (loadMore) {
@@ -490,10 +500,15 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Scaffold(
         backgroundColor: bg,
         body: SafeArea(
-          child: Column(
-            children: [
-              _searchBar(),
-              Expanded(child: _body()),
+          child: CustomScrollView(
+            controller: _scroll,
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            slivers: [
+              SliverToBoxAdapter(child: _searchBar()),
+              SliverFillRemaining(
+                hasScrollBody: true,
+                child: _body(),
+              ),
             ],
           ),
         ),
@@ -519,15 +534,16 @@ class _SearchScreenState extends State<SearchScreen> {
             child: Container(
               height: 54,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: field,
                 borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: fieldBorder),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
                 children: [
                   const Icon(
                     Icons.search_rounded,
-                    color: Colors.black45,
+                    color: Colors.white54,
                     size: 24,
                   ),
                   const SizedBox(width: 10),
@@ -540,14 +556,14 @@ class _SearchScreenState extends State<SearchScreen> {
                       textInputAction: TextInputAction.search,
                       cursorColor: accent,
                       style: const TextStyle(
-                        color: Colors.black87,
+                        color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                       decoration: const InputDecoration(
                         hintText: "Search on JinnTV",
                         hintStyle: TextStyle(
-                          color: Colors.black38,
+                          color: Colors.white38,
                           fontWeight: FontWeight.w500,
                         ),
                         border: InputBorder.none,
@@ -570,7 +586,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       onTap: _clearSearch,
                       child: const Padding(
                         padding: EdgeInsets.all(4),
-                        child: Icon(Icons.close_rounded, color: Colors.black45),
+                        child: Icon(Icons.close_rounded, color: Colors.white54),
                       ),
                     ),
                 ],
@@ -615,31 +631,29 @@ class _SearchScreenState extends State<SearchScreen> {
             color: accent,
             backgroundColor: card,
             onRefresh: () async => _submitSearch(),
-            child: ListView.builder(
-              controller: _scroll,
+            child: GridView.builder(
               key: ValueKey("results_$_query"),
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+              itemCount: _results.length + (_loadingMore ? 2 : 0),
+              cacheExtent: 2200,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: MediaQuery.of(context).size.width >= 900
+                    ? 4
+                    : MediaQuery.of(context).size.width >= 600
+                        ? 3
+                        : 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.78,
               ),
-              padding: const EdgeInsets.only(top: 6, bottom: 20),
-              itemCount: _results.length + (_loadingMore ? 1 : 0),
-              cacheExtent: 1200,
               itemBuilder: (_, i) {
                 if (i >= _results.length) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white54,
-                      ),
-                    ),
-                  );
+                  return const _GridLoadingTile();
                 }
-
                 final item = _results[i];
                 return RepaintBoundary(
-                  child: _VideoCard(
+                  child: _VideoGridCard(
                     key: ValueKey(item.id ?? '$i-${item.title}'),
                     video: item,
                     onTap: () => _open(item),
@@ -955,16 +969,102 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _skeletonList() {
-    return ListView.builder(
-      itemCount: 5,
+    return GridView.builder(
+      itemCount: 8,
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(top: 6, bottom: 18),
-      itemBuilder: (_, __) => const _SkeletonCard(),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: MediaQuery.of(context).size.width >= 900
+            ? 4
+            : MediaQuery.of(context).size.width >= 600
+                ? 3
+                : 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.78,
+      ),
+      itemBuilder: (_, __) => const _GridSkeletonCard(),
     );
   }
 }
 
 // ---------------- VIDEO CARD ----------------
+
+class _GridLoadingTile extends StatelessWidget {
+  const _GridLoadingTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white54),
+      ),
+    );
+  }
+}
+
+class _VideoGridCard extends StatelessWidget {
+  final VideoItem video;
+  final VoidCallback onTap;
+
+  const _VideoGridCard({
+    super.key,
+    required this.video,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final thumb = (video.thumbnailUrl ?? "").trim();
+    final title = (video.title ?? "").trim();
+
+    return Material(
+      color: const Color(0xFF111318),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              color: const Color(0xFF0B0D12),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: thumb.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: thumb,
+                        fit: BoxFit.cover,
+                        fadeInDuration: const Duration(milliseconds: 120),
+                        memCacheWidth: 720,
+                        placeholder: (_, __) => const _ThumbPlaceholder(),
+                        errorWidget: (_, __, ___) => const _ThumbPlaceholder(),
+                      )
+                    : const _ThumbPlaceholder(),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              child: Text(
+                title.isEmpty ? "Untitled Video" : title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  height: 1.25,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _VideoCard extends StatelessWidget {
   final VideoItem video;
@@ -1118,6 +1218,41 @@ class _SkeletonCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _GridSkeletonCard extends StatelessWidget {
+  const _GridSkeletonCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF111318),
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(color: Colors.white10),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(height: 14, width: double.infinity, color: Colors.white10),
+                const SizedBox(height: 8),
+                Container(height: 12, width: 120, color: Colors.white10),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
