@@ -12,6 +12,7 @@ import 'home_repo.dart';
 import 'home_models.dart';
 import 'video_player_screen.dart';
 import 'app_shell.dart';
+import '../theme/jinntv_theme.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -22,9 +23,8 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   // ---------------- THEME ----------------
-  static const Color bg = Color(0xFF000000);
   static const Color card = Color(0xFF111318);
-  static const Color accent = Color(0xFFE50914);
+  static const Color accent = JinnTvTheme.pink;
   static const Color softText = Colors.white70;
   static const Color mutedText = Colors.white54;
   static const Color field = Color(0xFF0E1116);
@@ -249,7 +249,6 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
 
-    // instant cache preview
     if (_queryCache.containsKey(q) && _isCacheFresh(q)) {
       if (!mounted) return;
       setState(() {
@@ -284,7 +283,6 @@ class _SearchScreenState extends State<SearchScreen> {
 
     if (!mounted) return;
 
-    // Cancel in-flight search requests for snappy typing experience.
     if (!loadMore) {
       try {
         _client?.close();
@@ -498,19 +496,68 @@ class _SearchScreenState extends State<SearchScreen> {
         _handleBack();
       },
       child: Scaffold(
-        backgroundColor: bg,
-        body: SafeArea(
-          child: CustomScrollView(
-            controller: _scroll,
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            slivers: [
-              SliverToBoxAdapter(child: _searchBar()),
-              SliverFillRemaining(
-                hasScrollBody: true,
-                child: _body(),
+        backgroundColor: JinnTvTheme.bg,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: JinnTvTheme.backgroundGradient,
+                ),
               ),
-            ],
-          ),
+            ),
+            Positioned(
+              top: -90,
+              left: -60,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: JinnTvTheme.purple.withOpacity(.20),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 110,
+              right: -70,
+              child: Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: JinnTvTheme.pink.withOpacity(.14),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -70,
+              left: 30,
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: JinnTvTheme.blue.withOpacity(.08),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: CustomScrollView(
+                controller: _scroll,
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                slivers: [
+                  SliverToBoxAdapter(child: _searchBar()),
+                  SliverFillRemaining(
+                    hasScrollBody: true,
+                    child: _body(),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -521,21 +568,23 @@ class _SearchScreenState extends State<SearchScreen> {
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       child: Row(
         children: [
-          IconButton(
-            splashRadius: 22,
-            icon: const Icon(
-              Icons.arrow_back_rounded,
-              color: Colors.white,
-              size: 28,
+          Container(
+            child: IconButton(
+              splashRadius: 22,
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: Colors.white,
+                size: 26,
+              ),
+              onPressed: _handleBack,
             ),
-            onPressed: _handleBack,
           ),
+          const SizedBox(width: 10),
           Expanded(
             child: Container(
-              height: 54,
+              height: 40,
               decoration: BoxDecoration(
-                color: field,
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: fieldBorder),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -633,7 +682,9 @@ class _SearchScreenState extends State<SearchScreen> {
             onRefresh: () async => _submitSearch(),
             child: GridView.builder(
               key: ValueKey("results_$_query"),
-              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
               itemCount: _results.length + (_loadingMore ? 2 : 0),
               cacheExtent: 2200,
@@ -705,8 +756,8 @@ class _SearchScreenState extends State<SearchScreen> {
               itemBuilder: (context, index) {
                 final cat = _catalogCats[index];
                 return ActionChip(
-                  backgroundColor: card,
-                  side: const BorderSide(color: Colors.white24, width: 0.5),
+                  backgroundColor: JinnTvTheme.card,
+                  side: BorderSide(color: JinnTvTheme.border, width: 0.8),
                   label: Text(
                     cat.name,
                     style: const TextStyle(color: Colors.white),
@@ -905,10 +956,12 @@ class _SearchScreenState extends State<SearchScreen> {
                 alignment: WrapAlignment.center,
                 children: _apiSuggestions.map((s) {
                   return ActionChip(
-                    backgroundColor: const Color(0xFF161A22),
-                    side: const BorderSide(color: Colors.white24, width: 0.5),
-                    label:
-                        Text(s, style: const TextStyle(color: Colors.white)),
+                    backgroundColor: JinnTvTheme.card,
+                    side: BorderSide(color: JinnTvTheme.border, width: 0.8),
+                    label: Text(
+                      s,
+                      style: const TextStyle(color: Colors.white),
+                    ),
                     onPressed: () => _submitSearch(s),
                   );
                 }).toList(),
@@ -951,16 +1004,23 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            ElevatedButton(
-              onPressed: _submitSearch,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
-                ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: JinnTvTheme.primaryGradient,
+                borderRadius: BorderRadius.circular(22),
               ),
-              child: const Text("Retry"),
+              child: ElevatedButton(
+                onPressed: _submitSearch,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                ),
+                child: const Text("Retry"),
+              ),
             ),
           ],
         ),
@@ -999,7 +1059,10 @@ class _GridLoadingTile extends StatelessWidget {
       child: SizedBox(
         width: 18,
         height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white54),
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: Colors.white54,
+        ),
       ),
     );
   }
@@ -1021,7 +1084,7 @@ class _VideoGridCard extends StatelessWidget {
     final title = (video.title ?? "").trim();
 
     return Material(
-      color: const Color(0xFF111318),
+      color: JinnTvTheme.card,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1085,7 +1148,7 @@ class _VideoCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Material(
-        color: const Color(0xFF111318),
+        color: JinnTvTheme.card,
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1193,7 +1256,7 @@ class _SkeletonCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Material(
-        color: const Color(0xFF111318),
+        color: JinnTvTheme.card,
         borderRadius: BorderRadius.circular(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1229,7 +1292,7 @@ class _GridSkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF111318),
+      color: JinnTvTheme.card,
       borderRadius: BorderRadius.circular(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
