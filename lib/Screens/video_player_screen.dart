@@ -15,6 +15,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import 'SearchScreen.dart';
+import '../db/db_helper.dart';
+import 'login.dart';
+
 import 'video_hero_player.dart';
 
 const String kYouTubeApiKey = "AIzaSyDbjc5NU_fXtSRevHe-1QIKBxyh765H8mc";
@@ -67,7 +70,9 @@ class EpisodeItem {
   }
 
   factory EpisodeItem.fromApi(Map<String, dynamic> j) {
-    final yt = _s(j["youtube_id"]).isEmpty ? _s(j["video_youtube_id"]) : _s(j["youtube_id"]);
+    final yt = _s(j["youtube_id"]).isEmpty
+        ? _s(j["video_youtube_id"])
+        : _s(j["youtube_id"]);
     final mp4 = _s(j["mp4_url"]);
 
     final keywords = _s(j["page_meta_keywords"]);
@@ -82,19 +87,27 @@ class EpisodeItem {
 
     return EpisodeItem(
       videoId: _i(j["id"]),
-      title: _s(j["video_title"]).isEmpty ? _s(j["title"]) : _s(j["video_title"]),
-      thumbUrl: _s(j["thumbnail_image"]).isEmpty ? _s(j["video_thumbnail_image"]) : _s(j["thumbnail_image"]),
+      title: _s(j["video_title"]).isEmpty
+          ? _s(j["title"])
+          : _s(j["video_title"]),
+      thumbUrl: _s(j["thumbnail_image"]).isEmpty
+          ? _s(j["video_thumbnail_image"])
+          : _s(j["thumbnail_image"]),
       youtubeId: yt.isEmpty ? null : yt,
       mp4Url: mp4.isEmpty ? null : mp4,
-      description: _s(j["video_description"]).isEmpty ? _s(j["description"]) : _s(j["video_description"]),
+      description: _s(j["video_description"]).isEmpty
+          ? _s(j["description"])
+          : _s(j["video_description"]),
       tags: parsedTags,
       likeCount: _int(j["like_count"]),
       dislikeCount: _int(j["dislike_count"]),
       subscribeCount: _int(j["subscribe_count"]),
       subscribeEnabled: _bool(j["subscribe_enabled"]),
-      subscribeLabel: _s(j["subscribe_label"]).isEmpty ? "Subscribe" : _s(j["subscribe_label"]),
+      subscribeLabel:
+          _s(j["subscribe_label"]).isEmpty ? "Subscribe" : _s(j["subscribe_label"]),
       subscribeUrl: _s(j["subscribe_url"]),
-      myReaction: _s(j["my_reaction"]).isEmpty ? "none" : _s(j["my_reaction"]).toLowerCase(),
+      myReaction:
+          _s(j["my_reaction"]).isEmpty ? "none" : _s(j["my_reaction"]).toLowerCase(),
       isSubscribed: _bool(j["is_subscribed"]),
     );
   }
@@ -148,6 +161,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   int _loadGen = 0;
   bool _popping = false;
   bool _disposed = false;
+  bool _navigatingAway = false;
 
   Timer? _debounceStats;
   int _views = 0;
@@ -232,7 +246,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _subscribeCount = _current.subscribeCount;
     _subscribeEnabled = _current.subscribeEnabled;
     _subscribeLabel = _current.subscribeLabel;
-    _subscribeUrl = _current.subscribeUrl.trim().isEmpty ? null : _current.subscribeUrl.trim();
+    _subscribeUrl = _current.subscribeUrl.trim().isEmpty
+        ? null
+        : _current.subscribeUrl.trim();
     _liked = _current.myReaction == "like";
     _disliked = _current.myReaction == "dislike";
     _isSubscribed = _current.isSubscribed;
@@ -241,9 +257,22 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _load();
   }
 
-  Future<String> _getUserId() async {
-    // TODO: real logged-in user id yahan lao
-    return "1";
+  Future<String?> _getUserId() async {
+    final userId = await DBHelper.getActiveUserId();
+    if (userId == null || userId.trim().isEmpty) {
+      return null;
+    }
+    return userId.trim();
+  }
+
+  void _goToLogin() {
+    if (!mounted) return;
+    _navigatingAway = true;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
   }
 
   @override
@@ -289,7 +318,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       try {
         _yt?.pause();
       } catch (_) {}
@@ -334,7 +364,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       ..forward();
   }
 
-  int _calcMatchPercent({required int views, required int likes, required int comments}) {
+  int _calcMatchPercent({
+    required int views,
+    required int likes,
+    required int comments,
+  }) {
     if (views <= 0) return 0;
 
     final likeRate = likes / views;
@@ -357,6 +391,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (vid == null || vid <= 0) return;
 
     final userId = await _getUserId();
+    if (_disposed || gen != _loadGen) return;
+
+    if (userId == null) {
+      _goToLogin();
+      return;
+    }
 
     final uri = Uri.parse(
       "https://jinntv.com/api_forApp/video_detail.php?vid=$vid&user_id=$userId",
@@ -450,19 +490,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     try {
       await _fetchVideoDetail(gen);
-      if (_disposed || gen != _loadGen) return;
+      if (_disposed || gen != _loadGen || _navigatingAway) return;
 
       await _preparePlayer(gen);
-      if (_disposed || gen != _loadGen) return;
+      if (_disposed || gen != _loadGen || _navigatingAway) return;
 
       if (_mode == PlayerMode.youtube) {
         _scheduleYoutubeStatsFetch(gen);
       }
 
-      if (!mounted || gen != _loadGen) return;
+      if (!mounted || gen != _loadGen || _navigatingAway) return;
       setState(() => loading = false);
     } catch (e) {
-      if (!mounted || gen != _loadGen) return;
+      if (!mounted || gen != _loadGen || _navigatingAway) return;
       setState(() {
         loading = false;
         err = e.toString();
@@ -536,7 +576,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (id.isEmpty) return;
     if (_disposed || gen != _loadGen) return;
 
-    if (kYouTubeApiKey.trim().isEmpty || kYouTubeApiKey.contains("PASTE_YOUR")) return;
+    if (kYouTubeApiKey.trim().isEmpty ||
+        kYouTubeApiKey.contains("PASTE_YOUR")) {
+      return;
+    }
 
     try {
       final uri = Uri.https("www.googleapis.com", "/youtube/v3/videos", {
@@ -588,6 +631,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _handleBack() async {
     if (_popping) return;
     _popping = true;
+    _navigatingAway = true;
 
     _loadGen++;
     _debounceStats?.cancel();
@@ -674,98 +718,148 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Future<void> _saveAction(String action) async {
-    final vid = _current.videoId ?? widget.videoId;
-    if (vid == null || vid <= 0) return;
+  final vid = _current.videoId ?? widget.videoId;
+  if (vid == null || vid <= 0) return;
 
-    if ((action == "like" || action == "dislike") && _savingReaction) return;
-    if ((action == "subscribe" || action == "unsubscribe") && _savingSubscribe) return;
+  if ((action == "like" || action == "dislike") && _savingReaction) return;
+  if ((action == "subscribe" || action == "unsubscribe") && _savingSubscribe) {
+    return;
+  }
 
-    final userId = await _getUserId();
+  final userId = await _getUserId();
+  if (userId == null) {
+    if (!mounted) return;
+    _goToLogin();
+    return;
+  }
 
-    if (action == "like") _playLikeAnimation();
-    if (action == "dislike") _playDislikeAnimation();
-    if (action == "subscribe" || action == "unsubscribe") _playSubscribeAnimation();
+  if (action == "like") _playLikeAnimation();
+  if (action == "dislike") _playDislikeAnimation();
+  if (action == "subscribe" || action == "unsubscribe") {
+    _playSubscribeAnimation();
+  }
+
+  setState(() {
+    if (action == "like" || action == "dislike") {
+      _savingReaction = true;
+    }
+    if (action == "subscribe" || action == "unsubscribe") {
+      _savingSubscribe = true;
+    }
+  });
+
+  try {
+    final uri = Uri.parse("https://jinntv.com/api_forApp/video_action.php");
+
+    debugPrint("SAVE ACTION URL: $uri");
+    debugPrint("SAVE ACTION DATA: video_id=$vid user_id=$userId action=$action");
+
+    final res = await http
+        .post(
+          uri,
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: {
+            "video_id": vid.toString(),
+            "user_id": userId.toString(),
+            "action": action.toString(),
+          },
+        )
+        .timeout(const Duration(seconds: 20));
+
+    if (!mounted) return;
+
+    debugPrint("SAVE ACTION STATUS: ${res.statusCode}");
+    debugPrint("SAVE ACTION BODY: ${res.body}");
+
+    if (res.statusCode != 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Server error: ${res.statusCode}")),
+      );
+      return;
+    }
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(res.body);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Invalid server response: ${res.body}")),
+      );
+      return;
+    }
+
+    if (decoded is! Map || decoded["ok"] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(decoded is Map
+              ? (decoded["message"]?.toString() ?? "Action failed")
+              : "Action failed"),
+        ),
+      );
+      return;
+    }
+
+    final data = decoded["data"] ?? {};
 
     setState(() {
-      if (action == "like" || action == "dislike") {
-        _savingReaction = true;
-      }
-      if (action == "subscribe" || action == "unsubscribe") {
-        _savingSubscribe = true;
-      }
-    });
+      _likes = int.tryParse('${data["like_count"] ?? 0}') ?? 0;
+      _dislikes = int.tryParse('${data["dislike_count"] ?? 0}') ?? 0;
+      _subscribeCount = int.tryParse('${data["subscribe_count"] ?? 0}') ?? 0;
 
-    try {
-      final res = await http.post(
-        Uri.parse("https://jinntv.com/api_forApp/video_action.php"),
-        body: {
-          "video_id": "$vid",
-          "user_id": userId,
-          "action": action,
-        },
-      ).timeout(const Duration(seconds: 10));
+      final reaction =
+          '${data["my_reaction"] ?? "none"}'.trim().toLowerCase();
+      _liked = reaction == "like";
+      _disliked = reaction == "dislike";
+      _isSubscribed = ('${data["is_subscribed"] ?? 0}' == '1');
 
-      if (!mounted) return;
-
-      if (res.statusCode != 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Server error while saving action")),
-        );
-        return;
-      }
-
-      final decoded = jsonDecode(res.body);
-      if (decoded is! Map || decoded["ok"] != true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(decoded["message"]?.toString() ?? "Action failed")),
-        );
-        return;
-      }
-
-      final data = decoded["data"] ?? {};
-
-      setState(() {
-        _likes = int.tryParse('${data["like_count"] ?? 0}') ?? 0;
-        _dislikes = int.tryParse('${data["dislike_count"] ?? 0}') ?? 0;
-        _subscribeCount = int.tryParse('${data["subscribe_count"] ?? 0}') ?? 0;
-
-        final reaction = '${data["my_reaction"] ?? "none"}'.trim().toLowerCase();
-        _liked = reaction == "like";
-        _disliked = reaction == "dislike";
-        _isSubscribed = ('${data["is_subscribed"] ?? 0}' == '1');
-
-        _current = EpisodeItem(
-          videoId: _current.videoId,
-          title: _current.title,
-          thumbUrl: _current.thumbUrl,
-          youtubeId: _current.youtubeId,
-          mp4Url: _current.mp4Url,
-          description: _current.description,
-          tags: _current.tags,
-          duration: _current.duration,
-          likeCount: _likes,
-          dislikeCount: _dislikes,
-          subscribeCount: _subscribeCount,
-          subscribeEnabled: _subscribeEnabled,
-          subscribeLabel: _subscribeLabel,
-          subscribeUrl: _subscribeUrl ?? "",
-          myReaction: reaction,
-          isSubscribed: _isSubscribed,
-        );
-      });
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Network error: $e")),
+      _current = EpisodeItem(
+        videoId: _current.videoId,
+        title: _current.title,
+        thumbUrl: _current.thumbUrl,
+        youtubeId: _current.youtubeId,
+        mp4Url: _current.mp4Url,
+        description: _current.description,
+        tags: _current.tags,
+        duration: _current.duration,
+        likeCount: _likes,
+        dislikeCount: _dislikes,
+        subscribeCount: _subscribeCount,
+        subscribeEnabled: _subscribeEnabled,
+        subscribeLabel: _subscribeLabel,
+        subscribeUrl: _subscribeUrl ?? "",
+        myReaction: reaction,
+        isSubscribed: _isSubscribed,
       );
-    } finally {
-      if (!mounted) return;
-      setState(() {
-        _savingReaction = false;
-        _savingSubscribe = false;
-      });
-    }
+    });
+  } on TimeoutException catch (e) {
+    debugPrint("SAVE ACTION TIMEOUT: $e");
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Request timeout. Please try again.")),
+    );
+  } on FormatException catch (e) {
+    debugPrint("SAVE ACTION FORMAT ERROR: $e");
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Invalid response format: $e")),
+    );
+  } catch (e) {
+    debugPrint("SAVE ACTION ERROR: $e");
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Network error: $e")),
+    );
+  } finally {
+    if (!mounted) return;
+    setState(() {
+      _savingReaction = false;
+      _savingSubscribe = false;
+    });
   }
+}
 
   Future<void> _openItem(EpisodeItem item) async {
     final vid = item.videoId;
@@ -796,7 +890,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
       _subscribeEnabled = ep.subscribeEnabled;
       _subscribeLabel = ep.subscribeLabel;
-      _subscribeUrl = ep.subscribeUrl.trim().isEmpty ? null : ep.subscribeUrl.trim();
+      _subscribeUrl =
+          ep.subscribeUrl.trim().isEmpty ? null : ep.subscribeUrl.trim();
 
       _publishedAt = null;
       _matchPercent = 0;
@@ -832,7 +927,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
-                child: Image.asset('assets/images/jinn-tv-logo.png', height: 40),
+                child: Image.asset(
+                  'assets/images/jinn-tv-logo.png',
+                  height: 40,
+                ),
               ),
             ],
           ),
@@ -942,17 +1040,26 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-              Text("${_fmt(_views)} views", style: const TextStyle(color: Colors.white70)),
-              if (year != null) Text("$year", style: const TextStyle(color: Colors.white54)),
+              Text(
+                "${_fmt(_views)} views",
+                style: const TextStyle(color: Colors.white70),
+              ),
+              if (year != null)
+                Text("$year", style: const TextStyle(color: Colors.white54)),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   border: Border.all(color: Colors.white24),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
                   "HD",
-                  style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -1078,7 +1185,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             borderRadius: BorderRadius.circular(999),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: _isSubscribed ? Colors.white10 : _accent,
                 borderRadius: BorderRadius.circular(999),
@@ -1106,7 +1214,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(.18),
                       borderRadius: BorderRadius.circular(999),
@@ -1225,7 +1334,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       ),
       child: Text(
         t,
-        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+        style: const TextStyle(
+          color: Colors.white70,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -1318,7 +1430,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                     right: 6,
                     bottom: 6,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(
                         color: Colors.black.withOpacity(0.75),
                         borderRadius: BorderRadius.circular(6),
@@ -1475,7 +1588,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                       right: 6,
                       bottom: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                         decoration: BoxDecoration(
                           color: Colors.black.withOpacity(0.75),
                           borderRadius: BorderRadius.circular(6),
