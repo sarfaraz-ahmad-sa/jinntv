@@ -1,9 +1,106 @@
+import 'dart:convert';
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
 import '../theme/jinntv_theme.dart';
 
-class ForgotPasswordScreen extends StatelessWidget {
+class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
+
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  final TextEditingController _emailCtrl = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  bool _submitting = false;
+
+  // yahan apna actual API endpoint lagao
+  static const String _forgotPasswordUrl =
+      'https://jinntv.com/api_forApp/forgot_password.php';
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+
+    FocusScope.of(context).unfocus();
+
+    final form = _formKey.currentState;
+    if (form == null || !form.validate()) return;
+
+    final email = _emailCtrl.text.trim();
+
+    setState(() => _submitting = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse(_forgotPasswordUrl),
+        headers: const {
+          'Accept': 'application/json',
+        },
+        body: {
+          'email': email,
+        },
+      );
+
+      dynamic data;
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {
+        data = null;
+      }
+
+      if (!mounted) return;
+
+      final message = data is Map && data['message'] != null
+          ? data['message'].toString()
+          : (response.statusCode == 200
+              ? 'If this email exists, a reset link has been sent.'
+              : 'Unable to process request right now.');
+
+      final isSuccess = data is Map
+          ? (data['status']?.toString().toLowerCase() == 'success')
+          : response.statusCode == 200;
+
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor:
+              isSuccess ? Colors.green.shade600 : Colors.red.shade600,
+        ),
+      );
+
+      if (isSuccess) {
+        _emailCtrl.clear();
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Server error: $e'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Colors.red.shade600,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +158,8 @@ class ForgotPasswordScreen extends StatelessWidget {
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: Column(
@@ -107,91 +205,205 @@ class ForgotPasswordScreen extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                const Center(
-                                  child: Text(
-                                    'Forgot Password?',
-                                    style: TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-
-                                const SizedBox(height: 12),
-
-                                const Center(
-                                  child: Text(
-                                    "Enter your email address and we'll send you a link to reset your password.",
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      height: 1.4,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-
-                                const SizedBox(height: 24),
-
-                                _label('Email Address'),
-                                const SizedBox(height: 8),
-                                _input(
-                                  hint: 'Enter your email',
-                                  icon: Icons.email_outlined,
-                                ),
-
-                                const SizedBox(height: 24),
-
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 54,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: JinnTvTheme.primaryGradient,
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: ElevatedButton(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.transparent,
-                                        shadowColor: Colors.transparent,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(16),
-                                        ),
-                                      ),
-                                      onPressed: () {},
-                                      child: const Text(
-                                        'Submit',
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Center(
+                                      child: Text(
+                                        'Forgot Password?',
                                         style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ),
 
-                                const SizedBox(height: 16),
+                                    const SizedBox(height: 12),
 
-                                Center(
-                                  child: TextButton(
-                                    onPressed: () {
-                                      Navigator.pop(context);
-                                    },
-                                    child: const Text(
-                                      'Back to Login',
-                                      style: TextStyle(
-                                        color: JinnTvTheme.pink,
-                                        fontWeight: FontWeight.w700,
+                                    const Center(
+                                      child: Text(
+                                        "Enter your email address and we'll send you a link to reset your password.",
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          height: 1.4,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ),
-                                  ),
+
+                                    const SizedBox(height: 24),
+
+                                    _label('Email Address'),
+                                    const SizedBox(height: 8),
+
+                                    TextFormField(
+                                      controller: _emailCtrl,
+                                      keyboardType:
+                                          TextInputType.emailAddress,
+                                      textInputAction: TextInputAction.done,
+                                      autocorrect: false,
+                                      enableSuggestions: false,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                      ),
+                                      onFieldSubmitted: (_) => _submit(),
+                                      validator: (value) {
+                                        final email =
+                                            (value ?? '').trim();
+
+                                        if (email.isEmpty) {
+                                          return 'Please enter your email';
+                                        }
+
+                                        final emailRegex = RegExp(
+                                          r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                        );
+
+                                        if (!emailRegex.hasMatch(email)) {
+                                          return 'Please enter a valid email';
+                                        }
+
+                                        return null;
+                                      },
+                                      decoration: InputDecoration(
+                                        hintText: 'Enter your email',
+                                        hintStyle: TextStyle(
+                                          color: Colors.white.withOpacity(.38),
+                                        ),
+                                        prefixIcon: const Icon(
+                                          Icons.email_outlined,
+                                          color: Colors.white54,
+                                        ),
+                                        filled: true,
+                                        fillColor:
+                                            Colors.white.withOpacity(.05),
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 16,
+                                        ),
+                                        errorStyle: const TextStyle(
+                                          color: Colors.redAccent,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          borderSide: BorderSide(
+                                            color: Colors.white.withOpacity(.08),
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          borderSide: BorderSide(
+                                            color: Colors.white.withOpacity(.08),
+                                          ),
+                                        ),
+                                        focusedBorder:
+                                            const OutlineInputBorder(
+                                          borderRadius: BorderRadius.all(
+                                            Radius.circular(16),
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: JinnTvTheme.pink,
+                                            width: 1.4,
+                                          ),
+                                        ),
+                                        errorBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          borderSide: const BorderSide(
+                                            color: Colors.redAccent,
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                        focusedErrorBorder:
+                                            OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          borderSide: const BorderSide(
+                                            color: Colors.redAccent,
+                                            width: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    const SizedBox(height: 24),
+
+                                    SizedBox(
+                                      width: double.infinity,
+                                      height: 54,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient:
+                                              JinnTvTheme.primaryGradient,
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                        ),
+                                        child: ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                Colors.transparent,
+                                            shadowColor: Colors.transparent,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                          ),
+                                          onPressed:
+                                              _submitting ? null : _submit,
+                                          child: _submitting
+                                              ? const SizedBox(
+                                                  width: 22,
+                                                  height: 22,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2.4,
+                                                    valueColor:
+                                                        AlwaysStoppedAnimation<
+                                                            Color>(
+                                                      Colors.white,
+                                                    ),
+                                                  ),
+                                                )
+                                              : const Text(
+                                                  'Submit',
+                                                  style: TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight:
+                                                        FontWeight.w700,
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    const SizedBox(height: 16),
+
+                                    Center(
+                                      child: TextButton(
+                                        onPressed: _submitting
+                                            ? null
+                                            : () {
+                                                Navigator.pop(context);
+                                              },
+                                        child: const Text(
+                                          'Back to Login',
+                                          style: TextStyle(
+                                            color: JinnTvTheme.pink,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                ],
                               ),
                             ),
                           ),
@@ -215,41 +427,6 @@ class ForgotPasswordScreen extends StatelessWidget {
         color: Colors.white.withOpacity(.72),
         fontSize: 13,
         fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-
-  static Widget _input({
-    required String hint,
-    IconData? icon,
-  }) {
-    return TextField(
-      style: const TextStyle(color: Colors.white),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: Colors.white.withOpacity(.38)),
-        prefixIcon: icon != null ? Icon(icon, color: Colors.white54) : null,
-        filled: true,
-        fillColor: Colors.white.withOpacity(.05),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withOpacity(.08)),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-          borderSide: BorderSide(
-            color: JinnTvTheme.pink,
-            width: 1.4,
-          ),
-        ),
       ),
     );
   }
