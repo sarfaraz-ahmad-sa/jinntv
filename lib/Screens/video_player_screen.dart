@@ -22,6 +22,74 @@ import 'video_hero_player.dart';
 
 const String kYouTubeApiKey = "AIzaSyDbjc5NU_fXtSRevHe-1QIKBxyh765H8mc";
 
+class SubtitleTrack {
+  final String code;
+  final String label;
+  final String url;
+  final bool isDefault;
+
+  const SubtitleTrack({
+    required this.code,
+    required this.label,
+    required this.url,
+    this.isDefault = false,
+  });
+
+  factory SubtitleTrack.fromApi(Map<String, dynamic> j) {
+    String s(dynamic v) => (v ?? '').toString().trim();
+    bool b(dynamic v) {
+      final x = s(v).toLowerCase();
+      return x == '1' || x == 'true' || x == 'yes';
+    }
+
+    final code = s(j['code']);
+    final label = s(j['label']).isEmpty ? code.toUpperCase() : s(j['label']);
+
+    return SubtitleTrack(
+      code: code,
+      label: label,
+      url: s(j['url']),
+      isDefault: b(j['is_default']),
+    );
+  }
+
+  bool get isValid => code.isNotEmpty && url.isNotEmpty;
+}
+
+class AudioTrack {
+  final String code;
+  final String label;
+  final String url;
+  final bool isDefault;
+
+  const AudioTrack({
+    required this.code,
+    required this.label,
+    required this.url,
+    this.isDefault = false,
+  });
+
+  factory AudioTrack.fromApi(Map<String, dynamic> j) {
+    String s(dynamic v) => (v ?? '').toString().trim();
+    bool b(dynamic v) {
+      final x = s(v).toLowerCase();
+      return x == '1' || x == 'true' || x == 'yes';
+    }
+
+    final code = s(j['code']);
+    final label = s(j['label']).isEmpty ? code.toUpperCase() : s(j['label']);
+
+    return AudioTrack(
+      code: code,
+      label: label,
+      url: s(j['url']),
+      isDefault: b(j['is_default']),
+    );
+  }
+
+  bool get isValid => code.isNotEmpty && url.isNotEmpty;
+}
+
 class EpisodeItem {
   final int? videoId;
   final String title;
@@ -41,6 +109,10 @@ class EpisodeItem {
   final String myReaction;
   final bool isSubscribed;
 
+  final String defaultLanguage;
+  final List<SubtitleTrack> subtitleTracks;
+  final List<AudioTrack> audioTracks;
+
   const EpisodeItem({
     this.videoId,
     required this.title,
@@ -58,6 +130,9 @@ class EpisodeItem {
     this.subscribeUrl = "",
     this.myReaction = "none",
     this.isSubscribed = false,
+    this.defaultLanguage = "en",
+    this.subtitleTracks = const [],
+    this.audioTracks = const [],
   });
 
   static String _s(dynamic v) => (v ?? "").toString().trim();
@@ -85,6 +160,21 @@ class EpisodeItem {
             .take(12)
             .toList();
 
+    final subtitleRaw = (j["subtitle_tracks"] as List?) ?? const [];
+    final audioRaw = (j["audio_tracks"] as List?) ?? const [];
+
+    final subtitles = subtitleRaw
+        .whereType<Map>()
+        .map((e) => SubtitleTrack.fromApi(Map<String, dynamic>.from(e)))
+        .where((e) => e.isValid)
+        .toList();
+
+    final audios = audioRaw
+        .whereType<Map>()
+        .map((e) => AudioTrack.fromApi(Map<String, dynamic>.from(e)))
+        .where((e) => e.isValid)
+        .toList();
+
     return EpisodeItem(
       videoId: _i(j["id"]),
       title: _s(j["video_title"]).isEmpty
@@ -103,12 +193,18 @@ class EpisodeItem {
       dislikeCount: _int(j["dislike_count"]),
       subscribeCount: _int(j["subscribe_count"]),
       subscribeEnabled: _bool(j["subscribe_enabled"]),
-      subscribeLabel:
-          _s(j["subscribe_label"]).isEmpty ? "Subscribe" : _s(j["subscribe_label"]),
+      subscribeLabel: _s(j["subscribe_label"]).isEmpty
+          ? "Subscribe"
+          : _s(j["subscribe_label"]),
       subscribeUrl: _s(j["subscribe_url"]),
-      myReaction:
-          _s(j["my_reaction"]).isEmpty ? "none" : _s(j["my_reaction"]).toLowerCase(),
+      myReaction: _s(j["my_reaction"]).isEmpty
+          ? "none"
+          : _s(j["my_reaction"]).toLowerCase(),
       isSubscribed: _bool(j["is_subscribed"]),
+      defaultLanguage:
+          _s(j["default_language"]).isEmpty ? "en" : _s(j["default_language"]),
+      subtitleTracks: subtitles,
+      audioTracks: audios,
     );
   }
 
@@ -117,6 +213,9 @@ class EpisodeItem {
     final mp4 = (mp4Url ?? "").trim();
     return yt.isNotEmpty || mp4.isNotEmpty;
   }
+
+  bool get hasLanguageOptions =>
+      subtitleTracks.isNotEmpty || audioTracks.isNotEmpty;
 }
 
 class VideoPlayerScreen extends StatefulWidget {
@@ -199,6 +298,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   List<EpisodeItem> _apiEpisodes = [];
   List<EpisodeItem> _apiRelated = [];
 
+  String _selectedSubtitleCode = "en";
+  String _selectedAudioCode = "en";
+  bool _captionsEnabled = true;
+
   List<EpisodeItem> get _episodes =>
       _apiEpisodes.isNotEmpty ? _apiEpisodes : (widget.moreEpisodes ?? const []);
 
@@ -239,6 +342,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       mp4Url: (widget.mp4Url ?? "").trim().isEmpty ? null : widget.mp4Url,
       description: (widget.description ?? "").trim(),
       tags: widget.tags ?? const ["Kids", "Education", "Islamic Studies"],
+      defaultLanguage: "en",
+      subtitleTracks: const [],
+      audioTracks: const [],
     );
 
     _likes = _current.likeCount;
@@ -252,6 +358,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _liked = _current.myReaction == "like";
     _disliked = _current.myReaction == "dislike";
     _isSubscribed = _current.isSubscribed;
+
+    _selectedSubtitleCode = _current.defaultLanguage;
+    _selectedAudioCode = _current.defaultLanguage;
 
     _lockPortraitUi();
     _load();
@@ -442,6 +551,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       subscribeUrl: current.subscribeUrl,
       myReaction: current.myReaction,
       isSubscribed: current.isSubscribed,
+      defaultLanguage: current.defaultLanguage,
+      subtitleTracks: current.subtitleTracks,
+      audioTracks: current.audioTracks,
     );
 
     final relList = related
@@ -455,6 +567,24 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         .map((e) => EpisodeItem.fromApi(Map<String, dynamic>.from(e)))
         .where((e) => e.isPlayable)
         .toList();
+
+    final SubtitleTrack? defaultSubtitle = mergedCurrent.subtitleTracks
+        .cast<SubtitleTrack?>()
+        .firstWhere(
+          (e) => e?.isDefault == true,
+          orElse: () => mergedCurrent.subtitleTracks.isNotEmpty
+              ? mergedCurrent.subtitleTracks.first
+              : null,
+        );
+
+    final AudioTrack? defaultAudio = mergedCurrent.audioTracks
+        .cast<AudioTrack?>()
+        .firstWhere(
+          (e) => e?.isDefault == true,
+          orElse: () => mergedCurrent.audioTracks.isNotEmpty
+              ? mergedCurrent.audioTracks.first
+              : null,
+        );
 
     if (!mounted || gen != _loadGen) return;
 
@@ -475,6 +605,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _liked = mergedCurrent.myReaction == "like";
       _disliked = mergedCurrent.myReaction == "dislike";
       _isSubscribed = mergedCurrent.isSubscribed;
+
+      _selectedSubtitleCode =
+          defaultSubtitle?.code ?? mergedCurrent.defaultLanguage;
+      _selectedAudioCode =
+          defaultAudio?.code ?? mergedCurrent.defaultLanguage;
     });
   }
 
@@ -532,10 +667,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (youtubeId.isNotEmpty) {
       _yt = YoutubePlayerController(
         initialVideoId: youtubeId,
-        flags: const YoutubePlayerFlags(
+        flags: YoutubePlayerFlags(
           autoPlay: true,
           mute: false,
-          enableCaption: true,
+          enableCaption: _captionsEnabled,
           forceHD: true,
         ),
       );
@@ -717,149 +852,337 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     }
   }
 
-  Future<void> _saveAction(String action) async {
-  final vid = _current.videoId ?? widget.videoId;
-  if (vid == null || vid <= 0) return;
+  void _openLanguageSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF121821),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) {
+        return SafeArea(
+          child: StatefulBuilder(
+            builder: (context, setModalState) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Audio & Subtitles",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
 
-  if ((action == "like" || action == "dislike") && _savingReaction) return;
-  if ((action == "subscribe" || action == "unsubscribe") && _savingSubscribe) {
-    return;
+                    if (_current.subtitleTracks.isNotEmpty) ...[
+                      SwitchListTile(
+                        value: _captionsEnabled,
+                        activeColor: _accent,
+                        onChanged: (v) async {
+                          setState(() => _captionsEnabled = v);
+                          setModalState(() {});
+                          if (_mode == PlayerMode.youtube) {
+                            Navigator.pop(context);
+                            await _load();
+                          }
+                        },
+                        title: const Text(
+                          "Show Subtitles",
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        "Subtitles",
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: _current.subtitleTracks.map((track) {
+                          final selected = _selectedSubtitleCode == track.code;
+                          return InkWell(
+                            onTap: () {
+                              setState(() => _selectedSubtitleCode = track.code);
+                              setModalState(() {});
+                            },
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected ? _accent : Colors.white10,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: selected ? _accent : Colors.white24,
+                                ),
+                              ),
+                              child: Text(
+                                track.label,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+
+                    if (_current.audioTracks.isNotEmpty) ...[
+                      const Text(
+                        "Audio",
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: _current.audioTracks.map((track) {
+                          final selected = _selectedAudioCode == track.code;
+                          return InkWell(
+                            onTap: () async {
+                              setState(() => _selectedAudioCode = track.code);
+                              setModalState(() {});
+                              await _switchAudioTrack(track);
+                            },
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected ? _accent : Colors.white10,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: selected ? _accent : Colors.white24,
+                                ),
+                              ),
+                              child: Text(
+                                track.label,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
   }
 
-  final userId = await _getUserId();
-  if (userId == null) {
-    if (!mounted) return;
-    _goToLogin();
-    return;
-  }
-
-  if (action == "like") _playLikeAnimation();
-  if (action == "dislike") _playDislikeAnimation();
-  if (action == "subscribe" || action == "unsubscribe") {
-    _playSubscribeAnimation();
-  }
-
-  setState(() {
-    if (action == "like" || action == "dislike") {
-      _savingReaction = true;
-    }
-    if (action == "subscribe" || action == "unsubscribe") {
-      _savingSubscribe = true;
-    }
-  });
-
-  try {
-    final uri = Uri.parse("https://jinntv.com/api_forApp/video_action.php");
-
-    debugPrint("SAVE ACTION URL: $uri");
-    debugPrint("SAVE ACTION DATA: video_id=$vid user_id=$userId action=$action");
-
-    final res = await http
-        .post(
-          uri,
-          headers: {
-            "Accept": "application/json",
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: {
-            "video_id": vid.toString(),
-            "user_id": userId.toString(),
-            "action": action.toString(),
-          },
-        )
-        .timeout(const Duration(seconds: 20));
-
-    if (!mounted) return;
-
-    debugPrint("SAVE ACTION STATUS: ${res.statusCode}");
-    debugPrint("SAVE ACTION BODY: ${res.body}");
-
-    if (res.statusCode != 200) {
+  Future<void> _switchAudioTrack(AudioTrack track) async {
+    if (_mode == PlayerMode.youtube) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Server error: ${res.statusCode}")),
-      );
-      return;
-    }
-
-    dynamic decoded;
-    try {
-      decoded = jsonDecode(res.body);
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Invalid server response: ${res.body}")),
-      );
-      return;
-    }
-
-    if (decoded is! Map || decoded["ok"] != true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(decoded is Map
-              ? (decoded["message"]?.toString() ?? "Action failed")
-              : "Action failed"),
+        const SnackBar(
+          content: Text("Audio track switching will work with MP4/HLS sources."),
         ),
       );
       return;
     }
 
-    final data = decoded["data"] ?? {};
+    if (_mode != PlayerMode.mp4) return;
 
-    setState(() {
-      _likes = int.tryParse('${data["like_count"] ?? 0}') ?? 0;
-      _dislikes = int.tryParse('${data["dislike_count"] ?? 0}') ?? 0;
-      _subscribeCount = int.tryParse('${data["subscribe_count"] ?? 0}') ?? 0;
+    final currentPos = _vp?.value.position ?? Duration.zero;
+    final wasPlaying = _vp?.value.isPlaying ?? false;
 
-      final reaction =
-          '${data["my_reaction"] ?? "none"}'.trim().toLowerCase();
-      _liked = reaction == "like";
-      _disliked = reaction == "dislike";
-      _isSubscribed = ('${data["is_subscribed"] ?? 0}' == '1');
+    try {
+      await _vp?.pause();
+    } catch (_) {}
 
-      _current = EpisodeItem(
-        videoId: _current.videoId,
-        title: _current.title,
-        thumbUrl: _current.thumbUrl,
-        youtubeId: _current.youtubeId,
-        mp4Url: _current.mp4Url,
-        description: _current.description,
-        tags: _current.tags,
-        duration: _current.duration,
-        likeCount: _likes,
-        dislikeCount: _dislikes,
-        subscribeCount: _subscribeCount,
-        subscribeEnabled: _subscribeEnabled,
-        subscribeLabel: _subscribeLabel,
-        subscribeUrl: _subscribeUrl ?? "",
-        myReaction: reaction,
-        isSubscribed: _isSubscribed,
-      );
-    });
-  } on TimeoutException catch (e) {
-    debugPrint("SAVE ACTION TIMEOUT: $e");
+    try {
+      await _vp?.dispose();
+    } catch (_) {}
+
+    final c = VideoPlayerController.networkUrl(Uri.parse(track.url));
+    _vp = c;
+
+    await c.initialize();
+    await c.seekTo(currentPos);
+
+    if (wasPlaying) {
+      await c.play();
+    }
+
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Request timeout. Please try again.")),
-    );
-  } on FormatException catch (e) {
-    debugPrint("SAVE ACTION FORMAT ERROR: $e");
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Invalid response format: $e")),
-    );
-  } catch (e) {
-    debugPrint("SAVE ACTION ERROR: $e");
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Network error: $e")),
-    );
-  } finally {
-    if (!mounted) return;
-    setState(() {
-      _savingReaction = false;
-      _savingSubscribe = false;
-    });
+    setState(() {});
   }
-}
+
+  Future<void> _saveAction(String action) async {
+    final vid = _current.videoId ?? widget.videoId;
+    if (vid == null || vid <= 0) return;
+
+    if ((action == "like" || action == "dislike") && _savingReaction) return;
+    if ((action == "subscribe" || action == "unsubscribe") &&
+        _savingSubscribe) {
+      return;
+    }
+
+    final userId = await _getUserId();
+    if (userId == null) {
+      if (!mounted) return;
+      _goToLogin();
+      return;
+    }
+
+    if (action == "like") _playLikeAnimation();
+    if (action == "dislike") _playDislikeAnimation();
+    if (action == "subscribe" || action == "unsubscribe") {
+      _playSubscribeAnimation();
+    }
+
+    setState(() {
+      if (action == "like" || action == "dislike") {
+        _savingReaction = true;
+      }
+      if (action == "subscribe" || action == "unsubscribe") {
+        _savingSubscribe = true;
+      }
+    });
+
+    try {
+      final uri = Uri.parse("https://jinntv.com/api_forApp/video_action.php");
+
+      debugPrint("SAVE ACTION URL: $uri");
+      debugPrint("SAVE ACTION DATA: video_id=$vid user_id=$userId action=$action");
+
+      final res = await http
+          .post(
+            uri,
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: {
+              "video_id": vid.toString(),
+              "user_id": userId.toString(),
+              "action": action.toString(),
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+
+      if (!mounted) return;
+
+      debugPrint("SAVE ACTION STATUS: ${res.statusCode}");
+      debugPrint("SAVE ACTION BODY: ${res.body}");
+
+      if (res.statusCode != 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Server error: ${res.statusCode}")),
+        );
+        return;
+      }
+
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(res.body);
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Invalid server response: ${res.body}")),
+        );
+        return;
+      }
+
+      if (decoded is! Map || decoded["ok"] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(decoded is Map
+                ? (decoded["message"]?.toString() ?? "Action failed")
+                : "Action failed"),
+          ),
+        );
+        return;
+      }
+
+      final data = decoded["data"] ?? {};
+
+      setState(() {
+        _likes = int.tryParse('${data["like_count"] ?? 0}') ?? 0;
+        _dislikes = int.tryParse('${data["dislike_count"] ?? 0}') ?? 0;
+        _subscribeCount = int.tryParse('${data["subscribe_count"] ?? 0}') ?? 0;
+
+        final reaction =
+            '${data["my_reaction"] ?? "none"}'.trim().toLowerCase();
+        _liked = reaction == "like";
+        _disliked = reaction == "dislike";
+        _isSubscribed = ('${data["is_subscribed"] ?? 0}' == '1');
+
+        _current = EpisodeItem(
+          videoId: _current.videoId,
+          title: _current.title,
+          thumbUrl: _current.thumbUrl,
+          youtubeId: _current.youtubeId,
+          mp4Url: _current.mp4Url,
+          description: _current.description,
+          tags: _current.tags,
+          duration: _current.duration,
+          likeCount: _likes,
+          dislikeCount: _dislikes,
+          subscribeCount: _subscribeCount,
+          subscribeEnabled: _subscribeEnabled,
+          subscribeLabel: _subscribeLabel,
+          subscribeUrl: _subscribeUrl ?? "",
+          myReaction: reaction,
+          isSubscribed: _isSubscribed,
+          defaultLanguage: _current.defaultLanguage,
+          subtitleTracks: _current.subtitleTracks,
+          audioTracks: _current.audioTracks,
+        );
+      });
+    } on TimeoutException catch (e) {
+      debugPrint("SAVE ACTION TIMEOUT: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Request timeout. Please try again.")),
+      );
+    } on FormatException catch (e) {
+      debugPrint("SAVE ACTION FORMAT ERROR: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Invalid response format: $e")),
+      );
+    } catch (e) {
+      debugPrint("SAVE ACTION ERROR: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Network error: $e")),
+      );
+    } finally {
+      if (!mounted) return;
+      setState(() {
+        _savingReaction = false;
+        _savingSubscribe = false;
+      });
+    }
+  }
 
   Future<void> _openItem(EpisodeItem item) async {
     final vid = item.videoId;
@@ -900,6 +1223,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _disliked = ep.myReaction == "dislike";
       _isSubscribed = ep.isSubscribed;
       _addedToList = false;
+
+      _selectedSubtitleCode = ep.defaultLanguage;
+      _selectedAudioCode = ep.defaultLanguage;
+      _captionsEnabled = true;
     });
 
     await _load();
@@ -1107,6 +1434,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             ),
             const SizedBox(width: 5),
             _iconPill(icon: Icons.share, onTap: _share),
+            const SizedBox(width: 5),
+            _pill(
+              icon: Icons.language,
+              label: "Language",
+              onTap: _current.hasLanguageOptions ? _openLanguageSheet : null,
+            ),
             const SizedBox(width: 5),
             _pill(
               icon: Icons.comment_outlined,
