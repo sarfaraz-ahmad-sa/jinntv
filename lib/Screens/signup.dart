@@ -35,13 +35,32 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
   bool _obscurePassword = true;
+  bool _popScheduled = false;
 
   @override
   void dispose() {
+    FocusManager.instance.primaryFocus?.unfocus();
     nameCtrl.dispose();
     emailCtrl.dispose();
     passCtrl.dispose();
     super.dispose();
+  }
+
+  /// PopScope must not use an `async` callback (framework does not await it).
+  /// Schedule pop after unfocus on next frame to avoid IME / stuck routes.
+  void _schedulePopToLogin() {
+    if (_popScheduled) return;
+    _popScheduled = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _popScheduled = false;
+        return;
+      }
+      _popScheduled = false;
+      Navigator.of(context).pop();
+    });
   }
 
   Future<void> _createAccount() async {
@@ -287,7 +306,13 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _schedulePopToLogin();
+      },
+      child: Scaffold(
       backgroundColor: JinnTvTheme.bg,
       body: Stack(
         children: [
@@ -582,7 +607,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                       style: TextStyle(color: Colors.white60),
                                     ),
                                     GestureDetector(
-                                      onTap: () => Navigator.pop(context),
+                                      onTap: _schedulePopToLogin,
                                       child: const Text(
                                         'Login',
                                         style: TextStyle(
@@ -635,6 +660,7 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
