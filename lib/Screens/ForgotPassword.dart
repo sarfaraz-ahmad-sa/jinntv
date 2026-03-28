@@ -18,6 +18,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   bool _submitting = false;
+  bool _popScheduled = false;
 
   // yahan apna actual API endpoint lagao
   static const String _forgotPasswordUrl =
@@ -25,8 +26,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   void dispose() {
+    FocusManager.instance.primaryFocus?.unfocus();
     _emailCtrl.dispose();
     super.dispose();
+  }
+
+  /// PopScope callback must be synchronous; pop is scheduled on next frame after unfocus.
+  void _schedulePopToLogin() {
+    if (_popScheduled) return;
+    _popScheduled = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _popScheduled = false;
+        return;
+      }
+      _popScheduled = false;
+      Navigator.of(context).pop();
+    });
   }
 
   Future<void> _submit() async {
@@ -104,7 +122,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _schedulePopToLogin();
+      },
+      child: Scaffold(
       backgroundColor: JinnTvTheme.bg,
       body: Stack(
         children: [
@@ -390,9 +414,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                       child: TextButton(
                                         onPressed: _submitting
                                             ? null
-                                            : () {
-                                                Navigator.pop(context);
-                                              },
+                                            : _schedulePopToLogin,
                                         child: const Text(
                                           'Back to Login',
                                           style: TextStyle(
@@ -417,6 +439,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
