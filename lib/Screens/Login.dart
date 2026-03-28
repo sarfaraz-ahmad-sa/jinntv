@@ -488,14 +488,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: TextButton(
-                                    onPressed: () {
-                                      Navigator.push(
+                                    onPressed: () async {
+                                      FocusManager.instance.primaryFocus
+                                          ?.unfocus();
+                                      await Navigator.push<void>(
                                         context,
                                         MaterialPageRoute(
                                           builder: (_) =>
                                               const ForgotPasswordScreen(),
                                         ),
                                       );
+                                      if (!mounted) return;
+                                      FocusManager.instance.primaryFocus
+                                          ?.unfocus();
                                     },
                                     child: const Text(
                                       'Forgot Password?',
@@ -560,14 +565,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                       softWrap: true,
                                     ),
                                     GestureDetector(
-                                      onTap: () {
-                                        Navigator.push(
+                                      onTap: () async {
+                                        FocusManager.instance.primaryFocus
+                                            ?.unfocus();
+                                        await Navigator.push<void>(
                                           context,
                                           MaterialPageRoute(
                                             builder: (_) =>
                                                 const SignupScreen(),
                                           ),
                                         );
+                                        if (!mounted) return;
+                                        FocusManager.instance.primaryFocus
+                                            ?.unfocus();
                                       },
                                       child: const Text(
                                         "Sign Up",
