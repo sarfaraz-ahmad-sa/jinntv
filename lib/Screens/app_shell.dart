@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
+  StreamSubscription<String>? _tokenRefreshSub;
 
   static const Color _bg = Color(0xFF0B0F14);
 
@@ -35,17 +37,21 @@ class _AppShellState extends State<AppShell> {
     SupportUsScreen(),
   ];
 
-@override
-void initState() {
-  super.initState();
+  @override
+  void initState() {
+    super.initState();
 
-  // ✅ token save/refresh
-  _ensureFirebaseTokenForLoggedInUser();
+    _ensureFirebaseTokenForLoggedInUser();
 
-NotificationService.instance.init(context);
-NotificationService.instance.handleInitialMessage(context);
+    NotificationService.instance.init(context);
+    NotificationService.instance.handleInitialMessage(context);
+  }
 
-}
+  @override
+  void dispose() {
+    _tokenRefreshSub?.cancel();
+    super.dispose();
+  }
 
   Future<void> _ensureFirebaseTokenForLoggedInUser() async {
     // ✅ Only on Android/iOS
@@ -56,8 +62,8 @@ NotificationService.instance.handleInitialMessage(context);
 
     await _saveFirebaseToken(userId);
 
-    // ✅ Token refresh
-    FirebaseMessaging.instance.onTokenRefresh.listen((_) async {
+    await _tokenRefreshSub?.cancel();
+    _tokenRefreshSub = FirebaseMessaging.instance.onTokenRefresh.listen((_) async {
       final uid = await DBHelper.getUserIdInt();
       if (uid != null && uid > 0) {
         await _saveFirebaseToken(uid);
