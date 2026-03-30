@@ -1291,14 +1291,13 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(
                 children: [
                   Text(
-                    "All",
+                    "More",
                     style: TextStyle(
-                      color: _accent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   SizedBox(width: 6),
-                  Icon(Icons.chevron_right, color: _accent),
+                  Icon(Icons.chevron_right),
                 ],
               ),
             ),
