@@ -275,7 +275,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   List<EpisodeItem> _apiEpisodes = [];
   List<EpisodeItem> _apiRelated = [];
 
-  static const Color _accent = Color(0xFFFF0000); // YouTube red
+  static const Color _accent = Colors.white; // YouTube red
 
   List<EpisodeItem> get _episodes =>
       _apiEpisodes.isNotEmpty ? _apiEpisodes : (widget.moreEpisodes ?? const []);
@@ -871,7 +871,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         body: Stack(
           children: [
             if (loading)
-              const Center(child: CircularProgressIndicator(color: Color(0xFFFF0000), strokeWidth: 2.5)),
+              const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
             if (!loading && err != null) _buildError(err!),
             if (!loading && err == null) _buildBody(),
           ],
@@ -1291,20 +1291,27 @@ class _ReactionBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: loading ? null : onTap,
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: active ? Colors.white.withOpacity(0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: active ? Colors.white54 : Colors.transparent,
+            width: 1,
+          ),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon,
-                color: active ? accent : Colors.white,
-                size: 20),
+            Icon(icon, color: Colors.white, size: 20),
             const SizedBox(width: 5),
             Text(
               label,
-              style: TextStyle(
-                color: active ? accent : Colors.white,
+              style: const TextStyle(
+                color: Colors.white,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -1493,14 +1500,14 @@ class _ChipBtn extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? accent : Colors.white12,
+          color: selected ? Colors.white : Colors.white12,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? accent : Colors.white24),
+          border: Border.all(color: selected ? Colors.white : Colors.white24),
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: selected ? Colors.black : Colors.white,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
