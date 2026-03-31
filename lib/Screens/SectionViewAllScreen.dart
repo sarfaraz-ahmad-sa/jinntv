@@ -365,9 +365,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
             ),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: cross,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 16,
-              childAspectRatio: cross >= 4 ? 0.86 : (cross == 3 ? 0.85 : 0.88),
+              crossAxisSpacing: 10,
             ),
           ),
         ),
