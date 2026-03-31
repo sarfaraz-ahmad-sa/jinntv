@@ -991,8 +991,6 @@ class _MyPlayListScreenState extends State<MyPlayListScreen>
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: crossCount,
                       crossAxisSpacing: 8,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 0.88,
                     ),
                   ),
                 ),
