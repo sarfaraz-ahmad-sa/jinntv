@@ -1,7 +1,9 @@
 // lib/Screens/widgets/More_menu.dart
+import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:http/http.dart' as http;
 
 import '../privacy_policy.dart';
 import '../profile.dart';
@@ -13,8 +15,136 @@ import '../SearchScreen.dart';
 import '../MyPlayListScreen.dart';
 import '../../db/db_helper.dart';
 
-class MoreScreen extends StatelessWidget {
+class SocialLinkModel {
+  final int id;
+  final String title;
+  final String url;
+  final String iconKey;
+  final int sortOrder;
+
+  SocialLinkModel({
+    required this.id,
+    required this.title,
+    required this.url,
+    required this.iconKey,
+    required this.sortOrder,
+  });
+
+  factory SocialLinkModel.fromJson(Map<String, dynamic> json) {
+    return SocialLinkModel(
+      id: json['id'] is int ? json['id'] : int.tryParse('${json['id']}') ?? 0,
+      title: json['title']?.toString() ?? '',
+      url: json['url']?.toString() ?? '',
+      iconKey: json['icon_key']?.toString() ?? '',
+      sortOrder: json['sort_order'] is int
+          ? json['sort_order']
+          : int.tryParse('${json['sort_order']}') ?? 0,
+    );
+  }
+}
+
+class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
+
+  @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends State<MoreScreen> {
+  bool _loadingSocial = true;
+  List<SocialLinkModel> _socialLinks = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSocialLinks();
+  }
+
+  Future<void> _loadSocialLinks() async {
+    if (!mounted) return;
+
+    setState(() {
+      _loadingSocial = true;
+      _socialLinks = [];
+    });
+
+    try {
+      final String? userId = await DBHelper.getActiveUserId();
+
+      if (userId == null || userId.trim().isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _loadingSocial = false;
+          _socialLinks = [];
+        });
+        return;
+      }
+
+      final response = await http.post(
+        Uri.parse('https://jinntv.com/api_forApp/get_more_menu_social_links.php'),
+        headers: {
+          'Accept': 'application/json',
+        },
+        body: {
+          'user_id': userId.trim(),
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+
+        if (decoded is Map<String, dynamic> &&
+            decoded['success'] == true &&
+            decoded['data'] is List) {
+          final List items = decoded['data'] as List;
+
+          final parsed = items
+              .map((e) => SocialLinkModel.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
+            ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+
+          if (!mounted) return;
+          setState(() {
+            _socialLinks = parsed;
+            _loadingSocial = false;
+          });
+          return;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _socialLinks = [];
+        _loadingSocial = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _socialLinks = [];
+        _loadingSocial = false;
+      });
+    }
+  }
+
+  IconData _getSocialIcon(String key) {
+    switch (key.toLowerCase()) {
+      case 'facebook':
+        return Icons.facebook;
+      case 'instagram':
+        return Icons.camera_alt_outlined;
+      case 'youtube':
+        return Icons.play_circle_outline_rounded;
+      case 'tiktok':
+        return Icons.music_note_rounded;
+      case 'linkedin':
+        return Icons.business_center_outlined;
+      case 'twitter':
+      case 'x':
+        return Icons.alternate_email_rounded;
+      default:
+        return Icons.public;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +165,6 @@ class MoreScreen extends StatelessWidget {
               ),
             ),
           ),
-
           Positioned(
             top: -80,
             left: -50,
@@ -48,7 +177,6 @@ class MoreScreen extends StatelessWidget {
               ),
             ),
           ),
-
           Positioned(
             top: 120,
             right: -60,
@@ -61,179 +189,151 @@ class MoreScreen extends StatelessWidget {
               ),
             ),
           ),
-
           SafeArea(
-            child: ListView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
-              children: [
-                _header(context),
-                const SizedBox(height: 18),
+            child: RefreshIndicator(
+              onRefresh: _loadSocialLinks,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+                children: [
+                  _header(context),
+                  const SizedBox(height: 18),
 
-                _profileCard(context),
-                const SizedBox(height: 16),
+                  _profileCard(context),
+                  const SizedBox(height: 16),
 
-                _sectionTitle("General"),
-                _sectionBox(
-                  context,
-                  children: [
-                    _moreTile(
-                      context,
-                      icon: Icons.search_rounded,
-                      title: "Search",
-                      subtitle: "Find videos quickly",
-                      onTap: () => Navigator.push(
+                  _sectionTitle("General"),
+                  _sectionBox(
+                    context,
+                    children: [
+                      _moreTile(
                         context,
-                        MaterialPageRoute(builder: (_) => const SearchScreen()),
-                      ),
-                    ),
-                    _divider(),
-                    _moreTile(
-                      context,
-                      icon: Icons.playlist_play_rounded,
-                      title: "My Play List",
-                      subtitle: "Saved videos",
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const MyPlayListScreen(),
+                        icon: Icons.search_rounded,
+                        title: "Search",
+                        subtitle: "Find videos quickly",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SearchScreen()),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-                _sectionTitle("Support"),
-                _sectionBox(
-                  context,
-                  children: [
-                    _moreTile(
-                      context,
-                      icon: Icons.favorite_border_rounded,
-                      title: "Support Us",
-                      subtitle: "Help us grow",
-                      onTap: () => Navigator.push(
+                      _divider(),
+                      _moreTile(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const SupportUsScreen(),
+                        icon: Icons.playlist_play_rounded,
+                        title: "My Play List",
+                        subtitle: "Saved videos",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MyPlayListScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                    _divider(),
-                    _moreTile(
-                      context,
-                      icon: Icons.call_outlined,
-                      title: "Contact Us",
-                      subtitle: "Get in touch",
-                      onTap: () => Navigator.push(
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+                  _sectionTitle("Support"),
+                  _sectionBox(
+                    context,
+                    children: [
+                      _moreTile(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const ContactUsScreen(),
+                        icon: Icons.favorite_border_rounded,
+                        title: "Support Us",
+                        subtitle: "Help us grow",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SupportUsScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-                _sectionTitle("Legal"),
-                _sectionBox(
-                  context,
-                  children: [
-                    _moreTile(
-                      context,
-                      icon: Icons.info_outline_rounded,
-                      title: "About Us",
-                      subtitle: "Learn about JinnTV",
-                      onTap: () => Navigator.push(
+                      _divider(),
+                      _moreTile(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const AboutUsScreen(),
+                        icon: Icons.call_outlined,
+                        title: "Contact Us",
+                        subtitle: "Get in touch",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ContactUsScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                    _divider(),
-                    _moreTile(
-                      context,
-                      icon: Icons.privacy_tip_outlined,
-                      title: "Privacy Policy",
-                      subtitle: "Read our policy",
-                      onTap: () => Navigator.push(
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+                  _sectionTitle("Legal"),
+                  _sectionBox(
+                    context,
+                    children: [
+                      _moreTile(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const PrivacyPolicyScreen(),
+                        icon: Icons.info_outline_rounded,
+                        title: "About Us",
+                        subtitle: "Learn about JinnTV",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AboutUsScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      _divider(),
+                      _moreTile(
+                        context,
+                        icon: Icons.privacy_tip_outlined,
+                        title: "Privacy Policy",
+                        subtitle: "Read our policy",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const PrivacyPolicyScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
 
-                const SizedBox(height: 16),
-                _sectionTitle("Social"),
-                _sectionBox(
-                  context,
-                  children: [
-                    _social(
-                      Icons.facebook,
-                      'Facebook',
-                      'https://www.facebook.com/jinntvofficial',
-                    ),
-                    _divider(),
-                    _social(
-                      Icons.camera_alt_outlined,
-                      'Instagram',
-                      'https://www.instagram.com/jinntvofficial',
-                    ),
-                    _divider(),
-                    _social(
-                      Icons.play_circle_outline_rounded,
-                      'YouTube',
-                      'https://youtube.com/@jinntvofficial',
-                    ),
-                    _divider(),
-                    _social(
-                      Icons.music_note_rounded,
-                      'TikTok',
-                      'https://www.tiktok.com/@jinntv1',
-                    ),
-                    _divider(),
-                    _social(
-                      Icons.business_center_outlined,
-                      'LinkedIn',
-                      'https://www.linkedin.com/company/jinn-tv/',
-                    ),
-                  ],
-                ),
+                  const SizedBox(height: 16),
+                  _sectionTitle("Social"),
+                  _sectionBox(
+                    context,
+                    children: _buildSocialSection(),
+                  ),
 
-                const SizedBox(height: 16),
-                _sectionBox(
-                  context,
-                  children: [
-                    _moreTile(
-                      context,
-                      icon: Icons.logout_rounded,
-                      title: "Logout",
-                      subtitle: "Sign out from this device",
-                      destructive: true,
-                      onTap: () => _confirmLogout(context),
-                    ),
-                  ],
-                ),
+                  const SizedBox(height: 16),
+                  _sectionBox(
+                    context,
+                    children: [
+                      _moreTile(
+                        context,
+                        icon: Icons.logout_rounded,
+                        title: "Logout",
+                        subtitle: "Sign out from this device",
+                        destructive: true,
+                        onTap: () => _confirmLogout(context),
+                      ),
+                    ],
+                  ),
 
-                const SizedBox(height: 18),
-                const Center(
-                  child: Text(
-                    "JinnTV v1.0.0 • © 2026",
-                    style: TextStyle(
-                      color: Colors.white38,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.4,
+                  const SizedBox(height: 18),
+                  const Center(
+                    child: Text(
+                      "JinnTV v1.0.0 • © 2026",
+                      style: TextStyle(
+                        color: Colors.white38,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -241,24 +341,84 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  Widget _header(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          child: IconButton(
-            onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              }
-            },
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: Colors.white,
-              size: 20,
+  List<Widget> _buildSocialSection() {
+    if (_loadingSocial) {
+      return [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 18),
+          child: Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
           ),
         ),
-       
+      ];
+    }
+
+    if (_socialLinks.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: Column(
+            children: [
+              const Text(
+                'No social links available',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white60,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: _loadSocialLinks,
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+
+    final List<Widget> widgets = [];
+
+    for (int i = 0; i < _socialLinks.length; i++) {
+      final item = _socialLinks[i];
+
+      widgets.add(
+        _social(
+          _getSocialIcon(item.iconKey),
+          item.title,
+          item.url,
+        ),
+      );
+
+      if (i != _socialLinks.length - 1) {
+        widgets.add(_divider());
+      }
+    }
+
+    return widgets;
+  }
+
+  Widget _header(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            }
+          },
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
+        ),
         const SizedBox(width: 12),
         const Expanded(
           child: Text(
@@ -272,7 +432,6 @@ class MoreScreen extends StatelessWidget {
             ),
           ),
         ),
- 
       ],
     );
   }
@@ -460,20 +619,20 @@ class MoreScreen extends StatelessWidget {
         title,
         style: const TextStyle(
           color: Colors.white,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
-      subtitle: Text(
-        url,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white54, fontSize: 12),
-      ),
-      trailing: const Icon(
-        Icons.open_in_new_rounded,
-        color: Colors.white38,
-        size: 18,
-      ),
+      // subtitle: Text(
+      //   url,
+      //   maxLines: 1,
+      //   overflow: TextOverflow.ellipsis,
+      //   style: const TextStyle(color: Colors.white54, fontSize: 12),
+      // ),
+      // trailing: const Icon(
+      //   Icons.open_in_new_rounded,
+      //   color: Colors.white38,
+      //   size: 18,
+      // ),
     );
   }
 
