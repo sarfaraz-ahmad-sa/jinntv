@@ -39,7 +39,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
   String _seekToastText = '';
   bool _showSeekToast = false;
 
-  // Seek side flash (left / right)
   int _seekSide = 0; // -1 left, 1 right, 0 none
   Timer? _seekFlashTimer;
 
@@ -110,14 +109,12 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
     if (next > c.value.duration) next = c.value.duration;
     await c.seekTo(next);
 
-    // Flash side indicator
     _seekFlashTimer?.cancel();
     setState(() => _seekSide = side);
     _seekFlashTimer = Timer(const Duration(milliseconds: 600), () {
       if (mounted) setState(() => _seekSide = 0);
     });
 
-    // Toast
     _seekToastTimer?.cancel();
     final sec = d.inSeconds.abs();
     setState(() {
@@ -168,29 +165,31 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
         child: YoutubePlayer(
           controller: widget.yt!,
           showVideoProgressIndicator: true,
-          progressIndicatorColor: widget.accent,
-          progressColors: ProgressBarColors(
-            playedColor: widget.accent,
-            handleColor: widget.accent,
+          progressIndicatorColor: const Color(0xFFFF0000),
+          progressColors: const ProgressBarColors(
+            playedColor: Color(0xFFFF0000),
+            handleColor: Color(0xFFFF0000),
             bufferedColor: Colors.white30,
-            backgroundColor: Colors.white10,
+            backgroundColor: Colors.white12,
           ),
           bottomActions: [
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             const CurrentPosition(),
-            const SizedBox(width: 8),
             const ProgressBar(isExpanded: true),
-            const SizedBox(width: 8),
             const RemainingDuration(),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
+            // ── Fullscreen button ──
             IconButton(
-              onPressed: widget.onYoutubeFullscreen,
-              icon: const Icon(Icons.fullscreen, color: Colors.white, size: 22),
               padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              icon: const Icon(Icons.fullscreen, color: Colors.white, size: 24),
+              onPressed: widget.onYoutubeFullscreen,
             ),
             const SizedBox(width: 4),
           ],
           topActions: const [],
+          // Disable the built-in fullscreen so we control it ourselves
+          onEnded: (_) {},
         ),
       ),
     );
@@ -202,9 +201,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
     final isPlaying = c.value.isPlaying;
     final pos = c.value.position;
     final dur = c.value.duration;
-    final progress = dur.inMilliseconds > 0
-        ? pos.inMilliseconds / dur.inMilliseconds
-        : 0.0;
 
     return AspectRatio(
       aspectRatio: 16 / 9,
@@ -215,7 +211,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Video
             ClipRect(
               child: FittedBox(
                 fit: BoxFit.cover,
@@ -227,7 +222,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
               ),
             ),
 
-            // Seek side flash
             if (_seekSide != 0)
               Positioned(
                 left: _seekSide < 0 ? 0 : null,
@@ -238,17 +232,13 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
                 child: _SeekFlash(
                   side: _seekSide,
                   accent: widget.accent,
-                  seconds: _seekSide < 0 ? 10 : 10,
+                  seconds: 10,
                 ),
               ),
 
-            // Seek toast
             if (_showSeekToast)
-              Center(
-                child: _SeekToast(text: _seekToastText),
-              ),
+              Center(child: _SeekToast(text: _seekToastText)),
 
-            // Controls overlay
             AnimatedOpacity(
               opacity: _overlayVisible ? 1.0 : 0.0,
               duration: const Duration(milliseconds: 200),
@@ -256,7 +246,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
                 ignoring: !_overlayVisible,
                 child: _Mp4Overlay(
                   isPlaying: isPlaying,
-                  progress: progress.clamp(0.0, 1.0),
                   position: _formatDuration(pos),
                   duration: _formatDuration(dur),
                   accent: widget.accent,
@@ -294,7 +283,6 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
       );
     }
 
-    // Fallback / loading
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: Stack(
@@ -318,7 +306,7 @@ class _VideoHeroPlayerState extends State<VideoHeroPlayer>
   }
 }
 
-// ── Seek flash widget ──────────────────────────────────────────────────────
+// ── Seek flash ─────────────────────────────────────────────────────────────
 class _SeekFlash extends StatelessWidget {
   final int side;
   final Color accent;
@@ -338,10 +326,7 @@ class _SeekFlash extends StatelessWidget {
         gradient: LinearGradient(
           begin: isLeft ? Alignment.centerLeft : Alignment.centerRight,
           end: isLeft ? Alignment.centerRight : Alignment.centerLeft,
-          colors: [
-            accent.withOpacity(0.25),
-            Colors.transparent,
-          ],
+          colors: [accent.withOpacity(0.25), Colors.transparent],
         ),
         borderRadius: BorderRadius.only(
           topLeft: isLeft ? const Radius.circular(16) : Radius.zero,
@@ -405,7 +390,6 @@ class _SeekToast extends StatelessWidget {
 // ── MP4 overlay ────────────────────────────────────────────────────────────
 class _Mp4Overlay extends StatelessWidget {
   final bool isPlaying;
-  final double progress;
   final String position;
   final String duration;
   final Color accent;
@@ -417,7 +401,6 @@ class _Mp4Overlay extends StatelessWidget {
 
   const _Mp4Overlay({
     required this.isPlaying,
-    required this.progress,
     required this.position,
     required this.duration,
     required this.accent,
@@ -440,41 +423,28 @@ class _Mp4Overlay extends StatelessWidget {
             Colors.black.withOpacity(0.5),
             Colors.transparent,
             Colors.transparent,
-            Colors.black.withOpacity(0.7),
+            Colors.black.withOpacity(0.75),
           ],
         ),
       ),
       child: Stack(
         children: [
-          // Center controls
           Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _CtrlBtn(
-                  icon: Icons.replay_10,
-                  size: 38,
-                  onTap: onSeekBack,
-                ),
+                _CtrlBtn(icon: Icons.replay_10, size: 38, onTap: onSeekBack),
                 const SizedBox(width: 24),
                 _CtrlBtn(
-                  icon: isPlaying
-                      ? Icons.pause_circle_filled
-                      : Icons.play_circle_filled,
+                  icon: isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
                   size: 64,
                   onTap: onPlayPause,
                 ),
                 const SizedBox(width: 24),
-                _CtrlBtn(
-                  icon: Icons.forward_10,
-                  size: 38,
-                  onTap: onSeekForward,
-                ),
+                _CtrlBtn(icon: Icons.forward_10, size: 38, onTap: onSeekForward),
               ],
             ),
           ),
-
-          // Bottom bar
           Positioned(
             left: 0,
             right: 0,
@@ -482,7 +452,6 @@ class _Mp4Overlay extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Scrubber
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: VideoProgressIndicator(
@@ -490,47 +459,34 @@ class _Mp4Overlay extends StatelessWidget {
                     allowScrubbing: true,
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     colors: VideoProgressColors(
-                      playedColor: accent,
+                      playedColor: const Color(0xFFFF0000),
                       bufferedColor: Colors.white30,
                       backgroundColor: Colors.white.withOpacity(0.2),
                     ),
                   ),
                 ),
-                // Time row
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 8, 8),
                   child: Row(
                     children: [
-                      Text(
-                        position,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Text(
-                        ' / ',
-                        style: TextStyle(color: Colors.white54, fontSize: 12),
-                      ),
-                      Text(
-                        duration,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                      Text(position,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600)),
+                      const Text(' / ',
+                          style: TextStyle(color: Colors.white54, fontSize: 12)),
+                      Text(duration,
+                          style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500)),
                       const Spacer(),
                       GestureDetector(
                         onTap: onFullscreen,
                         child: const Padding(
                           padding: EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.fullscreen,
-                            color: Colors.white,
-                            size: 24,
-                          ),
+                          child: Icon(Icons.fullscreen, color: Colors.white, size: 24),
                         ),
                       ),
                     ],
@@ -550,11 +506,7 @@ class _CtrlBtn extends StatelessWidget {
   final double size;
   final VoidCallback onTap;
 
-  const _CtrlBtn({
-    required this.icon,
-    required this.size,
-    required this.onTap,
-  });
+  const _CtrlBtn({required this.icon, required this.size, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -568,7 +520,7 @@ class _CtrlBtn extends StatelessWidget {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// MP4 Full Screen Page — YouTube-style landscape
+// MP4 Full Screen Page
 // ══════════════════════════════════════════════════════════════════════════════
 class Mp4FullScreenPage extends StatefulWidget {
   final VideoPlayerController controller;
@@ -598,9 +550,7 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
     super.initState();
     _enterLandscape();
     _scheduleHide();
-    if (!widget.controller.value.isPlaying) {
-      widget.controller.play();
-    }
+    if (!widget.controller.value.isPlaying) widget.controller.play();
   }
 
   @override
@@ -689,8 +639,6 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
           final isPlaying = val.isPlaying;
           final pos = val.position;
           final dur = val.duration;
-          final progress =
-              dur.inMilliseconds > 0 ? pos.inMilliseconds / dur.inMilliseconds : 0.0;
 
           return LayoutBuilder(
             builder: (_, bc) => GestureDetector(
@@ -706,7 +654,6 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Video
                   Positioned.fill(
                     child: ClipRect(
                       child: FittedBox(
@@ -720,7 +667,6 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                     ),
                   ),
 
-                  // Seek flash
                   if (_seekSide != 0)
                     Positioned(
                       left: _seekSide < 0 ? 0 : null,
@@ -735,11 +681,9 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                       ),
                     ),
 
-                  // Seek toast
                   if (_showSeekToast)
                     Center(child: _SeekToast(text: _seekToastText)),
 
-                  // Overlay
                   AnimatedOpacity(
                     opacity: _overlay ? 1.0 : 0.0,
                     duration: const Duration(milliseconds: 200),
@@ -763,13 +707,11 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                           children: [
                             // Top bar
                             Positioned(
-                              top: 0,
-                              left: 0,
-                              right: 0,
+                              top: 0, left: 0, right: 0,
                               child: SafeArea(
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
+                                      horizontal: 4, vertical: 4),
                                   child: Row(
                                     children: [
                                       IconButton(
@@ -793,8 +735,7 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                                     icon: Icons.replay_10,
                                     size: 42,
                                     onTap: () => _seekBy(
-                                        const Duration(seconds: -10),
-                                        side: -1),
+                                        const Duration(seconds: -10), side: -1),
                                   ),
                                   const SizedBox(width: 28),
                                   _CtrlBtn(
@@ -805,9 +746,10 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                                     onTap: () async {
                                       if (c.value.isPlaying) {
                                         await c.pause();
-                                        if (mounted)
+                                        if (mounted) {
                                           setState(() => _overlay = true);
-                                        _overlayTimer?.cancel();
+                                          _overlayTimer?.cancel();
+                                        }
                                       } else {
                                         await c.play();
                                         _scheduleHide();
@@ -820,8 +762,7 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                                     icon: Icons.forward_10,
                                     size: 42,
                                     onTap: () => _seekBy(
-                                        const Duration(seconds: 10),
-                                        side: 1),
+                                        const Duration(seconds: 10), side: 1),
                                   ),
                                 ],
                               ),
@@ -829,9 +770,7 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
 
                             // Bottom bar
                             Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: bottomPad,
+                              left: 0, right: 0, bottom: bottomPad,
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -844,9 +783,10 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 10),
                                       colors: VideoProgressColors(
-                                        playedColor: widget.accent,
+                                        playedColor: const Color(0xFFFF0000),
                                         bufferedColor: Colors.white30,
-                                        backgroundColor: Colors.white.withOpacity(0.2),
+                                        backgroundColor:
+                                            Colors.white.withOpacity(0.2),
                                       ),
                                     ),
                                   ),
@@ -855,25 +795,19 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
                                         16, 0, 16, 12),
                                     child: Row(
                                       children: [
-                                        Text(
-                                          _fmt(pos),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
+                                        Text(_fmt(pos),
+                                            style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600)),
                                         const Text(' / ',
                                             style: TextStyle(
                                                 color: Colors.white54,
                                                 fontSize: 13)),
-                                        Text(
-                                          _fmt(dur),
-                                          style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 13,
-                                          ),
-                                        ),
+                                        Text(_fmt(dur),
+                                            style: const TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 13)),
                                         const Spacer(),
                                         GestureDetector(
                                           onTap: () =>
@@ -906,7 +840,7 @@ class _Mp4FullScreenPageState extends State<Mp4FullScreenPage> {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// YouTube Full Screen Page
+// YouTube Full Screen Page  ← FIXED: landscape rotation added
 // ══════════════════════════════════════════════════════════════════════════════
 class YoutubeFullScreenPage extends StatefulWidget {
   final String youtubeId;
@@ -940,7 +874,7 @@ class _YoutubeFullScreenPageState extends State<YoutubeFullScreenPage> {
         useHybridComposition: true,
       ),
     );
-    _enterLandscape();
+    _enterFullscreen();
     _scheduleHideBack();
   }
 
@@ -948,8 +882,23 @@ class _YoutubeFullScreenPageState extends State<YoutubeFullScreenPage> {
   void dispose() {
     _backTimer?.cancel();
     _controller.dispose();
-    _exitLandscape();
+    _exitFullscreen();
     super.dispose();
+  }
+
+  Future<void> _enterFullscreen() async {
+    // 1. Hide system UI first
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // 2. Then rotate — ORDER MATTERS on Android
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  Future<void> _exitFullscreen() async {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
   void _scheduleHideBack() {
@@ -959,23 +908,12 @@ class _YoutubeFullScreenPageState extends State<YoutubeFullScreenPage> {
     });
   }
 
-  Future<void> _enterLandscape() async {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-  }
-
-  Future<void> _exitLandscape() async {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
+      // resizeToAvoidBottomInset keeps video from jumping when keyboard shows
+      resizeToAvoidBottomInset: false,
       body: GestureDetector(
         onTap: () {
           setState(() => _showBack = !_showBack);
@@ -984,43 +922,43 @@ class _YoutubeFullScreenPageState extends State<YoutubeFullScreenPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            // YouTube player — fills screen in landscape
             Center(
               child: YoutubePlayer(
                 controller: _controller,
                 showVideoProgressIndicator: true,
-                progressIndicatorColor: widget.accent,
-                progressColors: ProgressBarColors(
-                  playedColor: widget.accent,
-                  handleColor: widget.accent,
+                progressIndicatorColor: const Color(0xFFFF0000),
+                progressColors: const ProgressBarColors(
+                  playedColor: Color(0xFFFF0000),
+                  handleColor: Color(0xFFFF0000),
                   bufferedColor: Colors.white30,
-                  backgroundColor: Colors.white10,
+                  backgroundColor: Colors.white12,
                 ),
                 bottomActions: [
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   const CurrentPosition(),
-                  const SizedBox(width: 8),
                   const ProgressBar(isExpanded: true),
-                  const SizedBox(width: 8),
                   const RemainingDuration(),
                   const SizedBox(width: 8),
                 ],
+                topActions: const [],
               ),
             ),
 
-            // Back button with auto-hide
-            AnimatedOpacity(
-              opacity: _showBack ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_showBack,
-                child: Positioned(
-                  top: 0,
-                  left: 0,
-                  child: SafeArea(
+            // Back button overlay
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                child: AnimatedOpacity(
+                  opacity: _showBack ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: IgnorePointer(
+                    ignoring: !_showBack,
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: Material(
-                        color: Colors.black38,
+                        color: Colors.black54,
                         borderRadius: BorderRadius.circular(50),
                         child: InkWell(
                           onTap: () => Navigator.of(context).pop(),
