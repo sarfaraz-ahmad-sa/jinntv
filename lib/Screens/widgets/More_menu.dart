@@ -295,6 +295,18 @@ class _MoreScreenState extends State<MoreScreen> {
                           ),
                         ),
                       ),
+                        _divider(),
+                        _moreTile(
+                        context,
+                        icon: Icons.privacy_tip_outlined,
+                        title: "App Privacy Policy",
+                        subtitle: "Read our app policy",
+                        onTap: () async {
+                          final uri = Uri.parse("https://www.jinntv.com/app-privacy-policy");
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        },
+                      ),
+
                     ],
                   ),
 
