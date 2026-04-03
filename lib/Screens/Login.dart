@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'app_shell.dart';
 import 'signup.dart';
@@ -29,6 +30,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   static const String loginUrl = "https://jinntv.com/login_app.php";
   static const String signupUrl = "https://jinntv.com/php_scripts/data.php";
+  static const String privacyPolicyUrl =
+      "https://www.jinntv.com/app-privacy-policy";
+  static const String termsUrl = "https://www.jinntv.com/termofuse.pdf";
 
   bool _isLoading = false;
   bool _isGoogleLoading = false;
@@ -40,6 +44,17 @@ class _LoginScreenState extends State<LoginScreen> {
     emailCtrl.dispose();
     passCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _openExternalUrl(String url) async {
+    final uri = Uri.parse(url);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Unable to open link")),
+      );
+    }
   }
 
   Future<void> _saveTokenAfterSession() async {
@@ -571,6 +586,57 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Widget _legalText() {
+  final linkStyle = const TextStyle(
+    color: JinnTvTheme.pink,
+    fontSize: 11.8,
+    fontWeight: FontWeight.w700,
+    decoration: TextDecoration.underline,
+    decorationColor: JinnTvTheme.pink,
+  );
+
+  final baseStyle = TextStyle(
+    color: Colors.white.withOpacity(.48),
+    fontSize: 11.5,
+    height: 1.5,
+  );
+
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 10),
+    child: Text.rich(
+      TextSpan(
+        style: baseStyle,
+        children: [
+          const TextSpan(text: 'By continuing, you agree to our '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: GestureDetector(
+              onTap: () => _openExternalUrl(termsUrl),
+              child: Text(
+                'Terms of Use',
+                style: linkStyle,
+              ),
+            ),
+          ),
+          const TextSpan(text: ' and '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: GestureDetector(
+              onTap: () => _openExternalUrl(privacyPolicyUrl),
+              child: Text(
+                'Privacy Policy',
+                style: linkStyle,
+              ),
+            ),
+          ),
+          const TextSpan(text: '.'),
+        ],
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
+}
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -871,15 +937,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'By continuing, you agree to JinnTV terms and policies.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(.42),
-                          fontSize: 11.5,
-                        ),
-                      ),
+                      const SizedBox(height: 18),
+                      _legalText(),
                     ],
                   ),
                 ),
