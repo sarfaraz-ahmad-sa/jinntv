@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -853,9 +854,8 @@ class _SignupScreenState extends State<SignupScreen> {
                                                   BorderRadius.circular(16),
                                             ),
                                           ),
-                                          onPressed: _isLoading
-                                              ? null
-                                              : _createAccount,
+                                          onPressed:
+                                              _isLoading ? null : _createAccount,
                                           child: _isLoading
                                               ? const SizedBox(
                                                   width: 22,
@@ -905,8 +905,10 @@ class _SignupScreenState extends State<SignupScreen> {
                                     ),
                                     const SizedBox(height: 20),
                                     _googleButton(),
-                                    const SizedBox(height: 12),
-                                    _appleButton(),
+                                    if (!kIsWeb && Platform.isIOS) ...[
+                                      const SizedBox(height: 12),
+                                      _appleButton(),
+                                    ],
                                     const SizedBox(height: 18),
                                     Row(
                                       mainAxisAlignment:
