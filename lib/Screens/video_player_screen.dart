@@ -46,7 +46,11 @@ class SubtitleTrack {
     final code = s(j['code']);
     final label = s(j['label']).isEmpty ? code.toUpperCase() : s(j['label']);
     return SubtitleTrack(
-        code: code, label: label, url: s(j['url']), isDefault: b(j['is_default']));
+      code: code,
+      label: label,
+      url: s(j['url']),
+      isDefault: b(j['is_default']),
+    );
   }
 
   bool get isValid => code.isNotEmpty && url.isNotEmpty;
@@ -75,7 +79,11 @@ class AudioTrack {
     final code = s(j['code']);
     final label = s(j['label']).isEmpty ? code.toUpperCase() : s(j['label']);
     return AudioTrack(
-        code: code, label: label, url: s(j['url']), isDefault: b(j['is_default']));
+      code: code,
+      label: label,
+      url: s(j['url']),
+      isDefault: b(j['is_default']),
+    );
   }
 
   bool get isValid => code.isNotEmpty && url.isNotEmpty;
@@ -143,7 +151,12 @@ class EpisodeItem {
     final keywords = _s(j["page_meta_keywords"]);
     final parsedTags = keywords.isEmpty
         ? const <String>[]
-        : keywords.split(",").map((e) => e.trim()).where((e) => e.isNotEmpty).take(12).toList();
+        : keywords
+            .split(",")
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .take(12)
+            .toList();
 
     final subtitleRaw = (j["subtitle_tracks"] as List?) ?? const [];
     final audioRaw = (j["audio_tracks"] as List?) ?? const [];
@@ -176,11 +189,15 @@ class EpisodeItem {
       dislikeCount: _int(j["dislike_count"]),
       subscribeCount: _int(j["subscribe_count"]),
       subscribeEnabled: _bool(j["subscribe_enabled"]),
-      subscribeLabel: _s(j["subscribe_label"]).isEmpty ? "Subscribe" : _s(j["subscribe_label"]),
+      subscribeLabel:
+          _s(j["subscribe_label"]).isEmpty ? "Subscribe" : _s(j["subscribe_label"]),
       subscribeUrl: _s(j["subscribe_url"]),
-      myReaction: _s(j["my_reaction"]).isEmpty ? "none" : _s(j["my_reaction"]).toLowerCase(),
+      myReaction: _s(j["my_reaction"]).isEmpty
+          ? "none"
+          : _s(j["my_reaction"]).toLowerCase(),
       isSubscribed: _bool(j["is_subscribed"]),
-      defaultLanguage: _s(j["default_language"]).isEmpty ? "en" : _s(j["default_language"]),
+      defaultLanguage:
+          _s(j["default_language"]).isEmpty ? "en" : _s(j["default_language"]),
       subtitleTracks: subtitles,
       audioTracks: audios,
     );
@@ -188,8 +205,7 @@ class EpisodeItem {
 
   bool get isPlayable {
     final yt = (youtubeId ?? "").trim();
-    final mp4 = (mp4Url ?? "").trim();
-    return yt.isNotEmpty || mp4.isNotEmpty;
+    return yt.isNotEmpty;
   }
 
   bool get hasLanguageOptions => subtitleTracks.isNotEmpty || audioTracks.isNotEmpty;
@@ -227,37 +243,31 @@ class VideoPlayerScreen extends StatefulWidget {
 
 class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     with WidgetsBindingObserver {
-  // ── player state ──
   PlayerMode _mode = PlayerMode.none;
   YoutubePlayerController? _yt;
   VideoPlayerController? _vp;
   bool loading = true;
   String? err;
 
-  // ── generation guard ──
   int _loadGen = 0;
   bool _popping = false;
   bool _disposed = false;
   bool _navigatingAway = false;
 
-  // ── stats ──
   Timer? _debounceStats;
   int _views = 0;
   int _likes = 0;
   int _dislikes = 0;
   int _comments = 0;
 
-  // ── subscribe ──
   bool _subscribeEnabled = false;
   String _subscribeLabel = "Subscribe";
   String? _subscribeUrl;
   int _subscribeCount = 0;
 
-  // ── meta ──
   DateTime? _publishedAt;
   int _matchPercent = 0;
 
-  // ── interaction flags ──
   bool _liked = false;
   bool _disliked = false;
   bool _addedToList = false;
@@ -265,24 +275,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   bool _savingReaction = false;
   bool _savingSubscribe = false;
 
-  // ── language ──
   String _selectedSubtitleCode = "en";
   String _selectedAudioCode = "en";
   bool _captionsEnabled = true;
 
-  // ── data ──
   late EpisodeItem _current;
   List<EpisodeItem> _apiEpisodes = [];
   List<EpisodeItem> _apiRelated = [];
 
-  static const Color _accent = Colors.white; // YouTube red
+  static const Color _accent = Colors.white;
 
   List<EpisodeItem> get _episodes =>
       _apiEpisodes.isNotEmpty ? _apiEpisodes : (widget.moreEpisodes ?? const []);
   List<EpisodeItem> get _moreLike =>
       _apiRelated.isNotEmpty ? _apiRelated : (widget.moreLikeThis ?? const []);
-
-  // ── lifecycle ──────────────────────────────────────────────────────────────
 
   @override
   void initState() {
@@ -308,7 +314,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _subscribeCount = _current.subscribeCount;
     _subscribeEnabled = _current.subscribeEnabled;
     _subscribeLabel = _current.subscribeLabel;
-    _subscribeUrl = _current.subscribeUrl.trim().isEmpty ? null : _current.subscribeUrl;
+    _subscribeUrl =
+        _current.subscribeUrl.trim().isEmpty ? null : _current.subscribeUrl;
     _liked = _current.myReaction == "like";
     _disliked = _current.myReaction == "dislike";
     _isSubscribed = _current.isSubscribed;
@@ -346,16 +353,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _pauseAll() {
-    try { _yt?.pause(); } catch (_) {}
-    try { _vp?.pause(); } catch (_) {}
+    try {
+      _yt?.pause();
+    } catch (_) {}
+    try {
+      _vp?.pause();
+    } catch (_) {}
   }
 
   void _lockPortrait() {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
-
-  // ── auth ──────────────────────────────────────────────────────────────────
 
   Future<String?> _getUserId() async {
     final id = await DBHelper.getActiveUserId();
@@ -373,8 +382,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
-  // ── API ───────────────────────────────────────────────────────────────────
-
   Future<void> _fetchVideoDetail(int gen) async {
     final vid = _current.videoId ?? widget.videoId;
     if (vid == null || vid <= 0) return;
@@ -382,7 +389,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final userId = await _getUserId();
     if (_disposed || gen != _loadGen) return;
 
-    if (userId == null) { _goToLogin(); return; }
+    if (userId == null) {
+      _goToLogin();
+      return;
+    }
 
     final uri = Uri.parse(
       "https://jinntv.com/api_forApp/video_detail.php?vid=$vid&user_id=$userId",
@@ -418,16 +428,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     final SubtitleTrack? defaultSub = current.subtitleTracks
         .cast<SubtitleTrack?>()
-        .firstWhere((e) => e?.isDefault == true,
-            orElse: () => current.subtitleTracks.isNotEmpty
-                ? current.subtitleTracks.first
-                : null);
+        .firstWhere(
+          (e) => e?.isDefault == true,
+          orElse: () =>
+              current.subtitleTracks.isNotEmpty ? current.subtitleTracks.first : null,
+        );
 
     final AudioTrack? defaultAudio = current.audioTracks
         .cast<AudioTrack?>()
-        .firstWhere((e) => e?.isDefault == true,
-            orElse: () =>
-                current.audioTracks.isNotEmpty ? current.audioTracks.first : null);
+        .firstWhere(
+          (e) => e?.isDefault == true,
+          orElse: () => current.audioTracks.isNotEmpty ? current.audioTracks.first : null,
+        );
 
     if (!mounted || gen != _loadGen) return;
     setState(() {
@@ -439,7 +451,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _subscribeCount = current.subscribeCount;
       _subscribeEnabled = current.subscribeEnabled;
       _subscribeLabel = current.subscribeLabel;
-      _subscribeUrl = current.subscribeUrl.trim().isEmpty ? null : current.subscribeUrl.trim();
+      _subscribeUrl =
+          current.subscribeUrl.trim().isEmpty ? null : current.subscribeUrl.trim();
       _liked = current.myReaction == "like";
       _disliked = current.myReaction == "dislike";
       _isSubscribed = current.isSubscribed;
@@ -450,7 +463,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   Future<void> _load() async {
     final gen = ++_loadGen;
-    if (!_disposed) setState(() { loading = true; err = null; });
+    if (!_disposed) {
+      setState(() {
+        loading = true;
+        err = null;
+      });
+    }
 
     try {
       await _fetchVideoDetail(gen);
@@ -465,7 +483,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       setState(() => loading = false);
     } catch (e) {
       if (!mounted || gen != _loadGen) return;
-      setState(() { loading = false; err = e.toString(); });
+      setState(() {
+        loading = false;
+        err = e.toString();
+      });
     }
   }
 
@@ -480,7 +501,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _mode = PlayerMode.none;
 
     final youtubeId = (_current.youtubeId ?? "").trim();
-    final mp4Url = (_current.mp4Url ?? "").trim();
 
     if (youtubeId.isNotEmpty) {
       _yt = YoutubePlayerController(
@@ -490,7 +510,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           mute: false,
           enableCaption: _captionsEnabled,
           forceHD: true,
-          useHybridComposition: true, // 🔑 performance boost
+          useHybridComposition: true,
         ),
       );
       _mode = PlayerMode.youtube;
@@ -498,22 +518,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       return;
     }
 
-    if (mp4Url.isNotEmpty) {
-      final c = VideoPlayerController.networkUrl(
-        Uri.parse(mp4Url),
-        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
-      );
-      _vp = c;
-      await c.initialize();
-      if (_disposed || gen != _loadGen) return;
-      await c.setLooping(true);
-      await WakelockPlus.enable();
-      await c.play();
-      _mode = PlayerMode.mp4;
-      return;
-    }
-
-    throw Exception("No playable source");
+    throw Exception("This video is not available for in-app playback.");
   }
 
   void _scheduleStatsFetch(int gen) {
@@ -566,7 +571,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     } catch (_) {}
   }
 
-  int _calcMatchPercent({required int views, required int likes, required int comments}) {
+  int _calcMatchPercent({
+    required int views,
+    required int likes,
+    required int comments,
+  }) {
     if (views <= 0) return 0;
     double score = (likes / views * 9000) + (comments / views * 12000);
     int pct = score.round().clamp(0, 99);
@@ -574,8 +583,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (views < 50) pct = min(pct, 65);
     return pct;
   }
-
-  // ── actions ───────────────────────────────────────────────────────────────
 
   Future<void> _handleBack() async {
     if (_popping) return;
@@ -593,20 +600,29 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _share() {
-    final id = (_current.youtubeId ?? "").trim();
-    if (id.isNotEmpty) {
-      Share.share("https://www.youtube.com/watch?v=$id");
+    final youtubeId = (_current.youtubeId ?? "").trim();
+    final videoId = (_current.videoId ?? 0);
+
+    if (youtubeId.isNotEmpty) {
+      Share.share("https://www.youtube.com/watch?v=$youtubeId");
       return;
     }
-    final mp4 = (_current.mp4Url ?? "").trim();
-    if (mp4.isNotEmpty) Share.share(mp4);
+
+    if (videoId > 0) {
+      Share.share("https://www.jinntv.com/watch/$videoId");
+      return;
+    }
+
+    _snack("Share link not available");
   }
 
   Future<void> _openYoutubeFullScreen() async {
     final yt = _yt;
     final youtubeId = (_current.youtubeId ?? "").trim();
     if (yt == null || youtubeId.isEmpty) return;
-    try { yt.pause(); } catch (_) {}
+    try {
+      yt.pause();
+    } catch (_) {}
 
     await Navigator.of(context).push(
       PageRouteBuilder(
@@ -623,18 +639,25 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final vp = _vp;
     if (vp == null || !vp.value.isInitialized) return;
     final wasPlaying = vp.value.isPlaying;
-    if (wasPlaying) { try { await vp.pause(); } catch (_) {} }
+    if (wasPlaying) {
+      try {
+        await vp.pause();
+      } catch (_) {}
+    }
 
     await Navigator.of(context).push(
       PageRouteBuilder(
         opaque: true,
         transitionDuration: const Duration(milliseconds: 200),
-        pageBuilder: (_, __, ___) => Mp4FullScreenPage(controller: vp, accent: _accent),
+        pageBuilder: (_, __, ___) =>
+            Mp4FullScreenPage(controller: vp, accent: _accent),
       ),
     );
 
     if (!_disposed && mounted) {
-      try { await vp.play(); } catch (_) {}
+      try {
+        await vp.play();
+      } catch (_) {}
     }
   }
 
@@ -642,10 +665,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final vid = _current.videoId ?? widget.videoId;
     if (vid == null || vid <= 0) return;
     if ((action == "like" || action == "dislike") && _savingReaction) return;
-    if ((action == "subscribe" || action == "unsubscribe") && _savingSubscribe) return;
+    if ((action == "subscribe" || action == "unsubscribe") && _savingSubscribe) {
+      return;
+    }
 
     final userId = await _getUserId();
-    if (userId == null) { if (!mounted) return; _goToLogin(); return; }
+    if (userId == null) {
+      if (!mounted) return;
+      _goToLogin();
+      return;
+    }
 
     setState(() {
       if (action == "like" || action == "dislike") _savingReaction = true;
@@ -670,9 +699,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
       final decoded = jsonDecode(res.body);
       if (decoded is! Map || decoded["ok"] != true) {
-        _snack(decoded is Map
-            ? (decoded["message"]?.toString() ?? "Action failed")
-            : "Action failed");
+        _snack(
+          decoded is Map
+              ? (decoded["message"]?.toString() ?? "Action failed")
+              : "Action failed",
+        );
         return;
       }
 
@@ -691,14 +722,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     } catch (e) {
       if (mounted) _snack("Network error: $e");
     } finally {
-      if (mounted) setState(() { _savingReaction = false; _savingSubscribe = false; });
+      if (mounted) {
+        setState(() {
+          _savingReaction = false;
+          _savingSubscribe = false;
+        });
+      }
     }
   }
 
   void _snack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _openItem(EpisodeItem item) async {
@@ -783,8 +818,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                         await _load();
                       }
                     },
-                    title: const Text("Show Subtitles",
-                        style: TextStyle(color: Colors.white, fontSize: 14)),
+                    title: const Text(
+                      "Show Subtitles",
+                      style: TextStyle(color: Colors.white, fontSize: 14),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   _sheetLabel("Subtitle Language"),
@@ -798,7 +835,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                         label: t.label,
                         selected: sel,
                         accent: _accent,
-                        onTap: () { setState(() => _selectedSubtitleCode = t.code); setM(() {}); },
+                        onTap: () {
+                          setState(() => _selectedSubtitleCode = t.code);
+                          setM(() {});
+                        },
                       );
                     }).toList(),
                   ),
@@ -833,45 +873,30 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
-  Widget _sheetLabel(String text) => Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white54,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.8,
-        ),
-      );
+  Widget _sheetLabel(String text) => const Text(
+        "",
+      ).copyWithText(text);
 
   Future<void> _switchAudioTrack(AudioTrack track) async {
-    if (_mode != PlayerMode.mp4) return;
-    final pos = _vp?.value.position ?? Duration.zero;
-    final wasPlaying = _vp?.value.isPlaying ?? false;
-    try { await _vp?.pause(); } catch (_) {}
-    try { await _vp?.dispose(); } catch (_) {}
-
-    final c = VideoPlayerController.networkUrl(Uri.parse(track.url));
-    _vp = c;
-    await c.initialize();
-    await c.seekTo(pos);
-    if (wasPlaying) await c.play();
-    if (!mounted) return;
-    setState(() {});
+    _snack("Alternate audio is not available in this player mode.");
   }
-
-  // ── build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
-      onWillPop: () async { await _handleBack(); return false; },
+      onWillPop: () async {
+        await _handleBack();
+        return false;
+      },
       child: Scaffold(
         backgroundColor: const Color(0xFF0F0F0F),
         appBar: _buildAppBar(),
         body: Stack(
           children: [
             if (loading)
-              const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)),
+              const Center(
+                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+              ),
             if (!loading && err != null) _buildError(err!),
             if (!loading && err == null) _buildBody(),
           ],
@@ -919,9 +944,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             children: [
               const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
               const SizedBox(height: 12),
-              Text(e,
-                  style: const TextStyle(color: Colors.white70),
-                  textAlign: TextAlign.center),
+              Text(
+                e,
+                style: const TextStyle(color: Colors.white70),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
               TextButton.icon(
                 onPressed: _load,
@@ -952,8 +979,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
-  // ── Hero ──────────────────────────────────────────────────────────────────
-
   Widget _buildHero() {
     return VideoHeroPlayer(
       mode: _mode,
@@ -965,8 +990,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       onYoutubeFullscreen: _openYoutubeFullScreen,
     );
   }
-
-  // ── Info ──────────────────────────────────────────────────────────────────
 
   Widget _buildInfoSection() {
     final year = _publishedAt?.year;
@@ -1008,11 +1031,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                     ),
                   ),
                 ),
-              Text(_fmtViews(_views),
-                  style: const TextStyle(color: Colors.white54, fontSize: 13)),
+              Text(
+                _fmtViews(_views),
+                style: const TextStyle(color: Colors.white54, fontSize: 13),
+              ),
               if (year != null)
-                Text("$year",
-                    style: const TextStyle(color: Colors.white38, fontSize: 13)),
+                Text(
+                  "$year",
+                  style: const TextStyle(color: Colors.white38, fontSize: 13),
+                ),
               _hdBadge(),
             ],
           ),
@@ -1027,12 +1054,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           border: Border.all(color: Colors.white30),
           borderRadius: BorderRadius.circular(4),
         ),
-        child: const Text("HD",
-            style: TextStyle(
-                color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w700)),
+        child: const Text(
+          "HD",
+          style: TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w700),
+        ),
       );
-
-  // ── Action Row ────────────────────────────────────────────────────────────
 
   Widget _buildActionRow() {
     return Padding(
@@ -1042,7 +1068,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         physics: const BouncingScrollPhysics(),
         child: Row(
           children: [
-            // Like
             _ReactionBtn(
               icon: _liked ? Icons.thumb_up : Icons.thumb_up_outlined,
               label: _fmt(_likes),
@@ -1052,13 +1077,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               onTap: () => _saveAction("like"),
             ),
             const SizedBox(width: 2),
-            // Divider between like/dislike
             Container(
-              width: 1, height: 24,
+              width: 1,
+              height: 24,
               color: Colors.white12,
               margin: const EdgeInsets.symmetric(horizontal: 4),
             ),
-            // Dislike
             _ReactionBtn(
               icon: _disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
               label: _fmt(_dislikes),
@@ -1068,17 +1092,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               onTap: () => _saveAction("dislike"),
             ),
             const SizedBox(width: 8),
-            // Share
             _ActionChip(
               icon: Icons.share_outlined,
               label: "Share",
               onTap: _share,
             ),
             const SizedBox(width: 8),
-            // My List
             _ActionChip(
               icon: _addedToList ? Icons.check : Icons.add,
-              label: "Save",
+              label: "My List",
               active: _addedToList,
               onTap: () => setState(() => _addedToList = !_addedToList),
             ),
@@ -1112,8 +1134,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       ),
     );
   }
-
-  // ── Description & Tags ────────────────────────────────────────────────────
 
   Widget _buildDescriptionAndTags() {
     final desc = (_current.description ?? widget.description ?? "").trim();
@@ -1157,8 +1177,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         ),
       );
 
-  // ── More Episodes ─────────────────────────────────────────────────────────
-
   Widget _buildMoreEpisodes() {
     final list = _episodes.where((e) => e.isPlayable).toList();
     if (list.isEmpty) return const SizedBox.shrink();
@@ -1171,7 +1189,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           child: Row(
             children: [
               Container(
-                width: 3, height: 18,
+                width: 3,
+                height: 18,
                 decoration: BoxDecoration(
                   color: _accent,
                   borderRadius: BorderRadius.circular(2),
@@ -1204,8 +1223,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
-  // ── Related Videos ────────────────────────────────────────────────────────
-
   Widget _buildRelatedVideos() {
     final list = _moreLike.where((e) => e.isPlayable).toList();
     if (list.isEmpty) return const SizedBox.shrink();
@@ -1219,7 +1236,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           child: Row(
             children: [
               Container(
-                width: 3, height: 18,
+                width: 3,
+                height: 18,
                 decoration: BoxDecoration(
                   color: Colors.white30,
                   borderRadius: BorderRadius.circular(2),
@@ -1250,8 +1268,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
-
   String _fmt(int n) {
     if (n >= 1000000) return "${(n / 1000000).toStringAsFixed(1)}M";
     if (n >= 1000) return "${(n / 1000).toStringAsFixed(1)}K";
@@ -1265,10 +1281,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     return "$n views";
   }
 }
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Sub-widgets (extracted for performance — only rebuild what changes)
-// ══════════════════════════════════════════════════════════════════════════════
 
 class _ReactionBtn extends StatelessWidget {
   final IconData icon;
@@ -1517,8 +1529,6 @@ class _ChipBtn extends StatelessWidget {
   }
 }
 
-// ── Episode Tile ──────────────────────────────────────────────────────────────
-
 class _EpisodeTile extends StatelessWidget {
   final EpisodeItem ep;
   final Color accent;
@@ -1539,7 +1549,6 @@ class _EpisodeTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Thumbnail
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: SizedBox(
@@ -1559,7 +1568,6 @@ class _EpisodeTile extends StatelessWidget {
                         errorWidget: (_, __, ___) =>
                             const Icon(Icons.image, color: Colors.white24),
                       ),
-                    // Play icon overlay
                     Center(
                       child: Container(
                         padding: const EdgeInsets.all(6),
@@ -1575,7 +1583,6 @@ class _EpisodeTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            // Info
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1622,8 +1629,6 @@ class _EpisodeTile extends StatelessWidget {
     );
   }
 }
-
-// ── Related Tile ──────────────────────────────────────────────────────────────
 
 class _RelatedTile extends StatelessWidget {
   final EpisodeItem video;
@@ -1693,5 +1698,21 @@ class _RelatedTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+extension on Widget {
+  Widget copyWithText(String text) {
+    if (this is Text) {
+      final t = this as Text;
+      return Text(
+        text,
+        style: t.style,
+        textAlign: t.textAlign,
+        overflow: t.overflow,
+        maxLines: t.maxLines,
+      );
+    }
+    return this;
   }
 }
