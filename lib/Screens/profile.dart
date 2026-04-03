@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
 import '../db/db_helper.dart';
 import 'login.dart';
 import 'notifications_screen.dart';
@@ -16,6 +19,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _saving = false;
   bool _isEditing = false;
   bool _navigatingAway = false;
+  bool _deletingAccount = false;
 
   String? _userId;
   Map<String, dynamic>? _user;
@@ -39,7 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadProfile({bool initial = false}) async {
-    if (!mounted || _saving || _navigatingAway) return;
+    if (!mounted || _saving || _navigatingAway || _deletingAccount) return;
 
     if (initial) {
       setState(() => _loading = true);
@@ -93,7 +97,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
-    if (_userId == null || _saving || _navigatingAway) return;
+    if (_userId == null || _saving || _navigatingAway || _deletingAccount) {
+      return;
+    }
 
     final name = _nameCtrl.text.trim();
     final email = _emailCtrl.text.trim();
@@ -150,8 +156,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    if (_userId == null || _saving || _deletingAccount || _navigatingAway) {
+      return;
+    }
+
+    final email = (_user?['email'] ?? '').toString();
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      barrierDismissible: !_deletingAccount,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete Account'),
+        content: const Text(
+          'Are you sure you want to permanently delete your account?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _deletingAccount = true);
+
+    try {
+      final res = await http.post(
+        Uri.parse('https://jinntv.com/api_forApp/delete_account.php'),
+        body: {
+          'user_id': _userId!,
+          'email': email,
+          'reason': 'User requested account deletion from app',
+        },
+      );
+
+      final dynamic data = jsonDecode(res.body);
+
+      if (data is Map && data['status'] == 'success') {
+        await DBHelper.logout();
+
+        if (!mounted) return;
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+      } else {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              (data is Map ? data['message'] : null)?.toString() ??
+                  'Delete failed',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      await DBHelper.addLog("Delete account error: $e");
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to delete account')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deletingAccount = false);
+      }
+    }
+  }
+
   Future<void> _logout() async {
-    if (_saving) return;
+    if (_saving || _deletingAccount) return;
     _navigatingAway = true;
     await DBHelper.logout();
     if (!mounted) return;
@@ -175,7 +262,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<bool> _onWillPop() async {
-    if (_saving) return false;
+    if (_saving || _deletingAccount) return false;
     _navigatingAway = true;
     return true;
   }
@@ -210,7 +297,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
-        enabled: !_saving,
+        enabled: !_saving && !_deletingAccount,
         style: const TextStyle(
           color: Colors.white,
           fontSize: 15,
@@ -295,14 +382,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    bool destructive = false,
   }) {
+    final Color titleColor = destructive ? Colors.redAccent : Colors.white;
+    final Color subtitleColor = destructive
+        ? Colors.redAccent.withOpacity(.75)
+        : Colors.white.withOpacity(.65);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: _saving ? null : onTap,
+          onTap: (_saving || _deletingAccount) ? null : onTap,
           child: Ink(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -315,11 +408,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   width: 46,
                   height: 46,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [Color(0xff7C3AED), Color(0xffEC4899)],
-                    ),
+                    gradient: destructive
+                        ? const LinearGradient(
+                            colors: [Color(0xffEF4444), Color(0xffDC2626)],
+                          )
+                        : const LinearGradient(
+                            colors: [Color(0xff7C3AED), Color(0xffEC4899)],
+                          ),
                   ),
                   child: Icon(icon, color: Colors.white),
                 ),
@@ -330,8 +427,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: titleColor,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -340,7 +437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         subtitle,
                         style: TextStyle(
-                          color: Colors.white.withOpacity(.65),
+                          color: subtitleColor,
                           fontSize: 12,
                         ),
                       ),
@@ -429,7 +526,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Row(
                             children: [
                               IconButton(
-                                onPressed: _saving
+                                onPressed: (_saving || _deletingAccount)
                                     ? null
                                     : () {
                                         _navigatingAway = true;
@@ -460,7 +557,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ),
                               IconButton(
-                                onPressed: _saving
+                                onPressed: (_saving || _deletingAccount)
                                     ? null
                                     : () {
                                         setState(() {
@@ -598,8 +695,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       label: 'Email Address',
                                       controller: _emailCtrl,
                                       icon: Icons.mail_outline_rounded,
-                                      keyboardType:
-                                          TextInputType.emailAddress,
+                                      keyboardType: TextInputType.emailAddress,
                                     ),
                                     _buildField(
                                       label: 'Phone Number',
@@ -719,6 +815,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       );
                                     },
                                   ),
+                                  _menuTile(
+                                    icon: Icons.delete_forever_outlined,
+                                    title: 'Delete Account',
+                                    subtitle:
+                                        'Permanently remove your account',
+                                    destructive: true,
+                                    onTap: _deleteAccount,
+                                  ),
                                 ],
                               ),
                             ),
@@ -727,9 +831,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
-                              onPressed: _saving ? null : _logout,
-                              icon: const Icon(Icons.logout_rounded),
-                              label: const Text('Logout'),
+                              onPressed: (_saving || _deletingAccount)
+                                  ? null
+                                  : _logout,
+                              icon: _deletingAccount
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.logout_rounded),
+                              label: Text(
+                                _deletingAccount ? 'Processing...' : 'Logout',
+                              ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 side: BorderSide(
