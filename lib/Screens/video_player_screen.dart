@@ -19,8 +19,6 @@ import '../db/db_helper.dart';
 import 'login.dart';
 import 'video_hero_player.dart';
 
-const String kYouTubeApiKey = "AIzaSyDbjc5NU_fXtSRevHe-1QIKBxyh765H8mc";
-
 // ── Models ────────────────────────────────────────────────────────────────────
 
 class SubtitleTrack {
@@ -531,13 +529,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _fetchYoutubeStats(int gen) async {
     final id = (_current.youtubeId ?? "").trim();
     if (id.isEmpty || _disposed || gen != _loadGen) return;
-    if (kYouTubeApiKey.contains("PASTE_YOUR")) return;
+    // if (kYouTubeApiKey.contains("PASTE_YOUR")) return;
 
     try {
+        final apiKey = await DBHelper.getYoutubeApiKey(); // ← server se aayega
+  if (apiKey == null || apiKey.isEmpty) return;
       final uri = Uri.https("www.googleapis.com", "/youtube/v3/videos", {
         "part": "statistics,snippet",
         "id": id,
-        "key": kYouTubeApiKey,
+        "key": apiKey,
       });
       final res = await http.get(uri).timeout(const Duration(seconds: 8));
       if (_disposed || gen != _loadGen || res.statusCode != 200) return;
