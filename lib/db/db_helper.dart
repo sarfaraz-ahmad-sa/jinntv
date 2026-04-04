@@ -440,6 +440,31 @@ static Future<Map<String, dynamic>?> fetchUser(String userId) async {
   };
 }
 
+// db_helper.dart mein add karo
+static String? _youtubeApiKey; // in-memory cache
+
+static Future<String?> getYoutubeApiKey() async {
+  if (_youtubeApiKey != null) return _youtubeApiKey;
+
+  final userId = await getActiveUserId();
+  if (userId == null) return null;
+
+  try {
+    final res = await http.post(
+      Uri.parse('https://jinntv.com/api_forApp/get_app_config.php'),
+      body: {'user_id': userId},
+    ).timeout(const Duration(seconds: 8));
+
+    final decoded = jsonDecode(res.body);
+    if (decoded is Map && decoded['ok'] == true) {
+      _youtubeApiKey = decoded['data']['youtube_api_key']?.toString();
+      return _youtubeApiKey;
+    }
+  } catch (_) {}
+
+  return null;
+}
+
   // ================= LOGS =================
   static Future<void> addLog(String message) async {
     final database = await db;
