@@ -13,6 +13,7 @@ import '../SupportUs.dart';
 import '../AboutUs.dart';
 import '../SearchScreen.dart';
 import '../MyPlayListScreen.dart';
+import '../sql_logs_screen.dart';
 import '../../db/db_helper.dart';
 
 class SocialLinkModel {
@@ -53,11 +54,29 @@ class MoreScreen extends StatefulWidget {
 class _MoreScreenState extends State<MoreScreen> {
   bool _loadingSocial = true;
   List<SocialLinkModel> _socialLinks = [];
+  String _userEmail = ''; // ── admin check
+
+  // ── Admin check ──────────────────────────────────────────────────────────
+  bool get _isAdmin {
+    return _userEmail == 'support@cartzlink.com' ||
+        _userEmail == 'sarfaraz@cartzlink.com';
+  }
 
   @override
   void initState() {
     super.initState();
+    _loadUserEmail();
     _loadSocialLinks();
+  }
+
+  // ── Fetch logged-in user email from session ───────────────────────────────
+  Future<void> _loadUserEmail() async {
+    final session = await DBHelper.getSession();
+    if (!mounted) return;
+    setState(() {
+      _userEmail =
+          (session?['email'] ?? '').toString().toLowerCase().trim();
+    });
   }
 
   Future<void> _loadSocialLinks() async {
@@ -81,7 +100,8 @@ class _MoreScreenState extends State<MoreScreen> {
       }
 
       final response = await http.post(
-        Uri.parse('https://jinntv.com/api_forApp/get_more_menu_social_links.php'),
+        Uri.parse(
+            'https://jinntv.com/api_forApp/get_more_menu_social_links.php'),
         headers: {
           'Accept': 'application/json',
         },
@@ -99,7 +119,8 @@ class _MoreScreenState extends State<MoreScreen> {
           final List items = decoded['data'] as List;
 
           final parsed = items
-              .map((e) => SocialLinkModel.fromJson(Map<String, dynamic>.from(e)))
+              .map((e) =>
+                  SocialLinkModel.fromJson(Map<String, dynamic>.from(e)))
               .toList()
             ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
@@ -213,7 +234,8 @@ class _MoreScreenState extends State<MoreScreen> {
                         subtitle: "Find videos quickly",
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const SearchScreen()),
+                          MaterialPageRoute(
+                              builder: (_) => const SearchScreen()),
                         ),
                       ),
                       _divider(),
@@ -229,6 +251,22 @@ class _MoreScreenState extends State<MoreScreen> {
                           ),
                         ),
                       ),
+                      // ── Admin only ────────────────────────────────────
+                      if (_isAdmin) ...[
+                        _divider(),
+                        _moreTile(
+                          context,
+                          icon: Icons.receipt_long_outlined,
+                          title: 'App Logs',
+                          subtitle: 'See SQL and API logs',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const SqlLogsScreen()),
+                          ),
+                        ),
+                      ],
+                      // ─────────────────────────────────────────────────
                     ],
                   ),
 
@@ -295,18 +333,19 @@ class _MoreScreenState extends State<MoreScreen> {
                           ),
                         ),
                       ),
-                        _divider(),
-                        _moreTile(
+                      _divider(),
+                      _moreTile(
                         context,
                         icon: Icons.privacy_tip_outlined,
                         title: "App Privacy Policy",
                         subtitle: "Read our app policy",
                         onTap: () async {
-                          final uri = Uri.parse("https://www.jinntv.com/app-privacy-policy");
-                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          final uri = Uri.parse(
+                              "https://www.jinntv.com/app-privacy-policy");
+                          await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
                         },
                       ),
-
                     ],
                   ),
 
@@ -399,15 +438,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
     for (int i = 0; i < _socialLinks.length; i++) {
       final item = _socialLinks[i];
-
-      widgets.add(
-        _social(
-          _getSocialIcon(item.iconKey),
-          item.title,
-          item.url,
-        ),
-      );
-
+      widgets.add(_social(_getSocialIcon(item.iconKey), item.title, item.url));
       if (i != _socialLinks.length - 1) {
         widgets.add(_divider());
       }
@@ -610,7 +641,8 @@ class _MoreScreenState extends State<MoreScreen> {
         subtitle,
         style: TextStyle(color: subColor, fontSize: 12),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+      trailing:
+          const Icon(Icons.chevron_right_rounded, color: Colors.white38),
     );
   }
 
@@ -634,17 +666,6 @@ class _MoreScreenState extends State<MoreScreen> {
           fontWeight: FontWeight.w700,
         ),
       ),
-      // subtitle: Text(
-      //   url,
-      //   maxLines: 1,
-      //   overflow: TextOverflow.ellipsis,
-      //   style: const TextStyle(color: Colors.white54, fontSize: 12),
-      // ),
-      // trailing: const Icon(
-      //   Icons.open_in_new_rounded,
-      //   color: Colors.white38,
-      //   size: 18,
-      // ),
     );
   }
 
@@ -711,7 +732,7 @@ class _LogoutDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  "You’ll need to sign in again to access your account.",
+                  "You'll need to sign in again to access your account.",
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white60),
                 ),
