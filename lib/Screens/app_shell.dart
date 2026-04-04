@@ -7,7 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:http/http.dart' as http;
 
 import '../services/notification_service.dart';
-
+import 'app_update_checker.dart';
 import '../db/db_helper.dart';
 
 import 'home.dart';
@@ -27,6 +27,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
   StreamSubscription<String>? _tokenRefreshSub;
+  bool _checkedForUpdate = false;
 
   static const Color _bg = Color(0xFF0B0F14);
 
@@ -41,6 +42,13 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_checkedForUpdate) {
+        _checkedForUpdate = true;
+        AppUpdateChecker.check(context);
+      }
+    });
+
     _ensureFirebaseTokenForLoggedInUser();
 
     NotificationService.instance.init(context);
@@ -54,7 +62,6 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _ensureFirebaseTokenForLoggedInUser() async {
-    // ✅ Only on Android/iOS
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
 
     final userId = await DBHelper.getUserIdInt();
@@ -63,7 +70,8 @@ class _AppShellState extends State<AppShell> {
     await _saveFirebaseToken(userId);
 
     await _tokenRefreshSub?.cancel();
-    _tokenRefreshSub = FirebaseMessaging.instance.onTokenRefresh.listen((_) async {
+    _tokenRefreshSub =
+        FirebaseMessaging.instance.onTokenRefresh.listen((_) async {
       final uid = await DBHelper.getUserIdInt();
       if (uid != null && uid > 0) {
         await _saveFirebaseToken(uid);
@@ -80,7 +88,7 @@ class _AppShellState extends State<AppShell> {
       body: {
         "user_id": userId.toString(),
         "fcm_token": token,
-        "device": "android",
+        "device": Platform.isIOS ? "ios" : "android",
       },
     );
 
