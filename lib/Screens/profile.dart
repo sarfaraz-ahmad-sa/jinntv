@@ -28,6 +28,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _phoneCtrl = TextEditingController();
 
+  // ── Admin check ──────────────────────────────────────────────────────────
+  bool get _isAdmin {
+    final email = (_user?['email'] ?? '').toString().toLowerCase().trim();
+    return email == 'support@cartzlink.com' ||
+        email == 'sarfaraz@cartzlink.com';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -801,20 +808,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       );
                                     },
                                   ),
-                                  _menuTile(
-                                    icon: Icons.receipt_long_outlined,
-                                    title: 'App Logs',
-                                    subtitle: 'See SQL and API logs',
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const SqlLogsScreen(),
-                                        ),
-                                      );
-                                    },
-                                  ),
+                                  // ── Admin only ──────────────────────────
+                                  if (_isAdmin)
+                                    _menuTile(
+                                      icon: Icons.receipt_long_outlined,
+                                      title: 'App Logs',
+                                      subtitle: 'See SQL and API logs',
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const SqlLogsScreen(),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  // ────────────────────────────────────────
                                   _menuTile(
                                     icon: Icons.delete_forever_outlined,
                                     title: 'Delete Account',
