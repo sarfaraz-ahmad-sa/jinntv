@@ -28,7 +28,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _phoneCtrl = TextEditingController();
 
-  // ── Admin check ──────────────────────────────────────────────────────────
   bool get _isAdmin {
     final email = (_user?['email'] ?? '').toString().toLowerCase().trim();
     return email == 'support@cartzlink.com' ||
@@ -47,6 +46,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
     super.dispose();
+  }
+
+  void _fillControllersFromUser(Map<String, dynamic>? user) {
+    final name = (user?['name'] ?? '').toString();
+    final email = (user?['email'] ?? '').toString();
+    final phone = (user?['phoneno'] ?? '').toString();
+
+    _nameCtrl.value = TextEditingValue(
+      text: name,
+      selection: TextSelection.collapsed(offset: name.length),
+    );
+    _emailCtrl.value = TextEditingValue(
+      text: email,
+      selection: TextSelection.collapsed(offset: email.length),
+    );
+    _phoneCtrl.value = TextEditingValue(
+      text: phone,
+      selection: TextSelection.collapsed(offset: phone.length),
+    );
   }
 
   Future<void> _loadProfile({bool initial = false}) async {
@@ -70,25 +88,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (!mounted || _navigatingAway) return;
 
-      _userId = userId;
-      _user = user;
+      if (user == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to load profile')),
+        );
+        setState(() => _loading = false);
+        return;
+      }
 
-      final name = (user?['name'] ?? '').toString();
-      final email = (user?['email'] ?? '').toString();
-      final phone = (user?['phoneno'] ?? '').toString();
+      setState(() {
+        _userId = userId;
+        _user = user;
+      });
 
-      _nameCtrl.value = TextEditingValue(
-        text: name,
-        selection: TextSelection.collapsed(offset: name.length),
-      );
-      _emailCtrl.value = TextEditingValue(
-        text: email,
-        selection: TextSelection.collapsed(offset: email.length),
-      );
-      _phoneCtrl.value = TextEditingValue(
-        text: phone,
-        selection: TextSelection.collapsed(offset: phone.length),
-      );
+      _fillControllersFromUser(user);
     } catch (e) {
       await DBHelper.addLog("Profile load error: $e");
       if (mounted && !_navigatingAway) {
@@ -142,9 +155,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted || _navigatingAway) return;
 
       setState(() {
-        _user = refreshed;
+        _user = refreshed ?? {
+          'name': name,
+          'email': email,
+          'phoneno': phone,
+          'user_registered': (_user?['user_registered'] ?? '').toString(),
+          'role': (_user?['role'] ?? 'customer').toString(),
+          'status': (_user?['status'] ?? 'active').toString(),
+        };
         _isEditing = false;
       });
+
+      _fillControllersFromUser(_user);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profile updated successfully')),
@@ -570,9 +592,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         setState(() {
                                           _isEditing = !_isEditing;
                                           if (!_isEditing) {
-                                            _nameCtrl.text = name;
-                                            _emailCtrl.text = email;
-                                            _phoneCtrl.text = phone;
+                                            _fillControllersFromUser(_user);
                                           }
                                         });
                                       },
@@ -808,7 +828,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       );
                                     },
                                   ),
-                                  // ── Admin only ──────────────────────────
                                   if (_isAdmin)
                                     _menuTile(
                                       icon: Icons.receipt_long_outlined,
@@ -824,7 +843,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         );
                                       },
                                     ),
-                                  // ────────────────────────────────────────
                                   _menuTile(
                                     icon: Icons.delete_forever_outlined,
                                     title: 'Delete Account',

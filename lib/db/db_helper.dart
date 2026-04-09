@@ -25,9 +25,8 @@ class DBHelper {
 
     return openDatabase(
       path,
-      version: 4, // ✅ bump to 4 (playlist added)
+      version: 4,
       onCreate: (db, version) async {
-        // SESSION TABLE
         await db.execute('''
           CREATE TABLE session(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,13 +36,9 @@ class DBHelper {
           )
         ''');
 
-        // ✅ KV CACHE (HomeBundle cache-first)
         await _createKvCache(db);
-
-        // ✅ PLAYLIST (user-wise)
         await _createPlaylist(db);
 
-        // LOGS TABLE
         await db.execute('''
           CREATE TABLE logs(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,7 +47,6 @@ class DBHelper {
           )
         ''');
 
-        // Categorylogs TABLE
         await db.execute('''
           CREATE TABLE Categorylogs(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -61,7 +55,6 @@ class DBHelper {
           )
         ''');
 
-        // users_signup TABLE
         await db.execute('''
           CREATE TABLE users_signup(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,7 +67,6 @@ class DBHelper {
           )
         ''');
 
-        // users_logins TABLE
         await db.execute('''
           CREATE TABLE users_logins (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -95,11 +87,9 @@ class DBHelper {
         ''');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        // If coming from old DB, ensure kv_cache exists
         if (oldVersion < 3) {
           await _createKvCache(db);
         }
-        // ✅ playlist exists
         if (oldVersion < 4) {
           await _createPlaylist(db);
         }
@@ -118,8 +108,6 @@ class DBHelper {
     ''');
   }
 
-  // ================= PLAYLIST (USER-WISE) =================
-
   static Future<void> _createPlaylist(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS playlist(
@@ -136,7 +124,7 @@ class DBHelper {
     ''');
   }
 
-  /// ✅ current user id (userid preferred; fallback email; else 'guest')
+  /// current user id (userid preferred; fallback email; else 'guest')
   static Future<String> currentUserId() async {
     final s = await getSession();
     if (s == null) return 'guest';
@@ -172,10 +160,10 @@ class DBHelper {
         'mp4_url': mp4Url ?? '',
         'created_at': now,
       },
-      conflictAlgorithm: ConflictAlgorithm.ignore, // ✅ avoid duplicates
+      conflictAlgorithm: ConflictAlgorithm.ignore,
     );
 
-    return res > 0; // false => already exists
+    return res > 0;
   }
 
   static Future<void> removeFromPlaylist({
@@ -229,7 +217,6 @@ class DBHelper {
       'kv_cache',
       {
         'cache_key': key,
-        // ✅ store full original-like json (ok/message/data)
         'json': jsonEncode(bundle.toJson()),
         'saved_at': nowMs,
         'ttl_seconds': ttlSeconds,
@@ -256,8 +243,6 @@ class DBHelper {
     final decoded = jsonDecode(jsonStr);
     if (decoded is! Map<String, dynamic>) return null;
 
-    // We ignore TTL here intentionally (cache-first feel)
-    // Repo decides whether to refresh in background.
     return HomeBundle.fromJson(decoded);
   }
 
@@ -314,36 +299,36 @@ class DBHelper {
   }
 
   // ================= User =================
-static Future<void> addUsers({
-  required String userid,
-  required String username,
-  required String password,
-  required String email,
-  String phoneno = '',
-  required String user_registered,
-  required String displayName,
-  required String userRole,
-  required String status,
-}) async {
-  final database = await db;
+  static Future<void> addUsers({
+    required String userid,
+    required String username,
+    required String password,
+    required String email,
+    String phoneno = '',
+    required String user_registered,
+    required String displayName,
+    required String userRole,
+    required String status,
+  }) async {
+    final database = await db;
 
-  await database.insert(
-    'users_logins',
-    {
-      'userid': userid,
-      'user_nicename': username,
-      'user_pass': _hashPassword(password),
-      'user_email': email,
-      'phoneno': phoneno,
-      'display_name': displayName,
-      'user_registered': user_registered,
-      'user_role': userRole,
-      'status': status,
-      'user_status': '0',
-    },
-    conflictAlgorithm: ConflictAlgorithm.replace,
-  );
-}
+    await database.insert(
+      'users_logins',
+      {
+        'userid': userid,
+        'user_nicename': username,
+        'user_pass': _hashPassword(password),
+        'user_email': email,
+        'phoneno': phoneno,
+        'display_name': displayName,
+        'user_registered': user_registered,
+        'user_role': userRole,
+        'status': status,
+        'user_status': '0',
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
 
   // ================= SESSION =================
   static Future<void> saveSession({
@@ -352,7 +337,6 @@ static Future<void> addUsers({
   }) async {
     final database = await db;
 
-    // sirf 1 active session
     await database.delete('session');
 
     await database.insert('session', {
@@ -415,55 +399,292 @@ static Future<void> addUsers({
     return res.isNotEmpty;
   }
 
-static Future<Map<String, dynamic>?> fetchUser(String userId) async {
-  final database = await db;
+  static Future<Map<String, dynamic>?> fetchUser(String userId) async {
+    final database = await db;
 
-  final rows = await database.query(
-    'users_logins',
-    where: 'userid = ?',
-    whereArgs: [userId],
-    limit: 1,
-  );
+    try {
+      final response = await http
+          .post(
+            Uri.parse('https://jinntv.com/php_scripts/data.php'),
+            body: {
+              'profile_get': '1',
+              'user_id': userId,
+            },
+          )
+          .timeout(const Duration(seconds: 12));
 
-  if (rows.isEmpty) return null;
+      await addLog(
+        'Profile get API status: ${response.statusCode}, body: ${response.body}',
+      );
 
-  final r = rows.first;
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
 
-  return {
-    "userid": (r['userid'] ?? '').toString(),
-    "name": (r['display_name'] ?? r['user_nicename'] ?? '').toString(),
-    "email": (r['user_email'] ?? '').toString(),
-    "phoneno": (r['phoneno'] ?? '').toString(),
-    "role": (r['user_role'] ?? '').toString(),
-    "status": (r['status'] ?? '').toString(),
-    "user_registered": (r['user_registered'] ?? '').toString(),
-  };
-}
+        if (decoded is Map &&
+            decoded['success'] == true &&
+            decoded['data'] is Map) {
+          final data = Map<String, dynamic>.from(decoded['data']);
 
-// db_helper.dart mein add karo
-static String? _youtubeApiKey; // in-memory cache
+          final String apiUserId = (data['user_id'] ?? userId).toString().trim();
+          final String name = (data['name'] ?? '').toString().trim();
+          final String email = (data['email'] ?? '').toString().trim();
+          final String phone = (data['phoneno'] ?? '').toString().trim();
+          final String role = (data['role'] ?? 'customer').toString().trim();
+          final String status =
+              (data['status'] ?? 'active').toString().trim();
+          final String registered =
+              (data['user_registered'] ?? '').toString().trim();
 
-static Future<String?> getYoutubeApiKey() async {
-  if (_youtubeApiKey != null) return _youtubeApiKey;
+          final existingRows = await database.query(
+            'users_logins',
+            where: 'userid = ?',
+            whereArgs: [apiUserId],
+            limit: 1,
+          );
 
-  final userId = await getActiveUserId();
-  if (userId == null) return null;
+          final Map<String, dynamic> existing =
+              existingRows.isNotEmpty ? existingRows.first : <String, dynamic>{};
 
-  try {
-    final res = await http.post(
-      Uri.parse('https://jinntv.com/api_forApp/get_app_config.php'),
-      body: {'user_id': userId},
-    ).timeout(const Duration(seconds: 8));
+          await database.insert(
+            'users_logins',
+            {
+              'userid': apiUserId,
+              'user_login': email,
+              'user_pass': (existing['user_pass'] ?? '').toString(),
+              'user_nicename': email,
+              'phoneno': phone,
+              'user_email': email,
+              'user_url': (existing['user_url'] ?? '').toString(),
+              'user_registered': registered,
+              'user_activation_key':
+                  (existing['user_activation_key'] ?? '').toString(),
+              'user_status': (existing['user_status'] ?? '0').toString(),
+              'display_name': name,
+              'user_role': role,
+              'status': status,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
 
-    final decoded = jsonDecode(res.body);
-    if (decoded is Map && decoded['ok'] == true) {
-      _youtubeApiKey = decoded['data']['youtube_api_key']?.toString();
-      return _youtubeApiKey;
+          await database.update(
+            'session',
+            {
+              'email': email,
+            },
+            where: 'userid = ?',
+            whereArgs: [apiUserId],
+          );
+
+          final updated = await database.update(
+            'users_signup',
+            {
+              'user_name': name,
+              'user_email': email,
+              'phone': phone,
+            },
+            where: 'user_email = ?',
+            whereArgs: [email],
+          );
+
+          if (updated == 0 && email.isNotEmpty) {
+            await database.insert(
+              'users_signup',
+              {
+                'user_name': name,
+                'user_email': email,
+                'password': '',
+                'phone': phone,
+                'join_date': DateTime.now().toIso8601String(),
+                'created_at': DateTime.now().toIso8601String(),
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+
+          return {
+            "userid": apiUserId,
+            "name": name,
+            "email": email,
+            "phoneno": phone,
+            "role": role,
+            "status": status,
+            "user_registered": registered,
+          };
+        }
+      }
+    } catch (e) {
+      await addLog('Profile get API error: $e');
     }
-  } catch (_) {}
 
-  return null;
-}
+    final rows = await database.query(
+      'users_logins',
+      where: 'userid = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+
+    if (rows.isEmpty) return null;
+
+    final r = rows.first;
+
+    return {
+      "userid": (r['userid'] ?? '').toString(),
+      "name": (r['display_name'] ?? r['user_nicename'] ?? '').toString(),
+      "email": (r['user_email'] ?? '').toString(),
+      "phoneno": (r['phoneno'] ?? '').toString(),
+      "role": (r['user_role'] ?? '').toString(),
+      "status": (r['status'] ?? '').toString(),
+      "user_registered": (r['user_registered'] ?? '').toString(),
+    };
+  }
+
+  static Future<void> updateUserProfile({
+    required String userId,
+    required String name,
+    required String phone,
+    required String email,
+  }) async {
+    final database = await db;
+
+    final response = await http
+        .post(
+          Uri.parse('https://jinntv.com/php_scripts/data.php'),
+          body: {
+            'profile_update': '1',
+            'user_id': userId,
+            'fullname': name,
+            'email': email,
+            'phoneno': phone,
+          },
+        )
+        .timeout(const Duration(seconds: 12));
+
+    await addLog(
+      'Profile update API status: ${response.statusCode}, body: ${response.body}',
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Server error: ${response.statusCode}');
+    }
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Invalid server response: ${response.body}');
+    }
+
+    if (decoded is! Map || decoded['success'] != true) {
+      throw Exception(
+        decoded['message']?.toString() ?? 'Profile update failed',
+      );
+    }
+
+    final Map<String, dynamic> apiData =
+        decoded['data'] is Map ? Map<String, dynamic>.from(decoded['data']) : {};
+
+    final String finalName = (apiData['name'] ?? name).toString().trim();
+    final String finalEmail = (apiData['email'] ?? email).toString().trim();
+    final String finalPhone = (apiData['phoneno'] ?? phone).toString().trim();
+
+    final loginRows = await database.query(
+      'users_logins',
+      where: 'userid = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+
+    final Map<String, dynamic> existing =
+        loginRows.isNotEmpty ? loginRows.first : <String, dynamic>{};
+
+    String oldEmail = finalEmail;
+    if (loginRows.isNotEmpty) {
+      oldEmail = (loginRows.first['user_email'] ?? finalEmail).toString();
+    }
+
+    await database.insert(
+      'users_logins',
+      {
+        'userid': userId,
+        'user_login': finalEmail,
+        'user_pass': (existing['user_pass'] ?? '').toString(),
+        'user_nicename': finalEmail,
+        'phoneno': finalPhone,
+        'user_email': finalEmail,
+        'user_url': (existing['user_url'] ?? '').toString(),
+        'user_registered': (existing['user_registered'] ?? '').toString(),
+        'user_activation_key':
+            (existing['user_activation_key'] ?? '').toString(),
+        'user_status': (existing['user_status'] ?? '0').toString(),
+        'display_name': finalName,
+        'user_role': (existing['user_role'] ?? 'customer').toString(),
+        'status': (existing['status'] ?? 'active').toString(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+
+    await database.update(
+      'session',
+      {
+        'email': finalEmail,
+      },
+      where: 'userid = ?',
+      whereArgs: [userId],
+    );
+
+    final updated = await database.update(
+      'users_signup',
+      {
+        'user_name': finalName,
+        'user_email': finalEmail,
+        'phone': finalPhone,
+      },
+      where: 'user_email = ?',
+      whereArgs: [oldEmail],
+    );
+
+    if (updated == 0 && finalEmail.isNotEmpty) {
+      await database.insert(
+        'users_signup',
+        {
+          'user_name': finalName,
+          'user_email': finalEmail,
+          'password': '',
+          'phone': finalPhone,
+          'join_date': DateTime.now().toIso8601String(),
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+
+    await addLog('Profile updated successfully on API and local DB');
+  }
+
+  // db_helper.dart mein add karo
+  static String? _youtubeApiKey;
+
+  static Future<String?> getYoutubeApiKey() async {
+    if (_youtubeApiKey != null) return _youtubeApiKey;
+
+    final userId = await getActiveUserId();
+    if (userId == null) return null;
+
+    try {
+      final res = await http.post(
+        Uri.parse('https://jinntv.com/api_forApp/get_app_config.php'),
+        body: {'user_id': userId},
+      ).timeout(const Duration(seconds: 8));
+
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map && decoded['ok'] == true) {
+        _youtubeApiKey = decoded['data']['youtube_api_key']?.toString();
+        return _youtubeApiKey;
+      }
+    } catch (_) {}
+
+    return null;
+  }
 
   // ================= LOGS =================
   static Future<void> addLog(String message) async {
@@ -499,7 +720,7 @@ static Future<String?> getYoutubeApiKey() async {
   }
 
   static Future<int?> getUserIdInt() async {
-    final s = await getActiveUserId(); // already exists, returns String?
+    final s = await getActiveUserId();
     if (s == null) return null;
     final v = s.trim();
     if (v.isEmpty) return null;
@@ -524,110 +745,4 @@ static Future<String?> getYoutubeApiKey() async {
 
     await addLog(jsonEncode(payload));
   }
-static Future<void> updateUserProfile({
-  required String userId,
-  required String name,
-  required String phone,
-  required String email,
-}) async {
-  final database = await db;
-
-  // 1) API update first
-  final uri = Uri.parse('https://jinntv.com/php_scripts/data.php');
-
-  final response = await http.post(
-    uri,
-    body: {
-      'profile_update': '1',
-      'user_id': userId,
-      'fullname': name,
-      'email': email,
-      'phoneno': phone,
-    },
-  );
-
-  await addLog(
-    'Profile update API status: ${response.statusCode}, body: ${response.body}',
-  );
-
-  if (response.statusCode != 200) {
-    throw Exception('Server error: ${response.statusCode}');
-  }
-
-  dynamic decoded;
-  try {
-    decoded = jsonDecode(response.body);
-  } catch (e) {
-    throw Exception('Invalid server response: ${response.body}');
-  }
-
-  if (decoded is! Map || decoded['success'] != true) {
-    throw Exception(decoded['message']?.toString() ?? 'Profile update failed');
-  }
-
-  // 2) old login row nikaal lo
-  final loginRows = await database.query(
-    'users_logins',
-    where: 'userid = ?',
-    whereArgs: [userId],
-    limit: 1,
-  );
-
-  String oldEmail = email;
-  if (loginRows.isNotEmpty) {
-    oldEmail = (loginRows.first['user_email'] ?? email).toString();
-  }
-
-  // 3) users_logins update
-  await database.update(
-    'users_logins',
-    {
-      'display_name': name,
-      'user_email': email,
-      'user_nicename': email,
-      'user_login': email,
-    },
-    where: 'userid = ?',
-    whereArgs: [userId],
-  );
-
-  // 4) session update
-  await database.update(
-    'session',
-    {
-      'email': email,
-    },
-    where: 'userid = ?',
-    whereArgs: [userId],
-  );
-
-  // 5) users_signup update
-  final updated = await database.update(
-    'users_signup',
-    {
-      'user_name': name,
-      'user_email': email,
-      'phone': phone,
-    },
-    where: 'user_email = ?',
-    whereArgs: [oldEmail],
-  );
-
-  if (updated == 0) {
-    await database.insert(
-      'users_signup',
-      {
-        'user_name': name,
-        'user_email': email,
-        'password': '',
-        'phone': phone,
-        'join_date': DateTime.now().toIso8601String(),
-        'created_at': DateTime.now().toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  await addLog('Profile updated successfully on API and local DB');
-}
 }
