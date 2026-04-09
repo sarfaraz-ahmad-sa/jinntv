@@ -242,7 +242,7 @@ class _MoreScreenState extends State<MoreScreen> {
                       _moreTile(
                         context,
                         icon: Icons.playlist_play_rounded,
-                        title: "My Play List",
+                        title: "My PlayList",
                         subtitle: "Saved videos",
                         onTap: () => Navigator.push(
                           context,
