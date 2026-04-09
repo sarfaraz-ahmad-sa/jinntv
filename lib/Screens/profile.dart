@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 
 import '../db/db_helper.dart';
@@ -28,6 +31,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _phoneCtrl = TextEditingController();
 
+  final ImagePicker _picker = ImagePicker();
+  File? _selectedImageFile;
+  String? _remoteProfileImage;
+
   bool get _isAdmin {
     final email = (_user?['email'] ?? '').toString().toLowerCase().trim();
     return email == 'support@cartzlink.com' ||
@@ -52,6 +59,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final name = (user?['name'] ?? '').toString();
     final email = (user?['email'] ?? '').toString();
     final phone = (user?['phoneno'] ?? '').toString();
+    final profileImage = (user?['profile_image'] ?? '').toString();
 
     _nameCtrl.value = TextEditingValue(
       text: name,
@@ -65,6 +73,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       text: phone,
       selection: TextSelection.collapsed(offset: phone.length),
     );
+    _remoteProfileImage = profileImage.isEmpty ? null : profileImage;
+  }
+
+  Future<void> _pickProfileImage() async {
+    if (!_isEditing || _saving || _deletingAccount) return;
+
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+
+      if (picked == null || !mounted) return;
+
+      setState(() {
+        _selectedImageFile = File(picked.path);
+      });
+    } catch (e) {
+      await DBHelper.addLog("Profile image pick error: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to pick image: $e')),
+      );
+    }
   }
 
   Future<void> _loadProfile({bool initial = false}) async {
@@ -99,6 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _userId = userId;
         _user = user;
+        _selectedImageFile = null;
       });
 
       _fillControllersFromUser(user);
@@ -148,6 +181,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         name: name,
         phone: phone,
         email: email,
+        imageFile: _selectedImageFile,
       );
 
       final refreshed = await DBHelper.fetchUser(_userId!);
@@ -155,15 +189,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted || _navigatingAway) return;
 
       setState(() {
-        _user = refreshed ?? {
-          'name': name,
-          'email': email,
-          'phoneno': phone,
-          'user_registered': (_user?['user_registered'] ?? '').toString(),
-          'role': (_user?['role'] ?? 'customer').toString(),
-          'status': (_user?['status'] ?? 'active').toString(),
-        };
+        _user = refreshed ??
+            {
+              'name': name,
+              'email': email,
+              'phoneno': phone,
+              'profile_image': _remoteProfileImage ?? '',
+              'user_registered': (_user?['user_registered'] ?? '').toString(),
+              'role': (_user?['role'] ?? 'customer').toString(),
+              'status': (_user?['status'] ?? 'active').toString(),
+            };
         _isEditing = false;
+        _selectedImageFile = null;
       });
 
       _fillControllersFromUser(_user);
@@ -482,6 +519,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Widget _buildAvatar(String name) {
+    final hasLocal = _selectedImageFile != null;
+    final hasRemote = (_remoteProfileImage ?? '').trim().isNotEmpty;
+
+    return GestureDetector(
+      onTap: _isEditing ? _pickProfileImage : null,
+      child: Stack(
+        alignment: Alignment.bottomRight,
+        children: [
+          Container(
+            width: 105,
+            height: 105,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                colors: [Color(0xff7C3AED), Color(0xffEC4899)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xffEC4899).withOpacity(.25),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: hasLocal
+                  ? Image.file(_selectedImageFile!, fit: BoxFit.cover)
+                  : hasRemote
+                      ? Image.network(
+                          _remoteProfileImage!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Center(
+                            child: Text(
+                              _initials(name.isEmpty ? 'User' : name),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: Text(
+                            _initials(name.isEmpty ? 'User' : name),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+            ),
+          ),
+          if (_isEditing)
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xffEC4899),
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: const Icon(
+                Icons.camera_alt_rounded,
+                color: Colors.white,
+                size: 16,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = (_user?['name'] ?? '').toString();
@@ -593,6 +707,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           _isEditing = !_isEditing;
                                           if (!_isEditing) {
                                             _fillControllersFromUser(_user);
+                                            _selectedImageFile = null;
                                           }
                                         });
                                       },
@@ -610,39 +725,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: _glassCard(
                               child: Column(
                                 children: [
-                                  Container(
-                                    width: 105,
-                                    height: 105,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xff7C3AED),
-                                          Color(0xffEC4899),
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xffEC4899)
-                                              .withOpacity(.25),
-                                          blurRadius: 18,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        _initials(name.isEmpty ? 'User' : name),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 30,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                  _buildAvatar(name),
                                   const SizedBox(height: 14),
                                   Text(
                                     name.isEmpty ? 'User Name' : name,

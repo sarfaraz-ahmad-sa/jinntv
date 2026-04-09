@@ -1,4 +1,3 @@
-// lib/Screens/widgets/More_menu.dart
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -54,9 +53,10 @@ class MoreScreen extends StatefulWidget {
 class _MoreScreenState extends State<MoreScreen> {
   bool _loadingSocial = true;
   List<SocialLinkModel> _socialLinks = [];
-  String _userEmail = ''; // ── admin check
+  String _userEmail = '';
+  String _profileName = 'Profile';
+  String _profileImage = '';
 
-  // ── Admin check ──────────────────────────────────────────────────────────
   bool get _isAdmin {
     return _userEmail == 'support@cartzlink.com' ||
         _userEmail == 'sarfaraz@cartzlink.com';
@@ -65,18 +65,36 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   void initState() {
     super.initState();
-    _loadUserEmail();
+    _loadUserData();
     _loadSocialLinks();
   }
 
-  // ── Fetch logged-in user email from session ───────────────────────────────
-  Future<void> _loadUserEmail() async {
-    final session = await DBHelper.getSession();
-    if (!mounted) return;
-    setState(() {
-      _userEmail =
-          (session?['email'] ?? '').toString().toLowerCase().trim();
-    });
+  Future<void> _loadUserData() async {
+    try {
+      final session = await DBHelper.getSession();
+      final userId = await DBHelper.getActiveUserId();
+      final user = userId == null ? null : await DBHelper.fetchUser(userId);
+
+      if (!mounted) return;
+
+      setState(() {
+        _userEmail = (session?['email'] ?? user?['email'] ?? '')
+            .toString()
+            .toLowerCase()
+            .trim();
+        _profileName = (user?['name'] ?? 'Profile').toString().trim().isEmpty
+            ? 'Profile'
+            : (user?['name'] ?? 'Profile').toString().trim();
+        _profileImage = (user?['profile_image'] ?? '').toString().trim();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _userEmail = '';
+        _profileName = 'Profile';
+        _profileImage = '';
+      });
+    }
   }
 
   Future<void> _loadSocialLinks() async {
@@ -100,8 +118,7 @@ class _MoreScreenState extends State<MoreScreen> {
       }
 
       final response = await http.post(
-        Uri.parse(
-            'https://jinntv.com/api_forApp/get_more_menu_social_links.php'),
+        Uri.parse('https://jinntv.com/api_forApp/get_more_menu_social_links.php'),
         headers: {
           'Accept': 'application/json',
         },
@@ -119,8 +136,7 @@ class _MoreScreenState extends State<MoreScreen> {
           final List items = decoded['data'] as List;
 
           final parsed = items
-              .map((e) =>
-                  SocialLinkModel.fromJson(Map<String, dynamic>.from(e)))
+              .map((e) => SocialLinkModel.fromJson(Map<String, dynamic>.from(e)))
               .toList()
             ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
@@ -212,7 +228,10 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
           SafeArea(
             child: RefreshIndicator(
-              onRefresh: _loadSocialLinks,
+              onRefresh: () async {
+                await _loadUserData();
+                await _loadSocialLinks();
+              },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
@@ -235,7 +254,8 @@ class _MoreScreenState extends State<MoreScreen> {
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                              builder: (_) => const SearchScreen()),
+                            builder: (_) => const SearchScreen(),
+                          ),
                         ),
                       ),
                       _divider(),
@@ -251,7 +271,6 @@ class _MoreScreenState extends State<MoreScreen> {
                           ),
                         ),
                       ),
-                      // ── Admin only ────────────────────────────────────
                       if (_isAdmin) ...[
                         _divider(),
                         _moreTile(
@@ -262,11 +281,11 @@ class _MoreScreenState extends State<MoreScreen> {
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const SqlLogsScreen()),
+                              builder: (_) => const SqlLogsScreen(),
+                            ),
                           ),
                         ),
                       ],
-                      // ─────────────────────────────────────────────────
                     ],
                   ),
 
@@ -341,9 +360,12 @@ class _MoreScreenState extends State<MoreScreen> {
                         subtitle: "Read our app policy",
                         onTap: () async {
                           final uri = Uri.parse(
-                              "https://www.jinntv.com/app-privacy-policy");
-                          await launchUrl(uri,
-                              mode: LaunchMode.externalApplication);
+                            "https://www.jinntv.com/app-privacy-policy",
+                          );
+                          await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
                         },
                       ),
                     ],
@@ -511,25 +533,38 @@ class _MoreScreenState extends State<MoreScreen> {
                     end: Alignment.bottomRight,
                   ),
                 ),
-                child: const Icon(Icons.person_rounded, color: Colors.white),
+                child: ClipOval(
+                  child: _profileImage.isNotEmpty
+                      ? Image.network(
+                          _profileImage,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) {
+                            return const Icon(
+                              Icons.person_rounded,
+                              color: Colors.white,
+                            );
+                          },
+                        )
+                      : const Icon(Icons.person_rounded, color: Colors.white),
+                ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Profile",
+                      _profileName.isEmpty ? "Profile" : _profileName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w900,
                         fontSize: 17,
                       ),
                     ),
-                    SizedBox(height: 4),
-                    Text(
+                    const SizedBox(height: 4),
+                    const Text(
                       "Manage your account & preferences",
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -554,10 +589,14 @@ class _MoreScreenState extends State<MoreScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                ),
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  );
+                  if (!mounted) return;
+                  await _loadUserData();
+                },
                 child: const Text(
                   "Open",
                   style: TextStyle(fontWeight: FontWeight.w800),
