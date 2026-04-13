@@ -67,7 +67,6 @@ class _AppSidebarState extends State<AppSidebar>
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              // ================= HEADER =================
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -87,7 +86,6 @@ class _AppSidebarState extends State<AppSidebar>
 
               const Divider(color: Colors.white12),
 
-              // ================= USER =================
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Colors.purple,
@@ -106,23 +104,18 @@ class _AppSidebarState extends State<AppSidebar>
 
               const Divider(color: Colors.white12),
 
-              _item(Icons.home, 'Home',
-                  () => Navigator.pop(context)),
+              _item(Icons.home, 'Home', () => Navigator.pop(context)),
               _item(Icons.search, 'Search', () {}),
               _item(Icons.info_outline, 'About Us',
                   () => widget.onNavigate('about')),
               _item(Icons.email, 'Contact Us',
                   () => widget.onNavigate('contact')),
-              _item(Icons.lock, 'Logs',
-                  () => widget.onNavigate('logs')),
-              _item(Icons.favorite, 'Support Us',
-                  () => widget.onNavigate('support')),
+              _item(Icons.lock, 'Logs', () => widget.onNavigate('logs')),
               _item(Icons.privacy_tip, 'Privacy Policy',
                   () => widget.onNavigate('privacy')),
 
               const Divider(color: Colors.white12),
 
-              // ================= SOCIAL =================
               _social(Icons.facebook, 'Facebook',
                   'https://www.facebook.com/jinntvofficial'),
               _social(Icons.camera_alt_outlined, 'Instagram',
@@ -136,7 +129,6 @@ class _AppSidebarState extends State<AppSidebar>
 
               const Divider(color: Colors.white12),
 
-              // ================= LOGOUT =================
               ListTile(
                 leading: const Icon(Icons.logout, color: Colors.red),
                 title: const Text(
@@ -152,7 +144,6 @@ class _AppSidebarState extends State<AppSidebar>
     );
   }
 
-  // ================= MENU ITEM =================
   Widget _item(IconData icon, String title, VoidCallback onTap) {
     return ListTile(
       leading: Icon(icon, color: Colors.white70),
@@ -164,7 +155,6 @@ class _AppSidebarState extends State<AppSidebar>
     );
   }
 
-  // ================= SOCIAL ITEM =================
   Widget _social(IconData icon, String title, String url) {
     return ListTile(
       leading: Icon(icon, color: Colors.white54),

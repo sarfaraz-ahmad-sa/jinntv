@@ -9,7 +9,6 @@ import 'profile.dart';
 import 'sql_logs_screen.dart';
 import 'login.dart';
 import 'ContactUs.dart';
-import 'SupportUs.dart';
 import 'AboutUs.dart';
 import 'video_player_screen.dart';
 import 'SearchScreen.dart';
@@ -475,10 +474,6 @@ class _HomeScreenState extends State<HomeScreen> {
             case 'contact':
               Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const ContactUsScreen()));
-              break;
-            case 'support':
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const SupportUsScreen()));
               break;
             case 'logs':
               Navigator.push(context,

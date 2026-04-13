@@ -8,7 +8,6 @@ import '../privacy_policy.dart';
 import '../profile.dart';
 import '../Login.dart';
 import '../ContactUs.dart';
-import '../SupportUs.dart';
 import '../AboutUs.dart';
 import '../SearchScreen.dart';
 import '../MyPlayListScreen.dart';
@@ -290,23 +289,10 @@ class _MoreScreenState extends State<MoreScreen> {
                   ),
 
                   const SizedBox(height: 16),
-                  _sectionTitle("Support"),
+                  _sectionTitle("Contact"),
                   _sectionBox(
                     context,
                     children: [
-                      _moreTile(
-                        context,
-                        icon: Icons.favorite_border_rounded,
-                        title: "Support Us",
-                        subtitle: "Help us grow",
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const SupportUsScreen(),
-                          ),
-                        ),
-                      ),
-                      _divider(),
                       _moreTile(
                         context,
                         icon: Icons.call_outlined,

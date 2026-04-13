@@ -20,11 +20,9 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-   
     return RepaintBoundary(
       child: ClipRect(
         child: BackdropFilter(
-          // Reduce blur cost; bottom nav is always visible.
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Container(
             decoration: BoxDecoration(
@@ -65,9 +63,9 @@ class AppBottomNav extends StatelessWidget {
                       label: 'About',
                     ),
                     BottomNavigationBarItem(
-                      icon: Icon(Icons.favorite_border),
-                      activeIcon: Icon(Icons.favorite),
-                      label: 'Support',
+                      icon: Icon(Icons.playlist_play_outlined),
+                      activeIcon: Icon(Icons.playlist_play),
+                      label: 'My List',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.more_horiz),

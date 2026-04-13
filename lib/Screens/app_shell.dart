@@ -13,7 +13,7 @@ import '../db/db_helper.dart';
 import 'home.dart';
 import 'SearchScreen.dart';
 import 'AboutUs.dart';
-import 'SupportUs.dart';
+import 'MyPlayListScreen.dart';
 import 'widgets/app_bottom_nav.dart';
 import 'widgets/More_menu.dart';
 
@@ -31,11 +31,18 @@ class _AppShellState extends State<AppShell> {
 
   static const Color _bg = Color(0xFF0B0F14);
 
-  late final List<Widget> _tabs = const [
-    HomeScreen(),
-    SearchScreen(),
-    AboutUsScreen(),
-    SupportUsScreen(),
+  late final List<Widget> _tabs = [
+    const HomeScreen(),
+    const SearchScreen(),
+    const AboutUsScreen(),
+    MyPlayListScreen(
+      isRootTab: true,
+      onBackToHome: () {
+        if (mounted) {
+          setState(() => _currentIndex = 0);
+        }
+      },
+    ),
   ];
 
   @override
