@@ -527,7 +527,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 SliverAppBar(
                   backgroundColor: Colors.transparent,
                   elevation: 0,
-                  pinned: true,
+                  // ✅ Netflix-style: pura top bar (logo + chips) ek saath
+                  //    hide hota hai jab scroll-down ho, aur scroll-up par
+                  //    immediately reveal hota hai. No overlap.
+                  pinned: false,
                   floating: true,
                   snap: true,
                   leadingWidth: 150,
@@ -535,6 +538,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(
                       bottom: Radius.circular(18),
+                    ),
+                  ),
+                  // ✅ Chips ko AppBar ke bottom me daal diya — ab ye logo bar
+                  //    ke neeche sit karenge, overlap nahi hoga.
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(48),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                      child: _topflixChips(),
                     ),
                   ),
                   leading: Builder(
@@ -548,14 +560,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             horizontal: 10,
                             vertical: 6,
                           ),
-                        
+
                           child: Row(
                             children: [
                               Image.asset(
                                 'assets/images/jinn-tv-logo.png',
                                 height: 40,
                               ),
-                            
+
                             ],
                           ),
                         ),
@@ -641,13 +653,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                  ),
-                ),
-
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-                    child: _topflixChips(),
                   ),
                 ),
 
