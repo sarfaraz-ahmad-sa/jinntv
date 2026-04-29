@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -50,6 +51,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _selectedCategoryId = 0; // 0 = All
   List<HomeVideoItem> _categoryItems = []; // selected category videos
+
+  // ✅ Double-tap-back-to-exit (like YouTube / Netflix)
+  DateTime? _lastBackPressed;
 
   static const Color _bg = Color(0xFF0B0F14);
   static const Color _appBar = Color(0xFF0F1723);
@@ -105,6 +109,35 @@ class _HomeScreenState extends State<HomeScreen> {
   void _stopSliderTimer() {
     _timer?.cancel();
     _timer = null;
+  }
+
+  // ✅ Back press handler — double tap within 2s to exit app.
+  Future<void> _handleBackPress() async {
+    // Agar drawer open hai to pehle wo close karo
+    final scaffoldState = Scaffold.maybeOf(context);
+    if (scaffoldState != null && scaffoldState.isDrawerOpen) {
+      Navigator.pop(context);
+      return;
+    }
+
+    final now = DateTime.now();
+    if (_lastBackPressed == null ||
+        now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+      _lastBackPressed = now;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Press back again to exit'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
+    // Second tap within 2s → close app
+    await SystemNavigator.pop();
   }
 
   Future<void> _initUser() async {
@@ -464,7 +497,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      // canPop: false → Flutter back button automatically handle nahi karega.
+      // Hum manually onPopInvoked me decide karenge: snackbar dikhayein
+      // ya app exit karein.
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (didPop) return;
+        await _handleBackPress();
+      },
+      child: Scaffold(
       backgroundColor: _bg,
       drawer: AppSidebar(
         onLogout: () => _logout(context),
@@ -774,6 +816,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         },
+      ),
       ),
     );
   }
