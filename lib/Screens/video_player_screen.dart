@@ -418,11 +418,13 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         .where((e) => e.isPlayable)
         .toList();
 
+    // ── FIX: episodes oldest → newest (Ep 1, Ep 2, …) instead of newest → oldest
     final epList = ((data["more_episodes"] as List?) ?? [])
         .whereType<Map>()
         .map((e) => EpisodeItem.fromApi(Map<String, dynamic>.from(e)))
         .where((e) => e.isPlayable)
-        .toList();
+        .toList()
+      ..sort((a, b) => (a.videoId ?? 0).compareTo(b.videoId ?? 0));
 
     final SubtitleTrack? defaultSub = current.subtitleTracks
         .cast<SubtitleTrack?>()
@@ -529,11 +531,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _fetchYoutubeStats(int gen) async {
     final id = (_current.youtubeId ?? "").trim();
     if (id.isEmpty || _disposed || gen != _loadGen) return;
-    // if (kYouTubeApiKey.contains("PASTE_YOUR")) return;
 
     try {
-        final apiKey = await DBHelper.getYoutubeApiKey(); // ← server se aayega
-  if (apiKey == null || apiKey.isEmpty) return;
+      final apiKey = await DBHelper.getYoutubeApiKey();
+      if (apiKey == null || apiKey.isEmpty) return;
       final uri = Uri.https("www.googleapis.com", "/youtube/v3/videos", {
         "part": "statistics,snippet",
         "id": id,
@@ -960,21 +961,34 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         ),
       );
 
+  // ── FIX: Player is now PINNED at the top. Only the content below scrolls.
+  // Previously, the hero player was the first child of a single ListView,
+  // so when the user scrolled, the YouTube WebView scrolled off-screen,
+  // got recycled/paused, and on scroll-up it restarted from 0:00.
   Widget _buildBody() {
-    return ListView(
-      physics: const ClampingScrollPhysics(),
+    return Column(
       children: [
+        // Sticky video player — never scrolls.
         _buildHero(),
-        const SizedBox(height: 12),
-        _buildInfoSection(),
-        const SizedBox(height: 10),
-        _buildActionRow(),
-        const Divider(color: Colors.white10, height: 24),
-        _buildDescriptionAndTags(),
-        const SizedBox(height: 20),
-        _buildMoreEpisodes(),
-        _buildRelatedVideos(),
-        const SizedBox(height: 32),
+        // Everything below scrolls independently.
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            physics: const ClampingScrollPhysics(),
+            children: [
+              const SizedBox(height: 12),
+              _buildInfoSection(),
+              const SizedBox(height: 10),
+              _buildActionRow(),
+              const Divider(color: Colors.white10, height: 24),
+              _buildDescriptionAndTags(),
+              const SizedBox(height: 20),
+              _buildMoreEpisodes(),
+              _buildRelatedVideos(),
+              const SizedBox(height: 32),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -1178,7 +1192,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       );
 
   Widget _buildMoreEpisodes() {
-    final list = _episodes.where((e) => e.isPlayable).toList();
+    // ── FIX: oldest → newest order (Ep 1, Ep 2, …) by ascending videoId.
+    final list = _episodes.where((e) => e.isPlayable).toList()
+      ..sort((a, b) => (a.videoId ?? 0).compareTo(b.videoId ?? 0));
     if (list.isEmpty) return const SizedBox.shrink();
 
     return Column(
