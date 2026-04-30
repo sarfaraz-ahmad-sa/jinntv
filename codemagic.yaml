@@ -9,7 +9,7 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.cartzlinkv2.jinntv
-      flutter: default
+      flutter: 3.41.8
       xcode: 16.4.1
       cocoapods: default
     scripts:
