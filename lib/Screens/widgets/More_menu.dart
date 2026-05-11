@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 
@@ -57,6 +60,7 @@ class _MoreScreenState extends State<MoreScreen> {
   String _userEmail = '';
   String _profileName = 'Profile';
   String _profileImage = '';
+  String _cacheSizeText = '';
 
   bool get _isAdmin {
     return _userEmail == 'support@cartzlink.com' ||
@@ -68,6 +72,64 @@ class _MoreScreenState extends State<MoreScreen> {
     super.initState();
     _loadUserData();
     _loadSocialLinks();
+    _loadCacheSize();
+  }
+
+  Future<void> _loadCacheSize() async {
+    try {
+      int totalBytes = 0;
+
+      final tempDir = await getTemporaryDirectory();
+      totalBytes += await _getDirectorySize(tempDir);
+
+      final cacheDir = await getApplicationCacheDirectory();
+      totalBytes += await _getDirectorySize(cacheDir);
+
+      if (!mounted) return;
+
+      setState(() {
+        _cacheSizeText = _formatBytes(totalBytes);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _cacheSizeText = '';
+      });
+    }
+  }
+
+  Future<int> _getDirectorySize(Directory dir) async {
+    int size = 0;
+
+    if (!await dir.exists()) return 0;
+
+    await for (final entity in dir.list(recursive: true, followLinks: false)) {
+      try {
+        if (entity is File) {
+          size += await entity.length();
+        }
+      } catch (_) {}
+    }
+
+    return size;
+  }
+
+  String _formatBytes(int bytes) {
+    if (bytes <= 0) return '0 MB';
+
+    final kb = bytes / 1024;
+    final mb = kb / 1024;
+    final gb = mb / 1024;
+
+    if (gb >= 1) {
+      return '${gb.toStringAsFixed(2)} GB';
+    }
+
+    if (mb >= 1) {
+      return '${mb.toStringAsFixed(1)} MB';
+    }
+
+    return '${kb.toStringAsFixed(0)} KB';
   }
 
   Future<void> _loadUserData() async {
@@ -232,6 +294,7 @@ class _MoreScreenState extends State<MoreScreen> {
               onRefresh: () async {
                 await _loadUserData();
                 await _loadSocialLinks();
+                await _loadCacheSize();
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -368,9 +431,11 @@ class _MoreScreenState extends State<MoreScreen> {
                         context,
                         icon: Icons.cleaning_services_outlined,
                         title: "Clear Cache",
-                        subtitle: "Clear temporary app cache data",
+                        subtitle: _cacheSizeText.isEmpty
+                            ? "Clear temporary app cache data"
+                            : "Temporary data: $_cacheSizeText",
                         onTap: () async {
-                          await _clearCache();
+                          await _confirmClearCache();
                         },
                       ),
                     ],
@@ -717,6 +782,53 @@ class _MoreScreenState extends State<MoreScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> _confirmClearCache() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withOpacity(0.65),
+      builder: (_) => AlertDialog(
+        backgroundColor: const Color(0xFF0B0F14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+        title: const Text(
+          'Clear Cache?',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        content: Text(
+          _cacheSizeText.isEmpty || _cacheSizeText == '0 MB'
+              ? 'This will clear temporary app cache data. Your login, profile and playlist will not be deleted.'
+              : 'This will clear about $_cacheSizeText temporary app cache data. Your login, profile and playlist will not be deleted.',
+          style: const TextStyle(
+            color: Colors.white70,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await _clearCache();
+    }
+  }
+
   Future<void> _clearCache() async {
     try {
       await DefaultCacheManager().emptyCache();
@@ -727,6 +839,10 @@ class _MoreScreenState extends State<MoreScreen> {
       await DBHelper.clearAppCache();
 
       if (!mounted) return;
+
+      setState(() {
+        _cacheSizeText = '0 MB';
+      });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

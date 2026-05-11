@@ -310,6 +310,21 @@ class DBHelper {
     await database.delete('Categorylogs');
   }
 
+  // ================= AUTO CACHE CLEANUP =================
+  static Future<void> clearOldCacheAfter24Hours() async {
+    final database = await db;
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final twentyFourHoursMs = 24 * 60 * 60 * 1000;
+    final expireBefore = nowMs - twentyFourHoursMs;
+
+    await database.delete(
+      'kv_cache',
+      where: 'saved_at < ?',
+      whereArgs: [expireBefore],
+    );
+  }
+
   // ================= PASSWORD =================
   static String _hashPassword(String password) {
     return sha256.convert(utf8.encode(password)).toString();
