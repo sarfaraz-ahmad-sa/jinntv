@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 
@@ -358,6 +360,23 @@ class _MoreScreenState extends State<MoreScreen> {
                   ),
 
                   const SizedBox(height: 16),
+                  _sectionTitle("Storage"),
+                  _sectionBox(
+                    context,
+                    children: [
+                      _moreTile(
+                        context,
+                        icon: Icons.cleaning_services_outlined,
+                        title: "Clear Cache",
+                        subtitle: "Clear temporary app cache data",
+                        onTap: () async {
+                          await _clearCache();
+                        },
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
                   _sectionTitle("Social"),
                   _sectionBox(
                     context,
@@ -666,8 +685,7 @@ class _MoreScreenState extends State<MoreScreen> {
         subtitle,
         style: TextStyle(color: subColor, fontSize: 12),
       ),
-      trailing:
-          const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
     );
   }
 
@@ -697,6 +715,33 @@ class _MoreScreenState extends State<MoreScreen> {
   Future<void> _openUrl(String url) async {
     final uri = Uri.parse(url);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _clearCache() async {
+    try {
+      await DefaultCacheManager().emptyCache();
+
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+
+      await DBHelper.clearAppCache();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('App cache cleared successfully'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to clear cache: $e'),
+        ),
+      );
+    }
   }
 
   Future<void> _confirmLogout(BuildContext context) async {

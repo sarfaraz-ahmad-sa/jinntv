@@ -1,12 +1,12 @@
 // lib/db/db_helper.dart
 import 'dart:convert';
-import 'package:crypto/crypto.dart';
-import 'package:path/path.dart';
-import 'package:http/http.dart' as http;
-import 'package:sqflite/sqflite.dart';
-import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../Screens/home_models.dart';
 
@@ -207,7 +207,6 @@ class DBHelper {
   }
 
   // ================= HOME BUNDLE CACHE (KV) =================
-
   static Future<void> setCachedBundle(
     String key,
     HomeBundle bundle, {
@@ -250,7 +249,6 @@ class DBHelper {
   }
 
   // ================= CATALOG CACHE (KV) =================
-
   static Future<void> setCachedCatalog(
     String key,
     CatalogResponse resp, {
@@ -293,7 +291,23 @@ class DBHelper {
 
   static Future<void> deleteCacheKey(String key) async {
     final database = await db;
-    await database.delete('kv_cache', where: 'cache_key = ?', whereArgs: [key]);
+    await database.delete(
+      'kv_cache',
+      where: 'cache_key = ?',
+      whereArgs: [key],
+    );
+  }
+
+  // ================= CLEAR APP CACHE =================
+  static Future<void> clearAppCache() async {
+    final database = await db;
+
+    // Home / Category / Catalog JSON cache clear
+    await database.delete('kv_cache');
+
+    // Optional app logs clear
+    await database.delete('logs');
+    await database.delete('Categorylogs');
   }
 
   // ================= PASSWORD =================
@@ -402,259 +416,258 @@ class DBHelper {
     return res.isNotEmpty;
   }
 
-static Future<Map<String, dynamic>?> fetchUser(String userId) async {
-  final database = await db;
+  static Future<Map<String, dynamic>?> fetchUser(String userId) async {
+    final database = await db;
 
-  try {
-    final response = await http
-        .post(
-          Uri.parse('https://jinntv.com/php_scripts/data.php'),
-          body: {
-            'profile_get': '1',
-            'user_id': userId,
-          },
-        )
-        .timeout(const Duration(seconds: 12));
+    try {
+      final response = await http
+          .post(
+            Uri.parse('https://jinntv.com/php_scripts/data.php'),
+            body: {
+              'profile_get': '1',
+              'user_id': userId,
+            },
+          )
+          .timeout(const Duration(seconds: 12));
 
-    await addLog(
-      'Profile get API status: ${response.statusCode}, body: ${response.body}',
-    );
-
-    if (response.statusCode == 200) {
-      final dynamic decoded = jsonDecode(response.body);
-
-      if (decoded is Map &&
-          decoded['success'] == true &&
-          decoded['data'] is Map) {
-        final data = Map<String, dynamic>.from(decoded['data']);
-
-        final String apiUserId = (data['user_id'] ?? userId).toString().trim();
-        final String name = (data['name'] ?? '').toString().trim();
-        final String email = (data['email'] ?? '').toString().trim();
-        final String phone = (data['phoneno'] ?? '').toString().trim();
-        final String role = (data['role'] ?? 'customer').toString().trim();
-        final String status = (data['status'] ?? 'active').toString().trim();
-        final String registered =
-            (data['user_registered'] ?? '').toString().trim();
-        final String profileImage =
-            (data['profile_image'] ?? '').toString().trim();
-
-        final existingRows = await database.query(
-          'users_logins',
-          where: 'userid = ?',
-          whereArgs: [apiUserId],
-          limit: 1,
-        );
-
-        final Map<String, dynamic> existing =
-            existingRows.isNotEmpty ? existingRows.first : <String, dynamic>{};
-
-        await database.insert(
-          'users_logins',
-          {
-            'userid': apiUserId,
-            'user_login': email,
-            'user_pass': (existing['user_pass'] ?? '').toString(),
-            'user_nicename': email,
-            'phoneno': phone,
-            'user_email': email,
-            'user_url': profileImage,
-            'user_registered': registered,
-            'user_activation_key':
-                (existing['user_activation_key'] ?? '').toString(),
-            'user_status': (existing['user_status'] ?? '0').toString(),
-            'display_name': name,
-            'user_role': role,
-            'status': status,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
-
-        await database.update(
-          'session',
-          {'email': email},
-          where: 'userid = ?',
-          whereArgs: [apiUserId],
-        );
-
-        return {
-          "userid": apiUserId,
-          "name": name,
-          "email": email,
-          "phoneno": phone,
-          "role": role,
-          "status": status,
-          "user_registered": registered,
-          "profile_image": profileImage,
-        };
-      }
-    }
-  } catch (e) {
-    await addLog('Profile get API error: $e');
-  }
-
-  final rows = await database.query(
-    'users_logins',
-    where: 'userid = ?',
-    whereArgs: [userId],
-    limit: 1,
-  );
-
-  if (rows.isEmpty) return null;
-
-  final r = rows.first;
-
-  return {
-    "userid": (r['userid'] ?? '').toString(),
-    "name": (r['display_name'] ?? r['user_nicename'] ?? '').toString(),
-    "email": (r['user_email'] ?? '').toString(),
-    "phoneno": (r['phoneno'] ?? '').toString(),
-    "role": (r['user_role'] ?? '').toString(),
-    "status": (r['status'] ?? '').toString(),
-    "user_registered": (r['user_registered'] ?? '').toString(),
-    "profile_image": (r['user_url'] ?? '').toString(),
-  };
-}
-
-static Future<void> updateUserProfile({
-  required String userId,
-  required String name,
-  required String phone,
-  required String email,
-  File? imageFile,
-}) async {
-  final database = await db;
-
-  final uri = Uri.parse('https://jinntv.com/php_scripts/data.php');
-  final request = http.MultipartRequest('POST', uri)
-    ..fields['profile_update'] = '1'
-    ..fields['user_id'] = userId
-    ..fields['fullname'] = name
-    ..fields['email'] = email
-    ..fields['phoneno'] = phone;
-
-  if (imageFile != null) {
-    final ext = imageFile.path.split('.').last.toLowerCase();
-    String mimeType = 'jpeg';
-    if (ext == 'png') mimeType = 'png';
-    if (ext == 'webp') mimeType = 'webp';
-
-    request.files.add(
-      await http.MultipartFile.fromPath(
-        'profile_image',
-        imageFile.path,
-        contentType: MediaType('image', mimeType),
-      ),
-    );
-  }
-
-  final streamedResponse = await request.send().timeout(
-        const Duration(seconds: 20),
+      await addLog(
+        'Profile get API status: ${response.statusCode}, body: ${response.body}',
       );
 
-  final response = await http.Response.fromStream(streamedResponse);
+      if (response.statusCode == 200) {
+        final dynamic decoded = jsonDecode(response.body);
 
-  await addLog(
-    'Profile update API status: ${response.statusCode}, body: ${response.body}',
-  );
+        if (decoded is Map &&
+            decoded['success'] == true &&
+            decoded['data'] is Map) {
+          final data = Map<String, dynamic>.from(decoded['data']);
 
-  if (response.statusCode != 200) {
-    throw Exception('Server error: ${response.statusCode}');
+          final String apiUserId = (data['user_id'] ?? userId).toString().trim();
+          final String name = (data['name'] ?? '').toString().trim();
+          final String email = (data['email'] ?? '').toString().trim();
+          final String phone = (data['phoneno'] ?? '').toString().trim();
+          final String role = (data['role'] ?? 'customer').toString().trim();
+          final String status = (data['status'] ?? 'active').toString().trim();
+          final String registered =
+              (data['user_registered'] ?? '').toString().trim();
+          final String profileImage =
+              (data['profile_image'] ?? '').toString().trim();
+
+          final existingRows = await database.query(
+            'users_logins',
+            where: 'userid = ?',
+            whereArgs: [apiUserId],
+            limit: 1,
+          );
+
+          final Map<String, dynamic> existing =
+              existingRows.isNotEmpty ? existingRows.first : <String, dynamic>{};
+
+          await database.insert(
+            'users_logins',
+            {
+              'userid': apiUserId,
+              'user_login': email,
+              'user_pass': (existing['user_pass'] ?? '').toString(),
+              'user_nicename': email,
+              'phoneno': phone,
+              'user_email': email,
+              'user_url': profileImage,
+              'user_registered': registered,
+              'user_activation_key':
+                  (existing['user_activation_key'] ?? '').toString(),
+              'user_status': (existing['user_status'] ?? '0').toString(),
+              'display_name': name,
+              'user_role': role,
+              'status': status,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+
+          await database.update(
+            'session',
+            {'email': email},
+            where: 'userid = ?',
+            whereArgs: [apiUserId],
+          );
+
+          return {
+            "userid": apiUserId,
+            "name": name,
+            "email": email,
+            "phoneno": phone,
+            "role": role,
+            "status": status,
+            "user_registered": registered,
+            "profile_image": profileImage,
+          };
+        }
+      }
+    } catch (e) {
+      await addLog('Profile get API error: $e');
+    }
+
+    final rows = await database.query(
+      'users_logins',
+      where: 'userid = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+
+    if (rows.isEmpty) return null;
+
+    final r = rows.first;
+
+    return {
+      "userid": (r['userid'] ?? '').toString(),
+      "name": (r['display_name'] ?? r['user_nicename'] ?? '').toString(),
+      "email": (r['user_email'] ?? '').toString(),
+      "phoneno": (r['phoneno'] ?? '').toString(),
+      "role": (r['user_role'] ?? '').toString(),
+      "status": (r['status'] ?? '').toString(),
+      "user_registered": (r['user_registered'] ?? '').toString(),
+      "profile_image": (r['user_url'] ?? '').toString(),
+    };
   }
 
-  dynamic decoded;
-  try {
-    decoded = jsonDecode(response.body);
-  } catch (e) {
-    throw Exception('Invalid server response: ${response.body}');
-  }
+  static Future<void> updateUserProfile({
+    required String userId,
+    required String name,
+    required String phone,
+    required String email,
+    File? imageFile,
+  }) async {
+    final database = await db;
 
-  if (decoded is! Map || decoded['success'] != true) {
-    throw Exception(decoded['message']?.toString() ?? 'Profile update failed');
-  }
+    final uri = Uri.parse('https://jinntv.com/php_scripts/data.php');
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['profile_update'] = '1'
+      ..fields['user_id'] = userId
+      ..fields['fullname'] = name
+      ..fields['email'] = email
+      ..fields['phoneno'] = phone;
 
-  final Map<String, dynamic> apiData =
-      decoded['data'] is Map ? Map<String, dynamic>.from(decoded['data']) : {};
+    if (imageFile != null) {
+      final ext = imageFile.path.split('.').last.toLowerCase();
+      String mimeType = 'jpeg';
+      if (ext == 'png') mimeType = 'png';
+      if (ext == 'webp') mimeType = 'webp';
 
-  final String finalName = (apiData['name'] ?? name).toString().trim();
-  final String finalEmail = (apiData['email'] ?? email).toString().trim();
-  final String finalPhone = (apiData['phoneno'] ?? phone).toString().trim();
-  final String finalProfileImage =
-      (apiData['profile_image'] ?? '').toString().trim();
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'profile_image',
+          imageFile.path,
+          contentType: MediaType('image', mimeType),
+        ),
+      );
+    }
 
-  final loginRows = await database.query(
-    'users_logins',
-    where: 'userid = ?',
-    whereArgs: [userId],
-    limit: 1,
-  );
+    final streamedResponse = await request.send().timeout(
+          const Duration(seconds: 20),
+        );
 
-  final Map<String, dynamic> existing =
-      loginRows.isNotEmpty ? loginRows.first : <String, dynamic>{};
+    final response = await http.Response.fromStream(streamedResponse);
 
-  String oldEmail = finalEmail;
-  if (loginRows.isNotEmpty) {
-    oldEmail = (loginRows.first['user_email'] ?? finalEmail).toString();
-  }
+    await addLog(
+      'Profile update API status: ${response.statusCode}, body: ${response.body}',
+    );
 
-  await database.insert(
-    'users_logins',
-    {
-      'userid': userId,
-      'user_login': finalEmail,
-      'user_pass': (existing['user_pass'] ?? '').toString(),
-      'user_nicename': finalEmail,
-      'phoneno': finalPhone,
-      'user_email': finalEmail,
-      'user_url': finalProfileImage,
-      'user_registered': (existing['user_registered'] ?? '').toString(),
-      'user_activation_key':
-          (existing['user_activation_key'] ?? '').toString(),
-      'user_status': (existing['user_status'] ?? '0').toString(),
-      'display_name': finalName,
-      'user_role': (existing['user_role'] ?? 'customer').toString(),
-      'status': (existing['status'] ?? 'active').toString(),
-    },
-    conflictAlgorithm: ConflictAlgorithm.replace,
-  );
+    if (response.statusCode != 200) {
+      throw Exception('Server error: ${response.statusCode}');
+    }
 
-  await database.update(
-    'session',
-    {'email': finalEmail},
-    where: 'userid = ?',
-    whereArgs: [userId],
-  );
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Invalid server response: ${response.body}');
+    }
 
-  final updated = await database.update(
-    'users_signup',
-    {
-      'user_name': finalName,
-      'user_email': finalEmail,
-      'phone': finalPhone,
-    },
-    where: 'user_email = ?',
-    whereArgs: [oldEmail],
-  );
+    if (decoded is! Map || decoded['success'] != true) {
+      throw Exception(decoded['message']?.toString() ?? 'Profile update failed');
+    }
 
-  if (updated == 0 && finalEmail.isNotEmpty) {
+    final Map<String, dynamic> apiData =
+        decoded['data'] is Map ? Map<String, dynamic>.from(decoded['data']) : {};
+
+    final String finalName = (apiData['name'] ?? name).toString().trim();
+    final String finalEmail = (apiData['email'] ?? email).toString().trim();
+    final String finalPhone = (apiData['phoneno'] ?? phone).toString().trim();
+    final String finalProfileImage =
+        (apiData['profile_image'] ?? '').toString().trim();
+
+    final loginRows = await database.query(
+      'users_logins',
+      where: 'userid = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+
+    final Map<String, dynamic> existing =
+        loginRows.isNotEmpty ? loginRows.first : <String, dynamic>{};
+
+    String oldEmail = finalEmail;
+    if (loginRows.isNotEmpty) {
+      oldEmail = (loginRows.first['user_email'] ?? finalEmail).toString();
+    }
+
     await database.insert(
+      'users_logins',
+      {
+        'userid': userId,
+        'user_login': finalEmail,
+        'user_pass': (existing['user_pass'] ?? '').toString(),
+        'user_nicename': finalEmail,
+        'phoneno': finalPhone,
+        'user_email': finalEmail,
+        'user_url': finalProfileImage,
+        'user_registered': (existing['user_registered'] ?? '').toString(),
+        'user_activation_key':
+            (existing['user_activation_key'] ?? '').toString(),
+        'user_status': (existing['user_status'] ?? '0').toString(),
+        'display_name': finalName,
+        'user_role': (existing['user_role'] ?? 'customer').toString(),
+        'status': (existing['status'] ?? 'active').toString(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+
+    await database.update(
+      'session',
+      {'email': finalEmail},
+      where: 'userid = ?',
+      whereArgs: [userId],
+    );
+
+    final updated = await database.update(
       'users_signup',
       {
         'user_name': finalName,
         'user_email': finalEmail,
-        'password': '',
         'phone': finalPhone,
-        'join_date': DateTime.now().toIso8601String(),
-        'created_at': DateTime.now().toIso8601String(),
       },
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      where: 'user_email = ?',
+      whereArgs: [oldEmail],
     );
+
+    if (updated == 0 && finalEmail.isNotEmpty) {
+      await database.insert(
+        'users_signup',
+        {
+          'user_name': finalName,
+          'user_email': finalEmail,
+          'password': '',
+          'phone': finalPhone,
+          'join_date': DateTime.now().toIso8601String(),
+          'created_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+
+    await addLog('Profile updated successfully on API and local DB');
   }
 
-  await addLog('Profile updated successfully on API and local DB');
-}
-
-  // db_helper.dart mein add karo
   static String? _youtubeApiKey;
 
   static Future<String?> getYoutubeApiKey() async {
