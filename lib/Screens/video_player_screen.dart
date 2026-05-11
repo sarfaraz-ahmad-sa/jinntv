@@ -737,19 +737,42 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<void> _openItem(EpisodeItem item) async {
-    final vid = item.videoId;
-    if (vid != null && vid > 0) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => VideoPlayerScreen(videoId: vid)),
-      );
-      return;
-    }
+  // Future<void> _openItem(EpisodeItem item) async {
+  //   final vid = item.videoId;
+  //   if (vid != null && vid > 0) {
+  //     await Navigator.push(
+  //       context,
+  //       MaterialPageRoute(builder: (_) => VideoPlayerScreen(videoId: vid)),
+  //     );
+  //     return;
+  //   }
+  //   _selectEpisodeInPlace(item);
+  // }
+    Future<void> _openItem(EpisodeItem item) async {
     _selectEpisodeInPlace(item);
   }
 
   void _selectEpisodeInPlace(EpisodeItem ep) async {
+    _loadGen++;
+
+    _debounceStats?.cancel();
+
+    try {
+      _yt?.pause();
+      _yt?.dispose();
+    } catch (_) {}
+
+    try {
+      await _vp?.pause();
+      await _vp?.dispose();
+    } catch (_) {}
+
+    _yt = null;
+    _vp = null;
+    _mode = PlayerMode.none;
+
+    if (!mounted) return;
+
     setState(() {
       _current = ep;
       loading = true;
@@ -772,6 +795,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _selectedAudioCode = ep.defaultLanguage;
       _captionsEnabled = true;
     });
+
     await _load();
   }
 
