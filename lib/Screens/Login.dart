@@ -16,6 +16,7 @@ import 'signup.dart';
 import 'ForgotPassword.dart';
 import '../db/db_helper.dart';
 import '../theme/jinntv_theme.dart';
+import '../services/meta_analytics_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -129,6 +130,9 @@ class _LoginScreenState extends State<LoginScreen> {
           await _saveTokenAfterSession();
           await DBHelper.addLog("Login success: $user");
         }
+
+        // ✅ Meta Event
+        MetaAnalytics.logLogin(method: 'email');
 
         if (!mounted) return;
         Navigator.pushReplacement(
@@ -317,6 +321,9 @@ class _LoginScreenState extends State<LoginScreen> {
         await DBHelper.addLog("Google login success(API): $user");
       }
 
+      // ✅ Meta Event
+      MetaAnalytics.logLogin(method: 'google');
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -450,6 +457,9 @@ class _LoginScreenState extends State<LoginScreen> {
         await _saveTokenAfterSession();
         await DBHelper.addLog("Apple login success: $user");
       }
+
+      // ✅ Meta Event
+      MetaAnalytics.logLogin(method: 'apple');
 
       if (!mounted) return;
       Navigator.pushReplacement(

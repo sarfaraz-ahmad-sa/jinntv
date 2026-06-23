@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ✅ Meta (Facebook) App Events -->
+    <!-- Replace both values with the ones from your client's Meta Developer account -->
+    <string name="facebook_app_id">1650343432885557</string>
+    <string name="facebook_client_token">0bde4bd3c66c4e2cd560e758ad5db71e</string>
+</resources>

@@ -13,6 +13,7 @@ import 'home_models.dart';
 import 'video_player_screen.dart';
 import 'app_shell.dart';
 import '../theme/jinntv_theme.dart';
+import '../services/meta_analytics_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  PREFS KEYS
@@ -287,6 +288,11 @@ class _SearchScreenState extends State<SearchScreen>
     final int currentToken = ++_searchToken;
     final int nextPage     = loadMore ? _page + 1 : 1;
     if (!mounted) return;
+
+    // ✅ Meta Event — only on fresh search, not load-more
+    if (!loadMore && q.trim().isNotEmpty) {
+      MetaAnalytics.logSearch(query: q.trim());
+    }
 
     if (!loadMore) {
       try { _client?.close(); } catch (_) {}

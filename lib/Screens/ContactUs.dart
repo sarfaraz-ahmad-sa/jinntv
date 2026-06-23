@@ -9,6 +9,7 @@ import 'package:intl_phone_field/phone_number.dart';
 
 import '../theme/jinntv_theme.dart';
 import 'app_shell.dart';
+import '../services/meta_analytics_service.dart';
 
 class ContactUsScreen extends StatefulWidget {
   const ContactUsScreen({super.key});
@@ -54,6 +55,7 @@ class _ContactUsScreenState extends State<ContactUsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadContactContent(initial: true);
+    MetaAnalytics.logContact(); // ✅ Meta Event
   }
 
   @override

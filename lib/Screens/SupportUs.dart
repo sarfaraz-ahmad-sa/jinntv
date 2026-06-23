@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../theme/jinntv_theme.dart';
 import 'app_shell.dart';
+import '../services/meta_analytics_service.dart';
 
 class SupportUsScreen extends StatefulWidget {
   const SupportUsScreen({super.key});
@@ -36,6 +37,7 @@ class _SupportUsScreenState extends State<SupportUsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadSupportUs(initial: true);
+    MetaAnalytics.logContact(); // ✅ Meta Event
   }
 
   @override

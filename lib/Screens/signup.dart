@@ -17,6 +17,7 @@ import 'app_shell.dart';
 import '../db/db_helper.dart';
 import '../theme/jinntv_theme.dart';
 import 'login.dart';
+import '../services/meta_analytics_service.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -118,6 +119,9 @@ class _SignupScreenState extends State<SignupScreen> {
             phone: fullPhoneNumber,
           );
         }
+
+        // ✅ Meta Event
+        MetaAnalytics.logSignUp(method: 'email');
 
         if (!mounted) return;
 
@@ -304,6 +308,9 @@ class _SignupScreenState extends State<SignupScreen> {
         await DBHelper.addLog("Google signup/login success(API): $user");
       }
 
+      // ✅ Meta Event
+      MetaAnalytics.logSignUp(method: 'google');
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -423,6 +430,9 @@ class _SignupScreenState extends State<SignupScreen> {
         );
         await DBHelper.addLog("Apple signup/login success(API): $user");
       }
+
+      // ✅ Meta Event
+      MetaAnalytics.logSignUp(method: 'apple');
 
       if (!mounted) return;
       Navigator.pushReplacement(

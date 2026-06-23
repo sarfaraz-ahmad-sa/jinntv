@@ -18,6 +18,7 @@ import 'Screens/app_shell.dart';
 
 import 'controllers/theme_controller.dart';
 import 'db/db_helper.dart';
+import 'services/meta_analytics_service.dart';
 
 // ✅ Global navigator key for notification routing
 final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
@@ -185,6 +186,9 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // ✅ Meta Analytics init (mobile only)
+  await MetaAnalytics.init();
 
   // ✅ local notifications + FCM init (mobile only)
   if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {

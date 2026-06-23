@@ -32,6 +32,29 @@
 				<string>com.googleusercontent.apps.58916143462-muhb67q6mk3gqk00mg0mru72fu27esvg</string>
 			</array>
 		</dict>
+		<!-- ✅ Meta (Facebook) URL Scheme — replace YOUR_APP_ID -->
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fb1650343432885557</string>
+			</array>
+		</dict>
+	</array>
+	<!-- ✅ Meta (Facebook) App ID & Client Token — replace with real values -->
+	<key>FacebookAppID</key>
+	<string>1650343432885557</string>
+	<key>FacebookClientToken</key>
+	<string>0bde4bd3c66c4e2cd560e758ad5db71e</string>
+	<key>FacebookDisplayName</key>
+	<string>JinnTV</string>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<true/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>fbapi</string>
+		<string>fb-messenger-share-api</string>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>

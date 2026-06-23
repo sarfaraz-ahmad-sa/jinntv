@@ -23,6 +23,7 @@ import 'api_client.dart';
 import 'home_repo.dart';
 import '../db/db_helper.dart';
 import '../services/notification_service.dart';
+import '../services/meta_analytics_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -1202,6 +1203,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       mp4Url:
                                           null, // agar slider me mp4Url field ho to yahan pass kar do
                                     );
+
+                                    if (ok) MetaAnalytics.logAddToWishlist(contentId: s.videoId.toString(), contentName: s.sliderTitle); // ✅ Meta Event
 
                                     if (!context.mounted) return;
 

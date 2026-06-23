@@ -18,6 +18,7 @@ import 'SearchScreen.dart';
 import '../db/db_helper.dart';
 import 'login.dart';
 import 'video_hero_player.dart';
+import '../services/meta_analytics_service.dart';
 
 // ── Models ────────────────────────────────────────────────────────────────────
 
@@ -295,6 +296,13 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _initCurrent();
     _lockPortrait();
     _load();
+
+    // ✅ Meta Event — track video view
+    final vid = widget.videoId ?? 0;
+    final title = (widget.title ?? 'Video').trim();
+    if (vid > 0) {
+      MetaAnalytics.logVideoView(videoId: vid, videoTitle: title);
+    }
   }
 
   void _initCurrent() {
@@ -605,11 +613,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final videoId = (_current.videoId ?? 0);
 
     if (youtubeId.isNotEmpty) {
+      // ✅ Meta Event
+      MetaAnalytics.logShare(contentId: youtubeId, contentType: 'video');
       Share.share("https://www.youtube.com/watch?v=$youtubeId");
       return;
     }
 
     if (videoId > 0) {
+      // ✅ Meta Event
+      MetaAnalytics.logShare(contentId: videoId.toString(), contentType: 'video');
       Share.share("https://www.jinntv.com/watch/$videoId");
       return;
     }

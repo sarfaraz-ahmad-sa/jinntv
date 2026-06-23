@@ -6,6 +6,7 @@ import 'home_models.dart';
 import 'video_player_screen.dart';
 import 'MyPlayListScreen.dart';
 import '../db/db_helper.dart';
+import '../services/meta_analytics_service.dart';
 
 // ─────────────────────────────────────────────
 //  SectionViewAllScreen  –  YouTube style
@@ -194,6 +195,7 @@ class _SectionViewAllScreenState extends State<SectionViewAllScreen> {
                 youtubeId: v.youtubeId,
                 mp4Url:   v.mp4Url,
               );
+              if (ok) MetaAnalytics.logAddToWishlist(contentId: v.id.toString(), contentName: v.title); // ✅ Meta Event
               if (!context.mounted) return;
               _snack(ok ? 'Saved to playlist' : 'Already in playlist');
             }),
