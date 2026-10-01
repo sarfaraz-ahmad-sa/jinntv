@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'api_client.dart';
 import 'home_models.dart';
 import '../db/db_helper.dart';
@@ -6,58 +8,75 @@ class HomeRepository {
   final ApiClient api;
   HomeRepository(this.api);
 
-  static const String _cacheKeyHomeBundle = 'home_bundle_v1';
+  // Version 2 prevents older public home cache from masking user-specific data.
+  static const String _cacheKeyHomeBundle = 'home_bundle_v3';
   static const String _cacheKeyCatalogPrefix = 'catalog_v1';
-
-  /// Cache duration (server config later)
   static const int _ttlSeconds = 60;
 
-  /// Public method used by UI (cache-first)
+  Future<String?> _activeUserId() async {
+    final id = (await DBHelper.getActiveUserId())?.trim();
+    final numeric = int.tryParse(id ?? '');
+    if (numeric == null || numeric <= 0) return null;
+    // getActiveUserId is a locally stored identity; server must authorize it.
+    return numeric.toString();
+  }
+
+  String _homeCacheKey(String? userId) =>
+      '${_cacheKeyHomeBundle}_${userId == null ? 'guest' : 'user_$userId'}';
+
+  /// Cache-first UI method. Network refresh is stored for the same identity.
   Future<HomeBundle> fetchHomeCacheFirst({bool forceRefresh = false}) async {
+    final userId = await _activeUserId();
+    final cacheKey = _homeCacheKey(userId);
+    if (kDebugMode) {
+      debugPrint('[JinnTV Home] userId=${userId ?? "guest"}, forceRefresh=$forceRefresh');
+    }
+
     if (!forceRefresh) {
-      final cached = await DBHelper.getCachedBundle(_cacheKeyHomeBundle);
+      final cached = await DBHelper.getCachedBundle(cacheKey);
       if (cached != null) {
-        // ✅ return cache immediately
-        _refreshHomeInBackground();
+        _refreshHomeInBackground(userId, cacheKey);
         return cached;
       }
     }
 
-    // ✅ no cache or force refresh => fetch network
-    final fresh = await _fetchFromNetworkAndMerge();
-    await DBHelper.setCachedBundle(
-      _cacheKeyHomeBundle,
-      fresh,
-      ttlSeconds: _ttlSeconds,
-    );
+    final fresh = await _fetchFromNetworkAndMerge(userId: userId);
+    if (await _activeUserId() == userId) {
+      await DBHelper.setCachedBundle(
+        cacheKey,
+        fresh,
+        ttlSeconds: _ttlSeconds,
+      );
+    }
     return fresh;
   }
 
-  /// Manual refresh (pull-to-refresh etc.)
   Future<HomeBundle> refreshHome() => fetchHomeCacheFirst(forceRefresh: true);
 
-  Future<void> _refreshHomeInBackground() async {
+  Future<void> _refreshHomeInBackground(
+    String? userId,
+    String cacheKey,
+  ) async {
     try {
-      final fresh = await _fetchFromNetworkAndMerge();
+      final fresh = await _fetchFromNetworkAndMerge(userId: userId);
+      if (await _activeUserId() != userId) return;
       await DBHelper.setCachedBundle(
-        _cacheKeyHomeBundle,
+        cacheKey,
         fresh,
         ttlSeconds: _ttlSeconds,
       );
     } catch (_) {
-      // ignore background refresh errors
+      // Cached response remains available if refresh fails.
     }
   }
 
-  /// Fetch + merge slider + sections into HomeBundle
-  Future<HomeBundle> _fetchFromNetworkAndMerge() async {
-    const epSlider = "/api_forApp/home.php";
-    const epSections = "/api_forApp/home_sections.php";
+  Future<HomeBundle> _fetchFromNetworkAndMerge({String? userId}) async {
+    const epSlider = '/api_forApp/home.php';
+    const epSections = '/api_forApp/home_sections.php';
 
     Map<String, dynamic> sliderJson = const {};
     Map<String, dynamic> sectionsJson = const {};
 
-    // ---- 1) slider endpoint (own try/catch for accurate logs)
     try {
       sliderJson = await api.getJson(epSlider);
       await DBHelper.addApiLog(
@@ -71,28 +90,38 @@ class HomeRepository {
       rethrow;
     }
 
-    // ---- 2) sections endpoint (own try/catch for accurate logs)
+    final sectionsQuery = <String, String>{
+      'limit': '20',
+      if (userId != null) 'user_id': userId,
+    };
+
     try {
-      sectionsJson = await api.getJson(epSections);
+      sectionsJson = await api.getJson(epSections, query: sectionsQuery);
+      if (kDebugMode) {
+        final rawSections = ((sectionsJson['data'] as Map?)?['sections'] as List?) ?? const [];
+        for (final entry in rawSections) {
+          if (entry is! Map) continue;
+          if (entry['tag_id'].toString() == '52') {
+            debugPrint('[JinnTV Home] tag52 raw items=${(entry['items'] as List?)?.length ?? 0} '
+                'for userId=${userId ?? "guest"}');
+          }
+        }
+      }
       await DBHelper.addApiLog(
         endpoint: epSections,
         statusCode: 200,
-        req: null,
+        req: sectionsQuery,
         res: sectionsJson,
       );
     } catch (e) {
-      await _logEndpointError(epSections, e);
+      await _logEndpointError(epSections, e, req: sectionsQuery);
       rethrow;
     }
 
-    // ---- Parse slider (supports both shapes)
     final slider = _parseSliderItems(sliderJson);
-
-    // ---- Parse sections bundle (home_models HomeBundle expects whole response shape)
     final ok = sectionsJson['ok'] == true;
     final message = (sectionsJson['message'] ?? '').toString();
     final data = (sectionsJson['data'] as Map?)?.cast<String, dynamic>() ?? {};
-
     final base = (data['base'] ?? '').toString();
 
     HomeAdItem? belowAd;
@@ -107,8 +136,12 @@ class HomeRepository {
         .map((e) => HomeSection.fromJson(e.cast<String, dynamic>()))
         .toList();
 
-    // filter sections according to login + empties
-    final cleaned = await _filterSectionsForUser(sections);
+    final cleaned = _filterSectionsForUser(sections, isLoggedIn: userId != null);
+    if (kDebugMode) {
+      final cw = cleaned.where((s) => s.tagId.toString() == '52').toList();
+      debugPrint('[JinnTV Home] tag52 visible=${cw.isNotEmpty} '
+          'items=${cw.isEmpty ? 0 : cw.first.items.length}');
+    }
 
     return HomeBundle(
       ok: ok,
@@ -121,8 +154,6 @@ class HomeRepository {
   }
 
   List<HomeSliderItem> _parseSliderItems(Map<String, dynamic> sliderJson) {
-    // Some APIs return: { "slider": [...] }
-    // Others: { "ok":true, "data": { "slider":[...] } }
     final data = (sliderJson['data'] as Map?)?.cast<String, dynamic>();
     final list = (sliderJson['slider'] is List)
         ? (sliderJson['slider'] as List)
@@ -134,85 +165,85 @@ class HomeRepository {
         .toList();
   }
 
-  Future<List<HomeSection>> _filterSectionsForUser(List<HomeSection> sections) async {
-    final isLoggedIn = await DBHelper.isLoggedIn();
-
+  List<HomeSection> _filterSectionsForUser(
+    List<HomeSection> sections, {
+    required bool isLoggedIn,
+  }) {
     final out = <HomeSection>[];
     for (final s in sections) {
-      // needs_user guard
-      if (s.needsUser && !isLoggedIn) continue;
+      // Tag 52 had needs_user=false in the old server response. Treat it as
+      // user-specific regardless, so guests never see public tagged videos.
+      final title = s.title.toLowerCase().trim();
+      final isContinueWatching = s.tagId.toString() == '52' ||
+          title == 'continue watching' ||
+          title == 'continue watching for';
+      final requiresUser = s.needsUser || isContinueWatching;
 
-      // ✅ Continue Watching empty ho sakta hai — logged in me allow
-      if (!s.needsUser && s.items.isEmpty) continue;
-
+      if (requiresUser && !isLoggedIn) continue;
+      if (s.items.isEmpty) continue;
       out.add(s);
     }
     return out;
   }
 
-  Future<void> _logEndpointError(String endpoint, Object e) async {
+  Future<void> _logEndpointError(
+    String endpoint,
+    Object e, {
+    Map<String, String>? req,
+  }) async {
     await DBHelper.addApiLog(
       endpoint: endpoint,
       statusCode: (e is ApiHttpException) ? e.statusCode : 0,
-      req: null,
+      req: req,
       res: {
-        "error": e.toString(),
-        if (e is ApiHttpException) "body": e.body,
-        if (e is ApiHttpException) "url": e.uri.toString(),
+        'error': e.toString(),
+        if (e is ApiHttpException) 'body': e.body,
+        if (e is ApiHttpException) 'url': e.uri.toString(),
       },
     );
   }
 
-  /// Typed catalog + accurate logs
-  Future<CatalogResponse> fetchCatalog({int categoryId = 0, String q = ""}) async {
+  /// Typed catalog + accurate logs; unchanged behavior.
+  Future<CatalogResponse> fetchCatalog({int categoryId = 0, String q = ''}) async {
     final key =
         '$_cacheKeyCatalogPrefix-cat_${categoryId.toString()}-q_${q.trim()}';
-
-    // ---- 1) Preferred: live network (so logs stay accurate)
-    const endpoint = "/api_forApp/catalog.php";
-
+    const endpoint = '/api_forApp/catalog.php';
     final qs = {
-      "category_id": categoryId.toString(),
-      "q": q,
+      'category_id': categoryId.toString(),
+      'q': q,
     };
 
     try {
       final json = await api.getJson(endpoint, query: qs);
-
       await DBHelper.addApiLog(
-        endpoint: "$endpoint?category_id=$categoryId&q=$q",
+        endpoint: '$endpoint?category_id=$categoryId&q=$q',
         statusCode: 200,
         req: qs,
         res: json,
       );
 
       final resp = CatalogResponse.fromJson(json);
-
-      // ✅ Save latest to cache
       await DBHelper.setCachedCatalog(
         key,
         resp,
         ttlSeconds: _ttlSeconds,
       );
-
       return resp;
     } catch (e) {
-      // ---- 2) Network failed => graceful offline fallback from cache (if any)
       final cached = await DBHelper.getCachedCatalog(key);
       if (cached != null) {
-        // Fire & forget background refresh (likely to fail again if offline, but logs error)
         _refreshCatalogInBackground(categoryId: categoryId, q: q, key: key);
         return cached;
       }
 
       await DBHelper.addApiLog(
-        endpoint: "$endpoint?category_id=$categoryId&q=$q",
+        endpoint: '$endpoint?category_id=$categoryId&q=$q',
         statusCode: (e is ApiHttpException) ? e.statusCode : 0,
         req: qs,
         res: {
-          "error": e.toString(),
-          if (e is ApiHttpException) "body": e.body,
-          if (e is ApiHttpException) "url": e.uri.toString(),
+          'error': e.toString(),
+          if (e is ApiHttpException) 'body': e.body,
+          if (e is ApiHttpException) 'url': e.uri.toString(),
         },
       );
       rethrow;
@@ -224,25 +255,21 @@ class HomeRepository {
     required String q,
     required String key,
   }) async {
-    const endpoint = "/api_forApp/catalog.php";
-
+    const endpoint = '/api_forApp/catalog.php';
     final qs = {
-      "category_id": categoryId.toString(),
-      "q": q,
+      'category_id': categoryId.toString(),
+      'q': q,
     };
 
     try {
       final json = await api.getJson(endpoint, query: qs);
-
       await DBHelper.addApiLog(
-        endpoint: "$endpoint?category_id=$categoryId&q=$q",
+        endpoint: '$endpoint?category_id=$categoryId&q=$q',
         statusCode: 200,
         req: qs,
         res: json,
       );
-
       final resp = CatalogResponse.fromJson(json);
-
       await DBHelper.setCachedCatalog(
         key,
         resp,
@@ -250,16 +277,15 @@ class HomeRepository {
       );
     } catch (e) {
       await DBHelper.addApiLog(
-        endpoint: "$endpoint?category_id=$categoryId&q=$q (bg)",
+        endpoint: '$endpoint?category_id=$categoryId&q=$q (bg)',
         statusCode: (e is ApiHttpException) ? e.statusCode : 0,
         req: qs,
         res: {
-          "error": e.toString(),
-          if (e is ApiHttpException) "body": e.body,
-          if (e is ApiHttpException) "url": e.uri.toString(),
+          'error': e.toString(),
+          if (e is ApiHttpException) 'body': e.body,
+          if (e is ApiHttpException) 'url': e.uri.toString(),
         },
       );
-      // ignore error (background)
     }
   }
 }
