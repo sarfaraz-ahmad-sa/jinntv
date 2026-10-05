@@ -179,6 +179,56 @@ class AudioTrack {
 
 
 
+
+class VideoLanguage {
+  final String code;
+  final String label;
+  final String youtubeId;
+  final bool isDefault;
+
+  const VideoLanguage({
+    required this.code,
+    required this.label,
+    required this.youtubeId,
+    this.isDefault = false,
+  });
+
+  factory VideoLanguage.fromApi(Map<String, dynamic> j) {
+    String s(dynamic v) => (v ?? '').toString().trim();
+
+    bool b(dynamic v) {
+      final x = s(v).toLowerCase();
+      return x == '1' || x == 'true' || x == 'yes';
+    }
+
+    var code = s(j['code']);
+    final language = s(j['language']);
+
+    final label = s(j['label']).isNotEmpty
+        ? s(j['label'])
+        : language.isNotEmpty
+            ? language
+            : code.toUpperCase();
+
+    if (code.isEmpty) {
+      code = language.toLowerCase().replaceAll(
+            RegExp(r'[^a-z0-9]+'),
+            '-',
+          );
+    }
+
+    return VideoLanguage(
+      code: code,
+      label: label,
+      youtubeId: s(j['youtube_id']),
+      isDefault: b(j['is_default']),
+    );
+  }
+
+  bool get isValid => code.isNotEmpty && youtubeId.isNotEmpty;
+}
+
+
 class EpisodeItem {
 
   final int? videoId;
@@ -223,6 +273,8 @@ class EpisodeItem {
 
   final List<AudioTrack> audioTracks;
 
+  final List<VideoLanguage> languages;
+
 
 
   const EpisodeItem({
@@ -264,6 +316,8 @@ class EpisodeItem {
     this.subtitleTracks = const [],
 
     this.audioTracks = const [],
+
+    this.languages = const [],
 
   });
 
@@ -321,6 +375,8 @@ class EpisodeItem {
 
     final audioRaw = (j["audio_tracks"] as List?) ?? const [];
 
+    final languageRaw = (j["languages"] as List?) ?? const [];
+
 
 
     final subtitles = subtitleRaw
@@ -340,6 +396,18 @@ class EpisodeItem {
         .whereType<Map>()
 
         .map((e) => AudioTrack.fromApi(Map<String, dynamic>.from(e)))
+
+        .where((e) => e.isValid)
+
+        .toList();
+
+
+
+    final languages = languageRaw
+
+        .whereType<Map>()
+
+        .map((e) => VideoLanguage.fromApi(Map<String, dynamic>.from(e)))
 
         .where((e) => e.isValid)
 
@@ -401,6 +469,8 @@ class EpisodeItem {
 
       audioTracks: audios,
 
+      languages: languages,
+
     );
 
   }
@@ -417,7 +487,8 @@ class EpisodeItem {
 
 
 
-  bool get hasLanguageOptions => subtitleTracks.isNotEmpty || audioTracks.isNotEmpty;
+  bool get hasLanguageOptions =>
+      languages.isNotEmpty || subtitleTracks.isNotEmpty || audioTracks.isNotEmpty;
 
 }
 
@@ -562,6 +633,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   String _selectedAudioCode = "en";
 
+  String _selectedVideoLanguageCode = "en";
+
+  String? _activeYoutubeId;
+
   bool _captionsEnabled = true;
 
 
@@ -663,6 +738,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _selectedSubtitleCode = _current.defaultLanguage;
 
     _selectedAudioCode = _current.defaultLanguage;
+
+    _selectedVideoLanguageCode = _current.defaultLanguage;
+
+    _activeYoutubeId = (_current.youtubeId ?? "").trim();
 
   }
 
@@ -1078,6 +1157,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         );
 
 
+    final VideoLanguage? defaultVideoLanguage = current.languages
+
+        .cast<VideoLanguage?>()
+
+        .firstWhere(
+
+          (e) => e?.isDefault == true,
+
+          orElse: () => current.languages.isNotEmpty ? current.languages.first : null,
+
+        );
+
+
 
     if (!mounted || gen != _loadGen) return;
 
@@ -1112,6 +1204,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       _selectedSubtitleCode = defaultSub?.code ?? current.defaultLanguage;
 
       _selectedAudioCode = defaultAudio?.code ?? current.defaultLanguage;
+
+      _selectedVideoLanguageCode =
+          defaultVideoLanguage?.code ?? current.defaultLanguage;
+
+      _activeYoutubeId =
+          defaultVideoLanguage?.youtubeId ?? current.youtubeId;
 
     });
 
@@ -1200,7 +1298,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
 
 
-    final youtubeId = (_current.youtubeId ?? "").trim();
+    final youtubeId = (_activeYoutubeId ?? _current.youtubeId ?? "").trim();
 
 
 
@@ -1259,7 +1357,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   Future<void> _fetchYoutubeStats(int gen) async {
 
-    final id = (_current.youtubeId ?? "").trim();
+    final id = (_activeYoutubeId ?? _current.youtubeId ?? "").trim();
 
     if (id.isEmpty || _disposed || gen != _loadGen) return;
 
@@ -1398,7 +1496,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _share() {
 
-    final youtubeId = (_current.youtubeId ?? "").trim();
+    final youtubeId = (_activeYoutubeId ?? _current.youtubeId ?? "").trim();
 
     final videoId = (_current.videoId ?? 0);
 
@@ -1442,7 +1540,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     final yt = _yt;
 
-    final youtubeId = (_current.youtubeId ?? "").trim();
+    final youtubeId = (_activeYoutubeId ?? _current.youtubeId ?? "").trim();
 
     if (yt == null || youtubeId.isEmpty) return;
 
@@ -1794,6 +1892,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
       _selectedAudioCode = ep.defaultLanguage;
 
+      _selectedVideoLanguageCode = ep.defaultLanguage;
+
+      _activeYoutubeId = ep.youtubeId;
+
       _captionsEnabled = true;
 
     });
@@ -1865,6 +1967,69 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                 ),
 
                 const SizedBox(height: 16),
+
+                if (_current.languages.isNotEmpty) ...[
+                  const Text(
+                    "Audio track",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ..._current.languages.map((t) {
+                    final selected = _selectedVideoLanguageCode == t.code;
+
+                    return Material(
+                      color: selected
+                          ? Colors.white.withOpacity(0.08)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          await _switchVideoLanguage(t);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 13,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  t.label,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: selected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                  ),
+                                ),
+                              ),
+                              if (selected)
+                                const Icon(
+                                  Icons.check,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                  const Divider(
+                    color: Colors.white12,
+                    height: 1,
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 if (_current.subtitleTracks.isNotEmpty) ...[
 
@@ -2016,6 +2181,66 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _snack("Alternate audio is not available in this player mode.");
 
+  }
+
+
+  Future<void> _switchVideoLanguage(VideoLanguage language) async {
+    if (_mode != PlayerMode.youtube) {
+      _snack("Language switching is only available for YouTube videos.");
+      return;
+    }
+
+    final yt = _yt;
+
+    if (yt == null) {
+      _snack("Video player is not ready.");
+      return;
+    }
+
+    final newYoutubeId = language.youtubeId.trim();
+
+    if (newYoutubeId.isEmpty) {
+      _snack("${language.label} is not available.");
+      return;
+    }
+
+    if (_activeYoutubeId == newYoutubeId) {
+      if (mounted) {
+        setState(() {
+          _selectedVideoLanguageCode = language.code;
+        });
+      }
+      return;
+    }
+
+    try {
+      final currentPosition = yt.value.position.inSeconds;
+
+      await _saveWatchProgress(force: true);
+
+      debugPrint(
+        "[LANGUAGE] ${language.label} "
+        "video=$newYoutubeId startAt=$currentPosition",
+      );
+
+      yt.load(
+        newYoutubeId,
+        startAt: currentPosition > 0 ? currentPosition : 0,
+      );
+
+      _activeYoutubeId = newYoutubeId;
+
+      if (mounted) {
+        setState(() {
+          _selectedVideoLanguageCode = language.code;
+        });
+      }
+
+      _scheduleStatsFetch(_loadGen);
+    } catch (e) {
+      debugPrint("[LANGUAGE] switch failed: $e");
+      _snack("Unable to change language.");
+    }
   }
 
 
