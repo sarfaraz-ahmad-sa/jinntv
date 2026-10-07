@@ -7,7 +7,14 @@ import 'package:http/http.dart' as http;
 import '../theme/jinntv_theme.dart';
 
 class AboutUsScreen extends StatefulWidget {
-  const AboutUsScreen({super.key});
+  const AboutUsScreen({
+    super.key,
+    this.isRootTab = false,
+    this.onBackToHome,
+  });
+
+  final bool isRootTab;
+  final VoidCallback? onBackToHome;
 
   @override
   State<AboutUsScreen> createState() => _AboutUsScreenState();
@@ -126,12 +133,7 @@ class _AboutUsScreenState extends State<AboutUsScreen>
   Widget build(BuildContext context) {
     final data = _data ?? AboutUsData.fallback();
 
-    return WillPopScope(
-      onWillPop: () async {
-        _leaving = true;
-        return true;
-      },
-      child: Scaffold(
+    final scaffold = Scaffold(
         backgroundColor: JinnTvTheme.bg,
         body: Stack(
           children: [
@@ -191,6 +193,10 @@ class _AboutUsScreenState extends State<AboutUsScreen>
                     title: 'About',
                     logoUrl: data.logoImage,
                     onBack: () {
+                      if (widget.isRootTab) {
+                        widget.onBackToHome?.call();
+                        return;
+                      }
                       _leaving = true;
                       if (Navigator.canPop(context)) {
                         Navigator.pop(context);
@@ -337,7 +343,16 @@ class _AboutUsScreenState extends State<AboutUsScreen>
             ),
           ],
         ),
-      ),
+    );
+
+    if (widget.isRootTab) return scaffold;
+
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _leaving = true;
+      },
+      child: scaffold,
     );
   }
 }

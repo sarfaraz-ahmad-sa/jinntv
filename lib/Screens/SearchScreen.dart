@@ -27,7 +27,14 @@ const String _kViewKey   = "jinntv_search_view_mode"; // "grid" | "list"
 // ─────────────────────────────────────────────────────────────────────────────
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({
+    super.key,
+    this.isRootTab = false,
+    this.onBackToHome,
+  });
+
+  final bool isRootTab;
+  final VoidCallback? onBackToHome;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -240,6 +247,10 @@ class _SearchScreenState extends State<SearchScreen>
 
   void _handleBack() {
     _focus.unfocus();
+    if (widget.isRootTab) {
+      widget.onBackToHome?.call();
+      return;
+    }
     if (Navigator.of(context).canPop()) { Navigator.of(context).pop(); return; }
     Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AppShell()));
@@ -430,10 +441,7 @@ class _SearchScreenState extends State<SearchScreen>
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    return PopScope(
-      canPop: false,
-      onPopInvoked: (didPop) { if (!didPop) _handleBack(); },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
+    final content = AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
           backgroundColor: _bg,
@@ -465,7 +473,16 @@ class _SearchScreenState extends State<SearchScreen>
             ],
           ),
         ),
-      ),
+    );
+
+    if (widget.isRootTab) return content;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: content,
     );
   }
 

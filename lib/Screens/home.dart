@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter/services.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -55,7 +57,15 @@ import '../services/meta_analytics_service.dart';
 
 class HomeScreen extends StatefulWidget {
 
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.handleBackInShell = false,
+    this.scaffoldKey,
+  });
+
+  final bool handleBackInShell;
+
+  final GlobalKey<ScaffoldState>? scaffoldKey;
 
   @override
 
@@ -107,9 +117,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
 
-  // ✅ Double-tap-back-to-exit (like YouTube / Netflix)
+  // AppShell uses this Scaffold key to close Home's drawer before exiting.
 
-  DateTime? _lastBackPressed;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  bool _isExiting = false;
 
 
 
@@ -225,60 +237,26 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
 
-  // ✅ Back press handler — double tap within 2s to exit app.
+  // Standalone Home: close the drawer first, then exit on Android.
 
   Future<void> _handleBackPress() async {
+    if (!mounted || _isExiting) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
 
-    // Agar drawer open hai to pehle wo close karo
-
-    final scaffoldState = Scaffold.maybeOf(context);
-
+    final scaffoldState = (widget.scaffoldKey ?? _scaffoldKey).currentState;
     if (scaffoldState != null && scaffoldState.isDrawerOpen) {
-
-      Navigator.pop(context);
-
+      scaffoldState.closeDrawer();
       return;
-
     }
 
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
 
-
-    final now = DateTime.now();
-
-    if (_lastBackPressed == null ||
-
-        now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
-
-      _lastBackPressed = now;
-
-      if (mounted) {
-
-        ScaffoldMessenger.of(context).showSnackBar(
-
-          const SnackBar(
-
-            content: Text('Press back again to exit'),
-
-            duration: Duration(seconds: 2),
-
-            behavior: SnackBarBehavior.floating,
-
-          ),
-
-        );
-
-      }
-
-      return;
-
+    _isExiting = true;
+    try {
+      await SystemNavigator.pop();
+    } finally {
+      _isExiting = false;
     }
-
-
-
-    // Second tap within 2s → close app
-
-    await SystemNavigator.pop();
-
   }
 
 
@@ -1015,25 +993,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget build(BuildContext context) {
 
-    return PopScope(
+    final scaffold = Scaffold(
 
-      // canPop: false → Flutter back button automatically handle nahi karega.
-
-      // Hum manually onPopInvoked me decide karenge: snackbar dikhayein
-
-      // ya app exit karein.
-
-      canPop: false,
-
-      onPopInvoked: (didPop) async {
-
-        if (didPop) return;
-
-        await _handleBackPress();
-
-      },
-
-      child: Scaffold(
+      key: widget.scaffoldKey ?? _scaffoldKey,
 
       backgroundColor: _bg,
 
@@ -1655,8 +1617,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
       ),
 
-      ),
+    );
 
+    if (widget.handleBackInShell) return scaffold;
+
+    return PopScope(
+      canPop: kIsWeb || defaultTargetPlatform != TargetPlatform.android,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop) await _handleBackPress();
+      },
+      child: scaffold,
     );
 
   }

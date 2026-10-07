@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:http/http.dart' as http;
 
@@ -28,26 +29,31 @@ class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
   StreamSubscription<String>? _tokenRefreshSub;
   bool _checkedForUpdate = false;
+  bool _handlingBack = false;
+  final GlobalKey<ScaffoldState> _homeScaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<MyPlayListScreenState> _playlistKey =
+      GlobalKey<MyPlayListScreenState>();
 
   static const Color _bg = Color(0xFF0B0F14);
 
   late final List<Widget> _tabs = [
-    const HomeScreen(),
-    const SearchScreen(),
-    const AboutUsScreen(),
+    HomeScreen(
+      handleBackInShell: true,
+      scaffoldKey: _homeScaffoldKey,
+    ),
+    SearchScreen(isRootTab: true, onBackToHome: _goHome),
+    AboutUsScreen(isRootTab: true, onBackToHome: _goHome),
     MyPlayListScreen(
+      key: _playlistKey,
       isRootTab: true,
-      onBackToHome: () {
-        if (mounted) {
-          setState(() => _currentIndex = 0);
-        }
-      },
+      onBackToHome: _goHome,
     ),
   ];
 
   @override
   void initState() {
     super.initState();
+    if (kDebugMode) debugPrint('[JinnTV Back] AppShell ready');
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_checkedForUpdate) {
@@ -66,6 +72,45 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _tokenRefreshSub?.cancel();
     super.dispose();
+  }
+
+  void _goHome() {
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _currentIndex = 0);
+  }
+
+  Future<void> _handleBackPress() async {
+    if (!mounted || _handlingBack) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+
+    final homeScaffold = _homeScaffoldKey.currentState;
+    if (_currentIndex == 0 &&
+        homeScaffold != null &&
+        homeScaffold.isDrawerOpen) {
+      homeScaffold.closeDrawer();
+      return;
+    }
+
+    if (_currentIndex == 3 &&
+        (_playlistKey.currentState?.handleRootBack() ?? false)) {
+      return;
+    }
+
+    if (_currentIndex != 0) {
+      _goHome();
+      return;
+    }
+
+    if (kIsWeb || !Platform.isAndroid) return;
+
+    _handlingBack = true;
+    try {
+      if (kDebugMode) debugPrint('[JinnTV Back] exiting Android activity');
+      await SystemNavigator.pop();
+    } finally {
+      _handlingBack = false;
+    }
   }
 
   Future<void> _ensureFirebaseTokenForLoggedInUser() async {
@@ -130,19 +175,29 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      body: _body(),
-      bottomNavigationBar: AppBottomNav(
+    return PopScope(
+      canPop: kIsWeb || !Platform.isAndroid,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (kDebugMode) {
+          debugPrint('[JinnTV Back] didPop=$didPop tab=$_currentIndex');
+        }
+        if (didPop) return;
+        await _handleBackPress();
+      },
+      child: Scaffold(
         backgroundColor: _bg,
-        currentIndex: _currentIndex,
-        onTap: (i) {
-          if (i == 4) {
-            _openMoreSheet();
-            return;
-          }
-          setState(() => _currentIndex = i);
-        },
+        body: _body(),
+        bottomNavigationBar: AppBottomNav(
+          backgroundColor: _bg,
+          currentIndex: _currentIndex,
+          onTap: (i) {
+            if (i == 4) {
+              _openMoreSheet();
+              return;
+            }
+            setState(() => _currentIndex = i);
+          },
+        ),
       ),
     );
   }

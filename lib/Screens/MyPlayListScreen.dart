@@ -19,10 +19,10 @@ class MyPlayListScreen extends StatefulWidget {
   });
 
   @override
-  State<MyPlayListScreen> createState() => _MyPlayListScreenState();
+  State<MyPlayListScreen> createState() => MyPlayListScreenState();
 }
 
-class _MyPlayListScreenState extends State<MyPlayListScreen>
+class MyPlayListScreenState extends State<MyPlayListScreen>
     with SingleTickerProviderStateMixin {
   static const _bg = Color(0xFF0F0F0F);
   static const _surface = Color(0xFF1A1A1A);
@@ -198,6 +198,15 @@ class _MyPlayListScreenState extends State<MyPlayListScreen>
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
     }
+  }
+
+  // AppShell calls this only when the playlist tab is visible.
+  bool handleRootBack() {
+    if (_selectMode) {
+      _toggleSelectMode(false);
+      return true;
+    }
+    return _busy;
   }
 
   void _open(Map<String, dynamic> r) {
@@ -1172,26 +1181,25 @@ class _MyPlayListScreenState extends State<MyPlayListScreen>
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
 
-    return WillPopScope(
-      onWillPop: () async {
-        if (_selectMode) {
-          _toggleSelectMode(false);
-          return false;
+    final scaffold = Scaffold(
+      backgroundColor: _bg,
+      appBar: _appBar(),
+      bottomNavigationBar: _selectionBar(),
+      body: _body(w),
+    );
+
+    if (widget.isRootTab) return scaffold;
+
+    return PopScope(
+      canPop: !_selectMode && !_busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          _leaving = true;
+          return;
         }
-        if (_busy) return false;
-        if (widget.isRootTab) {
-          widget.onBackToHome?.call();
-          return false;
-        }
-        _leaving = true;
-        return true;
+        handleRootBack();
       },
-      child: Scaffold(
-        backgroundColor: _bg,
-        appBar: _appBar(),
-        bottomNavigationBar: _selectionBar(),
-        body: _body(w),
-      ),
+      child: scaffold,
     );
   }
 }
