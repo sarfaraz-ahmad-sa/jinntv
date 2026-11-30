@@ -1101,9 +1101,7 @@ class _ListSkeletonCard extends StatelessWidget {
     ]));
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  THUMBNAIL PLACEHOLDER
-// ─────────────────────────────────────────────────────────────────────────────
+
 
 class _ThumbPlaceholder extends StatelessWidget {
   const _ThumbPlaceholder();

@@ -4,12 +4,15 @@ import '../db/db_helper.dart';
 
 class SessionManager {
   /// SAVE LOGIN
-  static Future<void> saveLogin(String email) async {
+  static Future<void> saveLogin(String email, {String? userid}) async {
     if (kIsWeb) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('email', email);
+      if (userid != null) {
+        await prefs.setString('userid', userid);
+      }
     } else {
-      await DBHelper.saveSession(email);
+      await DBHelper.saveSession(userid: userid ?? '', email: email);
       await DBHelper.addLog("Login saved: $email");
     }
   }

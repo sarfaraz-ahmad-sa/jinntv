@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -177,44 +178,78 @@ void _handleRedirect(Map<String, dynamic> data) {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Improves perceived performance (fewer image re-downloads / decodes).
-  // Keep conservative for low-end devices.
-  PaintingBinding.instance.imageCache.maximumSize = 1500;
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20; // 80 MB
+  runZonedGuarded(() async {
+    try {
+      // Improves perceived performance (fewer image re-downloads / decodes).
+      // Keep conservative for low-end devices.
+      PaintingBinding.instance.imageCache.maximumSize = 1500;
+      PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20; // 80 MB
 
-  // ✅ Firebase init
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+      // ✅ Firebase init
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
 
-  // ✅ Meta Analytics init (mobile only)
-  await MetaAnalytics.init();
+      // ✅ Meta Analytics init (mobile only)
+      await MetaAnalytics.init();
 
-  // ✅ local notifications + FCM init (mobile only)
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    await _initLocalNotifications();
-    await _initFCM();
-  }
+      // ✅ local notifications + FCM init (mobile only)
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+        await _initLocalNotifications();
+        await _initFCM();
+      }
 
-  // ✅ Desktop SQLite (macOS / Windows / Linux)
-  if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  }
+      // ✅ Desktop SQLite (macOS / Windows / Linux)
+      if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
+        sqfliteFfiInit();
+        databaseFactory = databaseFactoryFfi;
+      }
 
-  bool loggedIn = false;
+      bool loggedIn = false;
 
-  // ✅ Session check (not for web)
-  if (!kIsWeb) {
-    loggedIn = await DBHelper.isLoggedIn();
-  }
+      // ✅ Session check (not for web)
+      if (!kIsWeb) {
+        loggedIn = await DBHelper.isLoggedIn();
+      }
 
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => ThemeController(),
-      child: MyApp(isLoggedIn: loggedIn),
-    ),
-  );
+      runApp(
+        ChangeNotifierProvider(
+          create: (_) => ThemeController(),
+          child: MyApp(isLoggedIn: loggedIn),
+        ),
+      );
+    } catch (e, s) {
+      print('App initialization error: $e\n$s');
+      // Fallback UI if initialization fails
+      runApp(
+        MaterialApp(
+          home: Scaffold(
+            backgroundColor: Colors.black,
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, color: Colors.white70, size: 64),
+                  SizedBox(height: 20),
+                  Text('App Initialization Error',
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 10),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 40),
+                    child: Text('Please restart the app or check your internet connection.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white54, fontSize: 14)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+  }, (error, stack) {
+    print('Uncaught error: $error\n$stack');
+  });
 }
 
 class MyApp extends StatelessWidget {

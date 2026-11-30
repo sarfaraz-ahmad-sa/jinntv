@@ -104,5 +104,30 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	
+	<!-- ✅ Required permissions for video app -->
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs camera access to record videos and take photos for your profile and content sharing.</string>
+	
+	<key>NSMicrophoneUsageDescription</key>
+	<string>This app needs microphone access to record audio for videos and enable voice features.</string>
+	
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs photo library access to let you select images and videos for your profile and content.</string>
+	
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+	
+	<!-- ✅ Required for Facebook and tracking -->
+	<key>NSUserTrackingUsageDescription</key>
+	<string>This app uses tracking to personalize your experience and show relevant ads.</string>
+	
+	<!-- ✅ Required for audio features -->
+	<key>NSAppleMusicUsageDescription</key>
+	<string>This app needs access to Apple Music to play audio tracks.</string>
+	
+	<!-- ✅ Required for media library access -->
+	<key>NSMediaLibraryUsageDescription</key>
+	<string>This app needs access to your media library to play videos and audio tracks.</string>
 </dict>
 </plist>
