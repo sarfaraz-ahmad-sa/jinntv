@@ -1,0 +1,908 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/imac/Library/Developer/Xcode/DerivedData/Runner-bhqwctegrggyxogjkjbxtxrjmrpg/Build/Intermediates.noindex/ArchiveIntermediates/Runner/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/FirebaseMessaging.framework/FirebaseMessaging'
+relocations:
+  - { offset: 0x7BA2B, size: 0x8, addend: 0x0, symName: _FirebaseMessagingVersionString, symObjAddr: 0x0, symBinAddr: 0x29D58, symSize: 0x0 }
+  - { offset: 0x7BA60, size: 0x8, addend: 0x0, symName: _FirebaseMessagingVersionNumber, symObjAddr: 0x30, symBinAddr: 0x29D88, symSize: 0x0 }
+  - { offset: 0x7BA9D, size: 0x8, addend: 0x0, symName: _FIRMessagingIsAPNSSyncMessage, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x110 }
+  - { offset: 0x7BAC1, size: 0x8, addend: 0x0, symName: _FIRMessagingRegistrationTokenRefreshedNotification, symObjAddr: 0x7EF0, symBinAddr: 0x3C398, symSize: 0x0 }
+  - { offset: 0x7BADC, size: 0x8, addend: 0x0, symName: _FIRMessagingInstallationIdUnregisteredNotification, symObjAddr: 0x7EF8, symBinAddr: 0x3C3A0, symSize: 0x0 }
+  - { offset: 0x7BAF2, size: 0x8, addend: 0x0, symName: _kFIRMessagingUserDefaultsKeyAutoInitEnabled, symObjAddr: 0x7F00, symBinAddr: 0x3C3A8, symSize: 0x0 }
+  - { offset: 0x7BB08, size: 0x8, addend: 0x0, symName: _kFIRMessagingPlistAutoInitEnabled, symObjAddr: 0x7F08, symBinAddr: 0x3C3B0, symSize: 0x0 }
+  - { offset: 0x7BB1E, size: 0x8, addend: 0x0, symName: _kFIRMessagingPlistInstallationIdEnabled, symObjAddr: 0x7F10, symBinAddr: 0x3C3B8, symSize: 0x0 }
+  - { offset: 0x7BB34, size: 0x8, addend: 0x0, symName: _FIRMessagingErrorDomain, symObjAddr: 0x7F18, symBinAddr: 0x3C3C0, symSize: 0x0 }
+  - { offset: 0x7BEED, size: 0x8, addend: 0x0, symName: _FIRMessagingIsAPNSSyncMessage, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x110 }
+  - { offset: 0x7BF4E, size: 0x8, addend: 0x0, symName: _FIRMessagingIsContextManagerMessage, symObjAddr: 0x110, symBinAddr: 0x4110, symSize: 0x10 }
+  - { offset: 0x7BF6D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMessageInfo init]', symObjAddr: 0x120, symBinAddr: 0x4120, symSize: 0x2C }
+  - { offset: 0x7BFA4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMessageInfo initWithStatus:]', symObjAddr: 0x14C, symBinAddr: 0x414C, symSize: 0x48 }
+  - { offset: 0x7BFEB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMessageInfo status]', symObjAddr: 0x194, symBinAddr: 0x4194, symSize: 0x8 }
+  - { offset: 0x7C022, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMessageInfo setStatus:]', symObjAddr: 0x19C, symBinAddr: 0x419C, symSize: 0x8 }
+  - { offset: 0x7C05F, size: 0x8, addend: 0x0, symName: '+[FIRMessaging messaging]', symObjAddr: 0x1A4, symBinAddr: 0x41A4, symSize: 0x88 }
+  - { offset: 0x7C0B2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging initWithAnalytics:userDefaults:heartbeatLogger:]', symObjAddr: 0x22C, symBinAddr: 0x422C, symSize: 0xF4 }
+  - { offset: 0x7C119, size: 0x8, addend: 0x0, symName: '-[FIRMessaging dealloc]', symObjAddr: 0x320, symBinAddr: 0x4320, symSize: 0x100 }
+  - { offset: 0x7C14C, size: 0x8, addend: 0x0, symName: '+[FIRMessaging load]', symObjAddr: 0x420, symBinAddr: 0x4420, symSize: 0x18 }
+  - { offset: 0x7C17F, size: 0x8, addend: 0x0, symName: '+[FIRMessaging componentsToRegister]', symObjAddr: 0x438, symBinAddr: 0x4438, symSize: 0xA8 }
+  - { offset: 0x7C1D2, size: 0x8, addend: 0x0, symName: '___36+[FIRMessaging componentsToRegister]_block_invoke', symObjAddr: 0x4E0, symBinAddr: 0x44E0, symSize: 0x198 }
+  - { offset: 0x7C27B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging configureMessagingWithOptions:]', symObjAddr: 0x678, symBinAddr: 0x4678, symSize: 0x11C }
+  - { offset: 0x7C2DC, size: 0x8, addend: 0x0, symName: '-[FIRMessaging didCompleteConfigure]', symObjAddr: 0x794, symBinAddr: 0x4794, symSize: 0x184 }
+  - { offset: 0x7C31F, size: 0x8, addend: 0x0, symName: '___36-[FIRMessaging didCompleteConfigure]_block_invoke', symObjAddr: 0x918, symBinAddr: 0x4918, symSize: 0x10C }
+  - { offset: 0x7C37A, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s, symObjAddr: 0xA24, symBinAddr: 0x4A24, symSize: 0x8 }
+  - { offset: 0x7C3A1, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s, symObjAddr: 0xA2C, symBinAddr: 0x4A2C, symSize: 0x8 }
+  - { offset: 0x7C3C0, size: 0x8, addend: 0x0, symName: '-[FIRMessaging configureNotificationSwizzlingIfEnabled]', symObjAddr: 0xA34, symBinAddr: 0x4A34, symSize: 0xA4 }
+  - { offset: 0x7C41E, size: 0x8, addend: 0x0, symName: '-[FIRMessaging start]', symObjAddr: 0xAD8, symBinAddr: 0x4AD8, symSize: 0x170 }
+  - { offset: 0x7C49C, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setupFileManagerSubDirectory]', symObjAddr: 0xC48, symBinAddr: 0x4C48, symSize: 0x80 }
+  - { offset: 0x7C4D0, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setupNotificationListeners]', symObjAddr: 0xCC8, symBinAddr: 0x4CC8, symSize: 0x64 }
+  - { offset: 0x7C515, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setupRmqManager]', symObjAddr: 0xD2C, symBinAddr: 0x4D2C, symSize: 0x68 }
+  - { offset: 0x7C549, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setupTopics]', symObjAddr: 0xD94, symBinAddr: 0x4D94, symSize: 0x70 }
+  - { offset: 0x7C57D, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setupSyncMessageManager]', symObjAddr: 0xE04, symBinAddr: 0x4E04, symSize: 0x90 }
+  - { offset: 0x7C5B1, size: 0x8, addend: 0x0, symName: '-[FIRMessaging teardown]', symObjAddr: 0xE94, symBinAddr: 0x4E94, symSize: 0x68 }
+  - { offset: 0x7C612, size: 0x8, addend: 0x0, symName: '-[FIRMessaging appDidReceiveMessage:]', symObjAddr: 0xEFC, symBinAddr: 0x4EFC, symSize: 0x19C }
+  - { offset: 0x7C6C5, size: 0x8, addend: 0x0, symName: '-[FIRMessaging handleContextManagerMessage:]', symObjAddr: 0x1098, symBinAddr: 0x5098, symSize: 0x5C }
+  - { offset: 0x7C720, size: 0x8, addend: 0x0, symName: '-[FIRMessaging handleIncomingLinkIfNeededFromMessage:]', symObjAddr: 0x10F4, symBinAddr: 0x50F4, symSize: 0x174 }
+  - { offset: 0x7C810, size: 0x8, addend: 0x0, symName: '___54-[FIRMessaging handleIncomingLinkIfNeededFromMessage:]_block_invoke', symObjAddr: 0x1268, symBinAddr: 0x5268, symSize: 0xC }
+  - { offset: 0x7C863, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s, symObjAddr: 0x1274, symBinAddr: 0x5274, symSize: 0x28 }
+  - { offset: 0x7C88C, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s, symObjAddr: 0x129C, symBinAddr: 0x529C, symSize: 0x28 }
+  - { offset: 0x7C8AB, size: 0x8, addend: 0x0, symName: '___54-[FIRMessaging handleIncomingLinkIfNeededFromMessage:]_block_invoke.112', symObjAddr: 0x12C4, symBinAddr: 0x52C4, symSize: 0x4 }
+  - { offset: 0x7C8E1, size: 0x8, addend: 0x0, symName: '-[FIRMessaging linkURLFromMessage:]', symObjAddr: 0x12C8, symBinAddr: 0x52C8, symSize: 0x94 }
+  - { offset: 0x7C948, size: 0x8, addend: 0x0, symName: '-[FIRMessaging APNSToken]', symObjAddr: 0x135C, symBinAddr: 0x535C, symSize: 0x4 }
+  - { offset: 0x7C97E, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setAPNSToken:]', symObjAddr: 0x1360, symBinAddr: 0x5360, symSize: 0x8 }
+  - { offset: 0x7C9BF, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setAPNSToken:type:]', symObjAddr: 0x1368, symBinAddr: 0x5368, symSize: 0x1D4 }
+  - { offset: 0x7CA37, size: 0x8, addend: 0x0, symName: '-[FIRMessaging isAutoInitEnabled]', symObjAddr: 0x153C, symBinAddr: 0x553C, symSize: 0x24 }
+  - { offset: 0x7CA6F, size: 0x8, addend: 0x0, symName: '+[FIRMessaging isAutoInitEnabledWithUserDefaults:]', symObjAddr: 0x1560, symBinAddr: 0x5560, symSize: 0xB0 }
+  - { offset: 0x7CAC5, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setAutoInitEnabled:]', symObjAddr: 0x1610, symBinAddr: 0x5610, symSize: 0x80 }
+  - { offset: 0x7CB1B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging isInstallationIdEnabled]', symObjAddr: 0x1690, symBinAddr: 0x5690, symSize: 0x68 }
+  - { offset: 0x7CB60, size: 0x8, addend: 0x0, symName: '-[FIRMessaging FCMToken]', symObjAddr: 0x16F8, symBinAddr: 0x56F8, symSize: 0x84 }
+  - { offset: 0x7CBB3, size: 0x8, addend: 0x0, symName: '-[FIRMessaging tokenWithCompletion:]', symObjAddr: 0x177C, symBinAddr: 0x577C, symSize: 0x9C }
+  - { offset: 0x7CC09, size: 0x8, addend: 0x0, symName: '-[FIRMessaging deleteTokenWithCompletion:]', symObjAddr: 0x1818, symBinAddr: 0x5818, symSize: 0x9C }
+  - { offset: 0x7CC5F, size: 0x8, addend: 0x0, symName: '-[FIRMessaging retrieveTokenOrFidForSenderID:completion:]', symObjAddr: 0x18B4, symBinAddr: 0x58B4, symSize: 0x24C }
+  - { offset: 0x7CD43, size: 0x8, addend: 0x0, symName: '___57-[FIRMessaging retrieveTokenOrFidForSenderID:completion:]_block_invoke', symObjAddr: 0x1B00, symBinAddr: 0x5B00, symSize: 0x14 }
+  - { offset: 0x7CDAB, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b, symObjAddr: 0x1B14, symBinAddr: 0x5B14, symSize: 0x10 }
+  - { offset: 0x7CDD4, size: 0x8, addend: 0x0, symName: '-[FIRMessaging retrieveFCMTokenForSenderID:completion:]', symObjAddr: 0x1B24, symBinAddr: 0x5B24, symSize: 0xF4 }
+  - { offset: 0x7CE91, size: 0x8, addend: 0x0, symName: '-[FIRMessaging deleteFCMTokenForSenderID:completion:]', symObjAddr: 0x1C18, symBinAddr: 0x5C18, symSize: 0x210 }
+  - { offset: 0x7CFA7, size: 0x8, addend: 0x0, symName: '___53-[FIRMessaging deleteFCMTokenForSenderID:completion:]_block_invoke', symObjAddr: 0x1E28, symBinAddr: 0x5E28, symSize: 0x120 }
+  - { offset: 0x7D07D, size: 0x8, addend: 0x0, symName: '___53-[FIRMessaging deleteFCMTokenForSenderID:completion:]_block_invoke_2', symObjAddr: 0x1F48, symBinAddr: 0x5F48, symSize: 0x14 }
+  - { offset: 0x7D0D6, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b48w, symObjAddr: 0x1F5C, symBinAddr: 0x5F5C, symSize: 0x40 }
+  - { offset: 0x7D0FF, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48w, symObjAddr: 0x1F9C, symBinAddr: 0x5F9C, symSize: 0x30 }
+  - { offset: 0x7D11E, size: 0x8, addend: 0x0, symName: '-[FIRMessaging deleteDataWithCompletion:]', symObjAddr: 0x1FCC, symBinAddr: 0x5FCC, symSize: 0xFC }
+  - { offset: 0x7D174, size: 0x8, addend: 0x0, symName: '___41-[FIRMessaging deleteDataWithCompletion:]_block_invoke', symObjAddr: 0x20C8, symBinAddr: 0x60C8, symSize: 0x12C }
+  - { offset: 0x7D200, size: 0x8, addend: 0x0, symName: '___41-[FIRMessaging deleteDataWithCompletion:]_block_invoke_2', symObjAddr: 0x21F4, symBinAddr: 0x61F4, symSize: 0x14 }
+  - { offset: 0x7D259, size: 0x8, addend: 0x0, symName: '___41-[FIRMessaging deleteDataWithCompletion:]_block_invoke_3', symObjAddr: 0x2208, symBinAddr: 0x6208, symSize: 0x18 }
+  - { offset: 0x7D2BF, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b40w, symObjAddr: 0x2220, symBinAddr: 0x6220, symSize: 0x38 }
+  - { offset: 0x7D2E8, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40w, symObjAddr: 0x2258, symBinAddr: 0x6258, symSize: 0x28 }
+  - { offset: 0x7D307, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setDelegate:]', symObjAddr: 0x2280, symBinAddr: 0x6280, symSize: 0x2C }
+  - { offset: 0x7D34C, size: 0x8, addend: 0x0, symName: '-[FIRMessaging validateDelegateConformsToTokenAvailabilityMethods]', symObjAddr: 0x22AC, symBinAddr: 0x62AC, symSize: 0x134 }
+  - { offset: 0x7D38E, size: 0x8, addend: 0x0, symName: '-[FIRMessaging notifyInstallationIdUnregistered:]', symObjAddr: 0x23E0, symBinAddr: 0x63E0, symSize: 0x17C }
+  - { offset: 0x7D40B, size: 0x8, addend: 0x0, symName: '___49-[FIRMessaging notifyInstallationIdUnregistered:]_block_invoke', symObjAddr: 0x255C, symBinAddr: 0x655C, symSize: 0x34 }
+  - { offset: 0x7D45A, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40w, symObjAddr: 0x2590, symBinAddr: 0x6590, symSize: 0x30 }
+  - { offset: 0x7D483, size: 0x8, addend: 0x0, symName: '-[FIRMessaging handleInstallationIDDidChangeNotification:]', symObjAddr: 0x25C0, symBinAddr: 0x65C0, symSize: 0xE4 }
+  - { offset: 0x7D4D9, size: 0x8, addend: 0x0, symName: '___58-[FIRMessaging handleInstallationIDDidChangeNotification:]_block_invoke', symObjAddr: 0x26A4, symBinAddr: 0x66A4, symSize: 0xD8 }
+  - { offset: 0x7D54F, size: 0x8, addend: 0x0, symName: '___58-[FIRMessaging handleInstallationIDDidChangeNotification:]_block_invoke_2', symObjAddr: 0x277C, symBinAddr: 0x677C, symSize: 0x180 }
+  - { offset: 0x7D5D5, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48w, symObjAddr: 0x28FC, symBinAddr: 0x68FC, symSize: 0x38 }
+  - { offset: 0x7D5FE, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32w, symObjAddr: 0x2934, symBinAddr: 0x6934, symSize: 0xC }
+  - { offset: 0x7D627, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32w, symObjAddr: 0x2940, symBinAddr: 0x6940, symSize: 0x8 }
+  - { offset: 0x7D646, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setupInstallationIDObserver]', symObjAddr: 0x2948, symBinAddr: 0x6948, symSize: 0x16C }
+  - { offset: 0x7D699, size: 0x8, addend: 0x0, symName: '___43-[FIRMessaging setupInstallationIDObserver]_block_invoke', symObjAddr: 0x2AB4, symBinAddr: 0x6AB4, symSize: 0x48 }
+  - { offset: 0x7D708, size: 0x8, addend: 0x0, symName: '-[FIRMessaging registerWithCompletion:]', symObjAddr: 0x2AFC, symBinAddr: 0x6AFC, symSize: 0x38C }
+  - { offset: 0x7D876, size: 0x8, addend: 0x0, symName: '___39-[FIRMessaging registerWithCompletion:]_block_invoke', symObjAddr: 0x2E88, symBinAddr: 0x6E88, symSize: 0x94 }
+  - { offset: 0x7D8FF, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b48r, symObjAddr: 0x2F1C, symBinAddr: 0x6F1C, symSize: 0x44 }
+  - { offset: 0x7D928, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48r, symObjAddr: 0x2F60, symBinAddr: 0x6F60, symSize: 0x34 }
+  - { offset: 0x7D947, size: 0x8, addend: 0x0, symName: '___39-[FIRMessaging registerWithCompletion:]_block_invoke.160', symObjAddr: 0x2F94, symBinAddr: 0x6F94, symSize: 0x10 }
+  - { offset: 0x7D998, size: 0x8, addend: 0x0, symName: '___39-[FIRMessaging registerWithCompletion:]_block_invoke.161', symObjAddr: 0x2FA4, symBinAddr: 0x6FA4, symSize: 0x10 }
+  - { offset: 0x7DA09, size: 0x8, addend: 0x0, symName: '-[FIRMessaging unregisterWithCompletion:]', symObjAddr: 0x2FB4, symBinAddr: 0x6FB4, symSize: 0x2FC }
+  - { offset: 0x7DB69, size: 0x8, addend: 0x0, symName: '___41-[FIRMessaging unregisterWithCompletion:]_block_invoke', symObjAddr: 0x32B0, symBinAddr: 0x72B0, symSize: 0x94 }
+  - { offset: 0x7DBF2, size: 0x8, addend: 0x0, symName: '___41-[FIRMessaging unregisterWithCompletion:]_block_invoke_2', symObjAddr: 0x3344, symBinAddr: 0x7344, symSize: 0x1D4 }
+  - { offset: 0x7DCD4, size: 0x8, addend: 0x0, symName: '___41-[FIRMessaging unregisterWithCompletion:]_block_invoke_3', symObjAddr: 0x3518, symBinAddr: 0x7518, symSize: 0x48 }
+  - { offset: 0x7DD59, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48b, symObjAddr: 0x3560, symBinAddr: 0x7560, symSize: 0x3C }
+  - { offset: 0x7DD82, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s, symObjAddr: 0x359C, symBinAddr: 0x759C, symSize: 0x30 }
+  - { offset: 0x7DDA1, size: 0x8, addend: 0x0, symName: '+[FIRMessaging normalizeTopic:]', symObjAddr: 0x35CC, symBinAddr: 0x75CC, symSize: 0x9C }
+  - { offset: 0x7DDE6, size: 0x8, addend: 0x0, symName: '-[FIRMessaging subscribeToTopic:]', symObjAddr: 0x3668, symBinAddr: 0x7668, symSize: 0x8 }
+  - { offset: 0x7DE27, size: 0x8, addend: 0x0, symName: '-[FIRMessaging subscribeToTopic:completion:]', symObjAddr: 0x3670, symBinAddr: 0x7670, symSize: 0x1BC }
+  - { offset: 0x7DE9C, size: 0x8, addend: 0x0, symName: '___44-[FIRMessaging subscribeToTopic:completion:]_block_invoke', symObjAddr: 0x382C, symBinAddr: 0x782C, symSize: 0x1C0 }
+  - { offset: 0x7DFAB, size: 0x8, addend: 0x0, symName: '-[FIRMessaging unsubscribeFromTopic:]', symObjAddr: 0x39EC, symBinAddr: 0x79EC, symSize: 0x8 }
+  - { offset: 0x7DFEC, size: 0x8, addend: 0x0, symName: '-[FIRMessaging unsubscribeFromTopic:completion:]', symObjAddr: 0x39F4, symBinAddr: 0x79F4, symSize: 0x2B0 }
+  - { offset: 0x7E0B3, size: 0x8, addend: 0x0, symName: '___48-[FIRMessaging unsubscribeFromTopic:completion:]_block_invoke', symObjAddr: 0x3CA4, symBinAddr: 0x7CA4, symSize: 0x1C0 }
+  - { offset: 0x7E1C2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging reachability:statusChanged:]', symObjAddr: 0x3E64, symBinAddr: 0x7E64, symSize: 0x4 }
+  - { offset: 0x7E20E, size: 0x8, addend: 0x0, symName: '-[FIRMessaging onNetworkStatusChanged]', symObjAddr: 0x3E68, symBinAddr: 0x7E68, symSize: 0x50 }
+  - { offset: 0x7E242, size: 0x8, addend: 0x0, symName: '-[FIRMessaging isNetworkAvailable]', symObjAddr: 0x3EB8, symBinAddr: 0x7EB8, symSize: 0x44 }
+  - { offset: 0x7E28B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging defaultFCMTokenWasRefreshed:]', symObjAddr: 0x3EFC, symBinAddr: 0x7EFC, symSize: 0x140 }
+  - { offset: 0x7E319, size: 0x8, addend: 0x0, symName: '-[FIRMessaging updateDefaultFCMToken:]', symObjAddr: 0x403C, symBinAddr: 0x803C, symSize: 0x104 }
+  - { offset: 0x7E37C, size: 0x8, addend: 0x0, symName: '-[FIRMessaging notifyDelegateOfFCMTokenAvailability]', symObjAddr: 0x4140, symBinAddr: 0x8140, symSize: 0x240 }
+  - { offset: 0x7E3E8, size: 0x8, addend: 0x0, symName: '___52-[FIRMessaging notifyDelegateOfFCMTokenAvailability]_block_invoke', symObjAddr: 0x4380, symBinAddr: 0x8380, symSize: 0x2C }
+  - { offset: 0x7E426, size: 0x8, addend: 0x0, symName: '+[FIRMessaging hasSubDirectory:]', symObjAddr: 0x43AC, symBinAddr: 0x83AC, symSize: 0x78 }
+  - { offset: 0x7E491, size: 0x8, addend: 0x0, symName: '+[FIRMessaging pathForSubDirectory:]', symObjAddr: 0x4424, symBinAddr: 0x8424, symSize: 0xF8 }
+  - { offset: 0x7E55F, size: 0x8, addend: 0x0, symName: '+[FIRMessaging createSubDirectory:]', symObjAddr: 0x451C, symBinAddr: 0x851C, symSize: 0x140 }
+  - { offset: 0x7E606, size: 0x8, addend: 0x0, symName: '+[FIRMessaging currentLocale]', symObjAddr: 0x465C, symBinAddr: 0x865C, symSize: 0xBC }
+  - { offset: 0x7E671, size: 0x8, addend: 0x0, symName: '+[FIRMessaging firebaseLocales]', symObjAddr: 0x4718, symBinAddr: 0x8718, symSize: 0x140 }
+  - { offset: 0x7E6EB, size: 0x8, addend: 0x0, symName: '+[FIRMessaging firebaselocalesMap]', symObjAddr: 0x4858, symBinAddr: 0x8858, symSize: 0xC }
+  - { offset: 0x7E71F, size: 0x8, addend: 0x0, symName: '+[FIRMessaging FIRMessagingSDKVersion]', symObjAddr: 0x4864, symBinAddr: 0x8864, symSize: 0x4 }
+  - { offset: 0x7E756, size: 0x8, addend: 0x0, symName: '+[FIRMessaging FIRMessagingSDKVersion]', symObjAddr: 0x4864, symBinAddr: 0x8864, symSize: 0x4 }
+  - { offset: 0x7E761, size: 0x8, addend: 0x0, symName: '+[FIRMessaging FIRMessagingSDKCurrentLocale]', symObjAddr: 0x4868, symBinAddr: 0x8868, symSize: 0x4 }
+  - { offset: 0x7E797, size: 0x8, addend: 0x0, symName: '+[FIRMessaging noop]', symObjAddr: 0x486C, symBinAddr: 0x886C, symSize: 0x18 }
+  - { offset: 0x7E80C, size: 0x8, addend: 0x0, symName: '-[FIRMessaging delegate]', symObjAddr: 0x4884, symBinAddr: 0x8884, symSize: 0x18 }
+  - { offset: 0x7E843, size: 0x8, addend: 0x0, symName: '-[FIRMessaging apnsTokenData]', symObjAddr: 0x489C, symBinAddr: 0x889C, symSize: 0x8 }
+  - { offset: 0x7E87A, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setApnsTokenData:]', symObjAddr: 0x48A4, symBinAddr: 0x88A4, symSize: 0xC }
+  - { offset: 0x7E8BB, size: 0x8, addend: 0x0, symName: '-[FIRMessaging client]', symObjAddr: 0x48B0, symBinAddr: 0x88B0, symSize: 0x8 }
+  - { offset: 0x7E8F2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setClient:]', symObjAddr: 0x48B8, symBinAddr: 0x88B8, symSize: 0xC }
+  - { offset: 0x7E933, size: 0x8, addend: 0x0, symName: '-[FIRMessaging reachability]', symObjAddr: 0x48C4, symBinAddr: 0x88C4, symSize: 0x8 }
+  - { offset: 0x7E96A, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setReachability:]', symObjAddr: 0x48CC, symBinAddr: 0x88CC, symSize: 0xC }
+  - { offset: 0x7E9AB, size: 0x8, addend: 0x0, symName: '-[FIRMessaging pubsub]', symObjAddr: 0x48D8, symBinAddr: 0x88D8, symSize: 0x8 }
+  - { offset: 0x7E9E2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setPubsub:]', symObjAddr: 0x48E0, symBinAddr: 0x88E0, symSize: 0xC }
+  - { offset: 0x7EA23, size: 0x8, addend: 0x0, symName: '-[FIRMessaging rmq2Manager]', symObjAddr: 0x48EC, symBinAddr: 0x88EC, symSize: 0x8 }
+  - { offset: 0x7EA5A, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setRmq2Manager:]', symObjAddr: 0x48F4, symBinAddr: 0x88F4, symSize: 0xC }
+  - { offset: 0x7EA9B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging syncMessageManager]', symObjAddr: 0x4900, symBinAddr: 0x8900, symSize: 0x8 }
+  - { offset: 0x7EAD2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setSyncMessageManager:]', symObjAddr: 0x4908, symBinAddr: 0x8908, symSize: 0xC }
+  - { offset: 0x7EB13, size: 0x8, addend: 0x0, symName: '-[FIRMessaging messagingUserDefaults]', symObjAddr: 0x4914, symBinAddr: 0x8914, symSize: 0x8 }
+  - { offset: 0x7EB4A, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setMessagingUserDefaults:]', symObjAddr: 0x491C, symBinAddr: 0x891C, symSize: 0xC }
+  - { offset: 0x7EB8B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging installations]', symObjAddr: 0x4928, symBinAddr: 0x8928, symSize: 0x8 }
+  - { offset: 0x7EBC2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setInstallations:]', symObjAddr: 0x4930, symBinAddr: 0x8930, symSize: 0xC }
+  - { offset: 0x7EC03, size: 0x8, addend: 0x0, symName: '-[FIRMessaging tokenManager]', symObjAddr: 0x493C, symBinAddr: 0x893C, symSize: 0x8 }
+  - { offset: 0x7EC3A, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setTokenManager:]', symObjAddr: 0x4944, symBinAddr: 0x8944, symSize: 0xC }
+  - { offset: 0x7EC7B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging heartbeatLogger]', symObjAddr: 0x4950, symBinAddr: 0x8950, symSize: 0x8 }
+  - { offset: 0x7ECB2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setHeartbeatLogger:]', symObjAddr: 0x4958, symBinAddr: 0x8958, symSize: 0xC }
+  - { offset: 0x7ECF3, size: 0x8, addend: 0x0, symName: '-[FIRMessaging loggedMessageIDs]', symObjAddr: 0x4964, symBinAddr: 0x8964, symSize: 0x8 }
+  - { offset: 0x7ED2A, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setLoggedMessageIDs:]', symObjAddr: 0x496C, symBinAddr: 0x896C, symSize: 0xC }
+  - { offset: 0x7ED6B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging analytics]', symObjAddr: 0x4978, symBinAddr: 0x8978, symSize: 0x8 }
+  - { offset: 0x7EDA2, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setAnalytics:]', symObjAddr: 0x4980, symBinAddr: 0x8980, symSize: 0xC }
+  - { offset: 0x7EDE3, size: 0x8, addend: 0x0, symName: '-[FIRMessaging installationIDObserver]', symObjAddr: 0x498C, symBinAddr: 0x898C, symSize: 0x8 }
+  - { offset: 0x7EE1A, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setInstallationIDObserver:]', symObjAddr: 0x4994, symBinAddr: 0x8994, symSize: 0xC }
+  - { offset: 0x7EE5B, size: 0x8, addend: 0x0, symName: '-[FIRMessaging lastKnownFID]', symObjAddr: 0x49A0, symBinAddr: 0x89A0, symSize: 0x8 }
+  - { offset: 0x7EE92, size: 0x8, addend: 0x0, symName: '-[FIRMessaging setLastKnownFID:]', symObjAddr: 0x49A8, symBinAddr: 0x89A8, symSize: 0x8 }
+  - { offset: 0x7EED1, size: 0x8, addend: 0x0, symName: '-[FIRMessaging .cxx_destruct]', symObjAddr: 0x49B0, symBinAddr: 0x89B0, symSize: 0xC8 }
+  - { offset: 0x7FC95, size: 0x8, addend: 0x0, symName: '+[FIRMessaging(ExtensionHelper) extensionHelper]', symObjAddr: 0x0, symBinAddr: 0x8A78, symSize: 0x30 }
+  - { offset: 0x7FCA3, size: 0x8, addend: 0x0, symName: '+[FIRMessaging(ExtensionHelper) extensionHelper]', symObjAddr: 0x0, symBinAddr: 0x8A78, symSize: 0x30 }
+  - { offset: 0x7FCCD, size: 0x8, addend: 0x0, symName: _extensionHelper.once, symObjAddr: 0x19C8, symBinAddr: 0x4DDD0, symSize: 0x0 }
+  - { offset: 0x7FCE3, size: 0x8, addend: 0x0, symName: _extensionHelper.extensionHelper, symObjAddr: 0x19D0, symBinAddr: 0x4DDD8, symSize: 0x0 }
+  - { offset: 0x7FD75, size: 0x8, addend: 0x0, symName: '+[FIRMessaging(ExtensionHelper) extensionHelper].cold.1', symObjAddr: 0x60, symBinAddr: 0x226EC, symSize: 0x14 }
+  - { offset: 0x7FD91, size: 0x8, addend: 0x0, symName: '+[FIRMessaging(ExtensionHelper) extensionHelper].cold.1', symObjAddr: 0x60, symBinAddr: 0x226EC, symSize: 0x14 }
+  - { offset: 0x7FDA3, size: 0x8, addend: 0x0, symName: '___48+[FIRMessaging(ExtensionHelper) extensionHelper]_block_invoke', symObjAddr: 0x30, symBinAddr: 0x8AA8, symSize: 0x2C }
+  - { offset: 0x7FDCA, size: 0x8, addend: 0x0, symName: _FIRInclude_FIRMessaging_ExtensionHelper_Category, symObjAddr: 0x5C, symBinAddr: 0x8AD4, symSize: 0x4 }
+  - { offset: 0x7FEB3, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics canLogNotification:]', symObjAddr: 0x0, symBinAddr: 0x8AD8, symSize: 0xD8 }
+  - { offset: 0x7FEDB, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics canLogNotification:]', symObjAddr: 0x0, symBinAddr: 0x8AD8, symSize: 0xD8 }
+  - { offset: 0x7FF5D, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics logOpenNotification:toAnalytics:]', symObjAddr: 0xD8, symBinAddr: 0x8BB0, symSize: 0x74 }
+  - { offset: 0x7FFB0, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics logForegroundNotification:toAnalytics:]', symObjAddr: 0x14C, symBinAddr: 0x8C24, symSize: 0x14 }
+  - { offset: 0x80001, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics logEvent:withNotification:toAnalytics:]', symObjAddr: 0x160, symBinAddr: 0x8C38, symSize: 0x128 }
+  - { offset: 0x80090, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics paramsForEvent:withNotification:]', symObjAddr: 0x288, symBinAddr: 0x8D60, symSize: 0x370 }
+  - { offset: 0x8017C, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics logUserPropertyForConversionTracking:toAnalytics:]', symObjAddr: 0x5F8, symBinAddr: 0x90D0, symSize: 0x218 }
+  - { offset: 0x80226, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics logMessage:toAnalytics:]', symObjAddr: 0x810, symBinAddr: 0x92E8, symSize: 0xC8 }
+  - { offset: 0x80299, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAnalytics isDisplayNotification:]', symObjAddr: 0x8D8, symBinAddr: 0x93B0, symSize: 0x100 }
+  - { offset: 0x8039F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo initWithDeviceToken:isSandbox:]', symObjAddr: 0x0, symBinAddr: 0x94B0, symSize: 0x88 }
+  - { offset: 0x80401, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo initWithDeviceToken:isSandbox:]', symObjAddr: 0x0, symBinAddr: 0x94B0, symSize: 0x88 }
+  - { offset: 0x80458, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo initWithTokenOptionsDictionary:]', symObjAddr: 0x88, symBinAddr: 0x9538, symSize: 0x134 }
+  - { offset: 0x804BF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo copyWithZone:]', symObjAddr: 0x1BC, symBinAddr: 0x966C, symSize: 0x64 }
+  - { offset: 0x80512, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAPNSInfo supportsSecureCoding]', symObjAddr: 0x220, symBinAddr: 0x96D0, symSize: 0x8 }
+  - { offset: 0x80545, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo initWithCoder:]', symObjAddr: 0x228, symBinAddr: 0x96D8, symSize: 0xB4 }
+  - { offset: 0x805AC, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo encodeWithCoder:]', symObjAddr: 0x2DC, symBinAddr: 0x978C, symSize: 0x80 }
+  - { offset: 0x805EF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo isEqualToAPNSInfo:]', symObjAddr: 0x35C, symBinAddr: 0x980C, symSize: 0xA8 }
+  - { offset: 0x80636, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo deviceToken]', symObjAddr: 0x404, symBinAddr: 0x98B4, symSize: 0x8 }
+  - { offset: 0x8066D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo setDeviceToken:]', symObjAddr: 0x40C, symBinAddr: 0x98BC, symSize: 0x8 }
+  - { offset: 0x806AC, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo isSandbox]', symObjAddr: 0x414, symBinAddr: 0x98C4, symSize: 0x8 }
+  - { offset: 0x806E3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo setSandbox:]', symObjAddr: 0x41C, symBinAddr: 0x98CC, symSize: 0x8 }
+  - { offset: 0x8071E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAPNSInfo .cxx_destruct]', symObjAddr: 0x424, symBinAddr: 0x98D4, symSize: 0xC }
+  - { offset: 0x807EB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain initWithIdentifier:]', symObjAddr: 0x0, symBinAddr: 0x98E0, symSize: 0x94 }
+  - { offset: 0x80805, size: 0x8, addend: 0x0, symName: _kFIRMessagingKeychainWildcardIdentifier, symObjAddr: 0x1148, symBinAddr: 0x3C728, symSize: 0x0 }
+  - { offset: 0x80892, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain initWithIdentifier:]', symObjAddr: 0x0, symBinAddr: 0x98E0, symSize: 0x94 }
+  - { offset: 0x808D9, size: 0x8, addend: 0x0, symName: '+[FIRMessagingAuthKeychain keychainQueryForService:account:generic:]', symObjAddr: 0x94, symBinAddr: 0x9974, symSize: 0x1D4 }
+  - { offset: 0x8095C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain keychainQueryForService:account:]', symObjAddr: 0x268, symBinAddr: 0x9B48, symSize: 0x9C }
+  - { offset: 0x809B3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain itemsMatchingService:account:]', symObjAddr: 0x304, symBinAddr: 0x9BE4, symSize: 0x474 }
+  - { offset: 0x80AA7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain dataForService:account:]', symObjAddr: 0x778, symBinAddr: 0xA058, symSize: 0x44 }
+  - { offset: 0x80B0E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain removeItemsMatchingService:account:handler:]', symObjAddr: 0x7BC, symBinAddr: 0xA09C, symSize: 0x21C }
+  - { offset: 0x80B81, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain setData:forService:account:handler:]', symObjAddr: 0x9D8, symBinAddr: 0xA2B8, symSize: 0x350 }
+  - { offset: 0x80C0F, size: 0x8, addend: 0x0, symName: '___63-[FIRMessagingAuthKeychain setData:forService:account:handler:]_block_invoke', symObjAddr: 0xD28, symBinAddr: 0xA608, symSize: 0xDC }
+  - { offset: 0x80CD1, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56s64b, symObjAddr: 0xE04, symBinAddr: 0xA6E4, symSize: 0x4C }
+  - { offset: 0x80CFA, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s64s, symObjAddr: 0xE50, symBinAddr: 0xA730, symSize: 0x40 }
+  - { offset: 0x80D19, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain setCacheData:forService:account:]', symObjAddr: 0xE90, symBinAddr: 0xA770, symSize: 0x224 }
+  - { offset: 0x80D7C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain generic]', symObjAddr: 0x10B4, symBinAddr: 0xA994, symSize: 0x8 }
+  - { offset: 0x80DB3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain setGeneric:]', symObjAddr: 0x10BC, symBinAddr: 0xA99C, symSize: 0x8 }
+  - { offset: 0x80DF2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain cachedKeychainData]', symObjAddr: 0x10C4, symBinAddr: 0xA9A4, symSize: 0x8 }
+  - { offset: 0x80E29, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain setCachedKeychainData:]', symObjAddr: 0x10CC, symBinAddr: 0xA9AC, symSize: 0xC }
+  - { offset: 0x80E6A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthKeychain .cxx_destruct]', symObjAddr: 0x10D8, symBinAddr: 0xA9B8, symSize: 0x30 }
+  - { offset: 0x81064, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService init]', symObjAddr: 0x0, symBinAddr: 0xA9E8, symSize: 0xBC }
+  - { offset: 0x81099, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService calculateNextCheckinRetryIntervalInSeconds]', symObjAddr: 0x4C4, symBinAddr: 0xAE88, symSize: 0x4C }
+  - { offset: 0x8128D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService init]', symObjAddr: 0x0, symBinAddr: 0xA9E8, symSize: 0xBC }
+  - { offset: 0x812C4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService dealloc]', symObjAddr: 0xBC, symBinAddr: 0xAAA4, symSize: 0x48 }
+  - { offset: 0x812F7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService hasCheckinPlist]', symObjAddr: 0x104, symBinAddr: 0xAAEC, symSize: 0x8 }
+  - { offset: 0x8132E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService scheduleCheckin:]', symObjAddr: 0x10C, symBinAddr: 0xAAF4, symSize: 0xE8 }
+  - { offset: 0x813BF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService startCheckinTimerWithDuration:]', symObjAddr: 0x1F4, symBinAddr: 0xABDC, symSize: 0x7C }
+  - { offset: 0x81402, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService clearScheduledCheckinTimer]', symObjAddr: 0x270, symBinAddr: 0xAC58, symSize: 0x40 }
+  - { offset: 0x81435, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService onScheduledCheckinTimerFired:]', symObjAddr: 0x2B0, symBinAddr: 0xAC98, symSize: 0x4 }
+  - { offset: 0x81472, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService performScheduledCheckin]', symObjAddr: 0x2B4, symBinAddr: 0xAC9C, symSize: 0xD8 }
+  - { offset: 0x814B5, size: 0x8, addend: 0x0, symName: '___50-[FIRMessagingAuthService performScheduledCheckin]_block_invoke', symObjAddr: 0x38C, symBinAddr: 0xAD74, symSize: 0x108 }
+  - { offset: 0x81569, size: 0x8, addend: 0x0, symName: '___50-[FIRMessagingAuthService performScheduledCheckin]_block_invoke_2', symObjAddr: 0x494, symBinAddr: 0xAE7C, symSize: 0xC }
+  - { offset: 0x815A4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService hasValidCheckinInfo]', symObjAddr: 0x510, symBinAddr: 0xAED4, symSize: 0x3C }
+  - { offset: 0x815DB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService fetchCheckinInfoWithHandler:]', symObjAddr: 0x54C, symBinAddr: 0xAF10, symSize: 0x200 }
+  - { offset: 0x8162C, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingAuthService fetchCheckinInfoWithHandler:]_block_invoke', symObjAddr: 0x74C, symBinAddr: 0xB110, symSize: 0x184 }
+  - { offset: 0x816B4, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingAuthService fetchCheckinInfoWithHandler:]_block_invoke_2', symObjAddr: 0x8D0, symBinAddr: 0xB294, symSize: 0xB4 }
+  - { offset: 0x8173F, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingAuthService fetchCheckinInfoWithHandler:]_block_invoke_3', symObjAddr: 0x984, symBinAddr: 0xB348, symSize: 0x48 }
+  - { offset: 0x81766, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService checkinPreferences]', symObjAddr: 0xA1C, symBinAddr: 0xB390, symSize: 0x8 }
+  - { offset: 0x8179D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService stopCheckinRequest]', symObjAddr: 0xA24, symBinAddr: 0xB398, symSize: 0x30 }
+  - { offset: 0x817D0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService resetCheckinWithHandler:]', symObjAddr: 0xA54, symBinAddr: 0xB3C8, symSize: 0x84 }
+  - { offset: 0x81815, size: 0x8, addend: 0x0, symName: '___51-[FIRMessagingAuthService resetCheckinWithHandler:]_block_invoke', symObjAddr: 0xAD8, symBinAddr: 0xB44C, symSize: 0x50 }
+  - { offset: 0x8188D, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b, symObjAddr: 0xB28, symBinAddr: 0xB49C, symSize: 0x34 }
+  - { offset: 0x818B6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService notifyCheckinHandlersWithCheckin:error:]', symObjAddr: 0xB5C, symBinAddr: 0xB4D0, symSize: 0x1A0 }
+  - { offset: 0x8193F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService setCheckinHandlers:]', symObjAddr: 0xCFC, symBinAddr: 0xB670, symSize: 0x48 }
+  - { offset: 0x8199F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService cachedCheckinMatchesCheckin:]', symObjAddr: 0xD44, symBinAddr: 0xB6B8, symSize: 0x138 }
+  - { offset: 0x819E8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService checkinStore]', symObjAddr: 0xE7C, symBinAddr: 0xB7F0, symSize: 0x8 }
+  - { offset: 0x81A1F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService setCheckinStore:]', symObjAddr: 0xE84, symBinAddr: 0xB7F8, symSize: 0xC }
+  - { offset: 0x81A60, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService checkinService]', symObjAddr: 0xE90, symBinAddr: 0xB804, symSize: 0x8 }
+  - { offset: 0x81A97, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService setCheckinService:]', symObjAddr: 0xE98, symBinAddr: 0xB80C, symSize: 0xC }
+  - { offset: 0x81AD8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService setCheckinPreferences:]', symObjAddr: 0xEA4, symBinAddr: 0xB818, symSize: 0xC }
+  - { offset: 0x81B19, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService checkinHandlers]', symObjAddr: 0xEB0, symBinAddr: 0xB824, symSize: 0x8 }
+  - { offset: 0x81B50, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService isCheckinInProgress]', symObjAddr: 0xEB8, symBinAddr: 0xB82C, symSize: 0xC }
+  - { offset: 0x81B87, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService setIsCheckinInProgress:]', symObjAddr: 0xEC4, symBinAddr: 0xB838, symSize: 0x8 }
+  - { offset: 0x81BC4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService scheduledCheckinTimer]', symObjAddr: 0xECC, symBinAddr: 0xB840, symSize: 0xC }
+  - { offset: 0x81BFB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService setScheduledCheckinTimer:]', symObjAddr: 0xED8, symBinAddr: 0xB84C, symSize: 0x8 }
+  - { offset: 0x81C3A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService checkinRetryCount]', symObjAddr: 0xEE0, symBinAddr: 0xB854, symSize: 0x8 }
+  - { offset: 0x81C71, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService setCheckinRetryCount:]', symObjAddr: 0xEE8, symBinAddr: 0xB85C, symSize: 0x8 }
+  - { offset: 0x81CAE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingAuthService .cxx_destruct]', symObjAddr: 0xEF0, symBinAddr: 0xB864, symSize: 0x54 }
+  - { offset: 0x820A8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist initWithPlistFile:subDirectory:]', symObjAddr: 0x0, symBinAddr: 0xB8B8, symSize: 0xB0 }
+  - { offset: 0x82132, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist initWithPlistFile:subDirectory:]', symObjAddr: 0x0, symBinAddr: 0xB8B8, symSize: 0xB0 }
+  - { offset: 0x82189, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist writeDictionary:error:]', symObjAddr: 0xB0, symBinAddr: 0xB968, symSize: 0x280 }
+  - { offset: 0x8225D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist deleteFile:]', symObjAddr: 0x330, symBinAddr: 0xBBE8, symSize: 0xBC }
+  - { offset: 0x822C4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist contentAsDictionary]', symObjAddr: 0x3EC, symBinAddr: 0xBCA4, symSize: 0xB8 }
+  - { offset: 0x8231A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist doesFileExist]', symObjAddr: 0x4A4, symBinAddr: 0xBD5C, symSize: 0x68 }
+  - { offset: 0x82361, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist plistPathInDirectory]', symObjAddr: 0x50C, symBinAddr: 0xBDC4, symSize: 0x138 }
+  - { offset: 0x8240B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist supportedDirectory]', symObjAddr: 0x644, symBinAddr: 0xBEFC, symSize: 0x8 }
+  - { offset: 0x8243E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist cachedPlistContents]', symObjAddr: 0x64C, symBinAddr: 0xBF04, symSize: 0x8 }
+  - { offset: 0x82475, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist setCachedPlistContents:]', symObjAddr: 0x654, symBinAddr: 0xBF0C, symSize: 0xC }
+  - { offset: 0x824B6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist fileName]', symObjAddr: 0x660, symBinAddr: 0xBF18, symSize: 0x8 }
+  - { offset: 0x824ED, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist setFileName:]', symObjAddr: 0x668, symBinAddr: 0xBF20, symSize: 0x8 }
+  - { offset: 0x8252C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist subDirectoryName]', symObjAddr: 0x670, symBinAddr: 0xBF28, symSize: 0x8 }
+  - { offset: 0x82563, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist setSubDirectoryName:]', symObjAddr: 0x678, symBinAddr: 0xBF30, symSize: 0x8 }
+  - { offset: 0x825A2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingBackupExcludedPlist .cxx_destruct]', symObjAddr: 0x680, symBinAddr: 0xBF38, symSize: 0x3C }
+  - { offset: 0x8262F, size: 0x8, addend: 0x0, symName: '+[FIRMessagingCheckinPreferences preferencesFromKeychainContents:]', symObjAddr: 0x0, symBinAddr: 0xBF74, symSize: 0xB8 }
+  - { offset: 0x82649, size: 0x8, addend: 0x0, symName: _kFIRMessagingDefaultCheckinInterval, symObjAddr: 0xA78, symBinAddr: 0x29DB0, symSize: 0x0 }
+  - { offset: 0x82758, size: 0x8, addend: 0x0, symName: '+[FIRMessagingCheckinPreferences preferencesFromKeychainContents:]', symObjAddr: 0x0, symBinAddr: 0xBF74, symSize: 0xB8 }
+  - { offset: 0x827BF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences initWithDeviceID:secretToken:]', symObjAddr: 0xB8, symBinAddr: 0xC02C, symSize: 0xC0 }
+  - { offset: 0x82816, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences reset]', symObjAddr: 0x178, symBinAddr: 0xC0EC, symSize: 0x68 }
+  - { offset: 0x82849, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences checkinPlistContents]', symObjAddr: 0x1E0, symBinAddr: 0xC154, symSize: 0x1B0 }
+  - { offset: 0x82890, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences hasCheckinInfo]', symObjAddr: 0x390, symBinAddr: 0xC304, symSize: 0x78 }
+  - { offset: 0x828C7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences hasValidCheckinInfo]', symObjAddr: 0x408, symBinAddr: 0xC37C, symSize: 0x16C }
+  - { offset: 0x829D4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setHasPreCachedAuthCredentials:]', symObjAddr: 0x574, symBinAddr: 0xC4E8, symSize: 0x8 }
+  - { offset: 0x82A11, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences checkinKeychainContent]', symObjAddr: 0x57C, symBinAddr: 0xC4F0, symSize: 0xF4 }
+  - { offset: 0x82A48, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences updateWithCheckinPlistContents:]', symObjAddr: 0x670, symBinAddr: 0xC5E4, symSize: 0x28C }
+  - { offset: 0x82AAA, size: 0x8, addend: 0x0, symName: '+[FIRMessagingCheckinPreferences checkinDeviceIDFromKeychainContent:]', symObjAddr: 0x8FC, symBinAddr: 0xC870, symSize: 0x8 }
+  - { offset: 0x82AED, size: 0x8, addend: 0x0, symName: '+[FIRMessagingCheckinPreferences checkinSecretFromKeychainContent:]', symObjAddr: 0x904, symBinAddr: 0xC878, symSize: 0x8 }
+  - { offset: 0x82B30, size: 0x8, addend: 0x0, symName: '+[FIRMessagingCheckinPreferences checkinKeychainContent:forIndex:]', symObjAddr: 0x90C, symBinAddr: 0xC880, symSize: 0x7C }
+  - { offset: 0x82B93, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences deviceID]', symObjAddr: 0x988, symBinAddr: 0xC8FC, symSize: 0x8 }
+  - { offset: 0x82BCA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setDeviceID:]', symObjAddr: 0x990, symBinAddr: 0xC904, symSize: 0x8 }
+  - { offset: 0x82C09, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences secretToken]', symObjAddr: 0x998, symBinAddr: 0xC90C, symSize: 0x8 }
+  - { offset: 0x82C40, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setSecretToken:]', symObjAddr: 0x9A0, symBinAddr: 0xC914, symSize: 0x8 }
+  - { offset: 0x82C7F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences deviceDataVersion]', symObjAddr: 0x9A8, symBinAddr: 0xC91C, symSize: 0x8 }
+  - { offset: 0x82CB6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setDeviceDataVersion:]', symObjAddr: 0x9B0, symBinAddr: 0xC924, symSize: 0x8 }
+  - { offset: 0x82CF5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences digest]', symObjAddr: 0x9B8, symBinAddr: 0xC92C, symSize: 0x8 }
+  - { offset: 0x82D2C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setDigest:]', symObjAddr: 0x9C0, symBinAddr: 0xC934, symSize: 0x8 }
+  - { offset: 0x82D6B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences versionInfo]', symObjAddr: 0x9C8, symBinAddr: 0xC93C, symSize: 0x8 }
+  - { offset: 0x82DA2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setVersionInfo:]', symObjAddr: 0x9D0, symBinAddr: 0xC944, symSize: 0x8 }
+  - { offset: 0x82DE1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences lastCheckinTimestampMillis]', symObjAddr: 0x9D8, symBinAddr: 0xC94C, symSize: 0x8 }
+  - { offset: 0x82E18, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setLastCheckinTimestampMillis:]', symObjAddr: 0x9E0, symBinAddr: 0xC954, symSize: 0x8 }
+  - { offset: 0x82E55, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences gServicesData]', symObjAddr: 0x9E8, symBinAddr: 0xC95C, symSize: 0x8 }
+  - { offset: 0x82E8C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences setGServicesData:]', symObjAddr: 0x9F0, symBinAddr: 0xC964, symSize: 0xC }
+  - { offset: 0x82ECD, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences hasPreCachedAuthCredentials]', symObjAddr: 0x9FC, symBinAddr: 0xC970, symSize: 0x8 }
+  - { offset: 0x82F04, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinPreferences .cxx_destruct]', symObjAddr: 0xA04, symBinAddr: 0xC978, symSize: 0x60 }
+  - { offset: 0x82FB2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService init]', symObjAddr: 0x0, symBinAddr: 0xC9D8, symSize: 0xE0 }
+  - { offset: 0x82FD6, size: 0x8, addend: 0x0, symName: _kFIRMessagingDeviceAuthIdKey, symObjAddr: 0x1990, symBinAddr: 0x3C870, symSize: 0x0 }
+  - { offset: 0x82FEC, size: 0x8, addend: 0x0, symName: _kFIRMessagingSecretTokenKey, symObjAddr: 0x1998, symBinAddr: 0x3C878, symSize: 0x0 }
+  - { offset: 0x83002, size: 0x8, addend: 0x0, symName: _kFIRMessagingDigestStringKey, symObjAddr: 0x19A0, symBinAddr: 0x3C880, symSize: 0x0 }
+  - { offset: 0x83018, size: 0x8, addend: 0x0, symName: _kFIRMessagingLastCheckinTimeKey, symObjAddr: 0x19A8, symBinAddr: 0x3C888, symSize: 0x0 }
+  - { offset: 0x8302E, size: 0x8, addend: 0x0, symName: _kFIRMessagingVersionInfoStringKey, symObjAddr: 0x19B0, symBinAddr: 0x3C890, symSize: 0x0 }
+  - { offset: 0x83044, size: 0x8, addend: 0x0, symName: _kFIRMessagingGServicesDictionaryKey, symObjAddr: 0x19B8, symBinAddr: 0x3C898, symSize: 0x0 }
+  - { offset: 0x8305A, size: 0x8, addend: 0x0, symName: _kFIRMessagingDeviceDataVersionKey, symObjAddr: 0x19C0, symBinAddr: 0x3C8A0, symSize: 0x0 }
+  - { offset: 0x830B1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService init]', symObjAddr: 0x0, symBinAddr: 0xC9D8, symSize: 0xE0 }
+  - { offset: 0x83107, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService dealloc]', symObjAddr: 0xE0, symBinAddr: 0xCAB8, symSize: 0x5C }
+  - { offset: 0x8313A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService checkinWithExistingCheckin:completion:]', symObjAddr: 0x13C, symBinAddr: 0xCB14, symSize: 0x25C }
+  - { offset: 0x8325C, size: 0x8, addend: 0x0, symName: '___68-[FIRMessagingCheckinService checkinWithExistingCheckin:completion:]_block_invoke', symObjAddr: 0x398, symBinAddr: 0xCD70, symSize: 0x700 }
+  - { offset: 0x834AB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService stopFetching]', symObjAddr: 0xAB0, symBinAddr: 0xD470, symSize: 0x40 }
+  - { offset: 0x834DE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService checkinParametersWithExistingCheckin:]', symObjAddr: 0xAF0, symBinAddr: 0xD4B0, symSize: 0x404 }
+  - { offset: 0x835D9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService session]', symObjAddr: 0xEF4, symBinAddr: 0xD8B4, symSize: 0x8 }
+  - { offset: 0x83610, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService setSession:]', symObjAddr: 0xEFC, symBinAddr: 0xD8BC, symSize: 0xC }
+  - { offset: 0x83651, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinService .cxx_destruct]', symObjAddr: 0xF08, symBinAddr: 0xD8C8, symSize: 0xC }
+  - { offset: 0x838D7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore init]', symObjAddr: 0x0, symBinAddr: 0xD8D4, symSize: 0xA4 }
+  - { offset: 0x838FB, size: 0x8, addend: 0x0, symName: _kFIRMessagingCheckinKeychainService, symObjAddr: 0xBD0, symBinAddr: 0x3C8D8, symSize: 0x0 }
+  - { offset: 0x83905, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore bundleIdentifierForKeychainAccount]', symObjAddr: 0xE0, symBinAddr: 0xD9B4, symSize: 0x30 }
+  - { offset: 0x8392F, size: 0x8, addend: 0x0, symName: _bundleIdentifierForKeychainAccount.bundleIdentifier, symObjAddr: 0x73E8, symBinAddr: 0x4DDE0, symSize: 0x0 }
+  - { offset: 0x83945, size: 0x8, addend: 0x0, symName: _bundleIdentifierForKeychainAccount.onceToken, symObjAddr: 0x73F0, symBinAddr: 0x4DDE8, symSize: 0x0 }
+  - { offset: 0x83A28, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore init]', symObjAddr: 0x0, symBinAddr: 0xD8D4, symSize: 0xA4 }
+  - { offset: 0x83A5F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore hasCheckinPlist]', symObjAddr: 0xA4, symBinAddr: 0xD978, symSize: 0x3C }
+  - { offset: 0x83ACB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore bundleIdentifierForKeychainAccount].cold.1', symObjAddr: 0x8DC, symBinAddr: 0x22700, symSize: 0x14 }
+  - { offset: 0x83AE7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore bundleIdentifierForKeychainAccount].cold.1', symObjAddr: 0x8DC, symBinAddr: 0x22700, symSize: 0x14 }
+  - { offset: 0x83AF9, size: 0x8, addend: 0x0, symName: '___62-[FIRMessagingCheckinStore bundleIdentifierForKeychainAccount]_block_invoke', symObjAddr: 0x110, symBinAddr: 0xD9E4, symSize: 0x2C }
+  - { offset: 0x83B3A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore saveCheckinPreferences:handler:]', symObjAddr: 0x13C, symBinAddr: 0xDA10, symSize: 0x340 }
+  - { offset: 0x83C69, size: 0x8, addend: 0x0, symName: '___59-[FIRMessagingCheckinStore saveCheckinPreferences:handler:]_block_invoke', symObjAddr: 0x47C, symBinAddr: 0xDD50, symSize: 0x54 }
+  - { offset: 0x83CC0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore removeCheckinPreferencesWithHandler:]', symObjAddr: 0x4E8, symBinAddr: 0xDDA4, symSize: 0x160 }
+  - { offset: 0x83D3C, size: 0x8, addend: 0x0, symName: '___64-[FIRMessagingCheckinStore removeCheckinPreferencesWithHandler:]_block_invoke', symObjAddr: 0x648, symBinAddr: 0xDF04, symSize: 0xC }
+  - { offset: 0x83D9A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore cachedCheckinPreferences]', symObjAddr: 0x654, symBinAddr: 0xDF10, symSize: 0x230 }
+  - { offset: 0x83E31, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore plist]', symObjAddr: 0x884, symBinAddr: 0xE140, symSize: 0x8 }
+  - { offset: 0x83E68, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore setPlist:]', symObjAddr: 0x88C, symBinAddr: 0xE148, symSize: 0xC }
+  - { offset: 0x83EA9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore keychain]', symObjAddr: 0x898, symBinAddr: 0xE154, symSize: 0x8 }
+  - { offset: 0x83EE0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore setKeychain:]', symObjAddr: 0x8A0, symBinAddr: 0xE15C, symSize: 0xC }
+  - { offset: 0x83F21, size: 0x8, addend: 0x0, symName: '-[FIRMessagingCheckinStore .cxx_destruct]', symObjAddr: 0x8AC, symBinAddr: 0xE168, symSize: 0x30 }
+  - { offset: 0x841F6, size: 0x8, addend: 0x0, symName: _kFIRMessagingFromKey, symObjAddr: 0x660, symBinAddr: 0x3C900, symSize: 0x0 }
+  - { offset: 0x84216, size: 0x8, addend: 0x0, symName: _kFIRMessagingSendTo, symObjAddr: 0x668, symBinAddr: 0x3C908, symSize: 0x0 }
+  - { offset: 0x8422C, size: 0x8, addend: 0x0, symName: _kFIRMessagingSendTTL, symObjAddr: 0x670, symBinAddr: 0x3C910, symSize: 0x0 }
+  - { offset: 0x84242, size: 0x8, addend: 0x0, symName: _kFIRMessagingSendDelay, symObjAddr: 0x678, symBinAddr: 0x3C918, symSize: 0x0 }
+  - { offset: 0x84258, size: 0x8, addend: 0x0, symName: _kFIRMessagingSendMessageID, symObjAddr: 0x680, symBinAddr: 0x3C920, symSize: 0x0 }
+  - { offset: 0x8426E, size: 0x8, addend: 0x0, symName: _KFIRMessagingSendMessageAppData, symObjAddr: 0x688, symBinAddr: 0x3C928, symSize: 0x0 }
+  - { offset: 0x84284, size: 0x8, addend: 0x0, symName: _kFIRMessagingMessageInternalReservedKeyword, symObjAddr: 0x690, symBinAddr: 0x3C930, symSize: 0x0 }
+  - { offset: 0x8429A, size: 0x8, addend: 0x0, symName: _kFIRMessagingMessagePersistentIDKey, symObjAddr: 0x698, symBinAddr: 0x3C938, symSize: 0x0 }
+  - { offset: 0x842B0, size: 0x8, addend: 0x0, symName: _kFIRMessagingMessageIDKey, symObjAddr: 0x6A0, symBinAddr: 0x3C940, symSize: 0x0 }
+  - { offset: 0x842C6, size: 0x8, addend: 0x0, symName: _kFIRMessagingMessageAPNSContentAvailableKey, symObjAddr: 0x6A8, symBinAddr: 0x3C948, symSize: 0x0 }
+  - { offset: 0x842DC, size: 0x8, addend: 0x0, symName: _kFIRMessagingMessageSyncMessageTTLKey, symObjAddr: 0x6B0, symBinAddr: 0x3C950, symSize: 0x0 }
+  - { offset: 0x842F2, size: 0x8, addend: 0x0, symName: _kFIRMessagingMessageLinkKey, symObjAddr: 0x6B8, symBinAddr: 0x3C958, symSize: 0x0 }
+  - { offset: 0x84308, size: 0x8, addend: 0x0, symName: _kFIRMessagingSenderID, symObjAddr: 0x6C0, symBinAddr: 0x3C960, symSize: 0x0 }
+  - { offset: 0x8431E, size: 0x8, addend: 0x0, symName: _kFIRMessagingFID, symObjAddr: 0x6C8, symBinAddr: 0x3C968, symSize: 0x0 }
+  - { offset: 0x84334, size: 0x8, addend: 0x0, symName: _kFIRMessagingAnalyticsComposerIdentifier, symObjAddr: 0x6D0, symBinAddr: 0x3C970, symSize: 0x0 }
+  - { offset: 0x8434A, size: 0x8, addend: 0x0, symName: _kFIRMessagingAnalyticsMessageLabel, symObjAddr: 0x6D8, symBinAddr: 0x3C978, symSize: 0x0 }
+  - { offset: 0x84360, size: 0x8, addend: 0x0, symName: _kFIRMessagingAnalyticsComposerLabel, symObjAddr: 0x6E0, symBinAddr: 0x3C980, symSize: 0x0 }
+  - { offset: 0x84376, size: 0x8, addend: 0x0, symName: _kFIRMessagingProductID, symObjAddr: 0x6E8, symBinAddr: 0x3C988, symSize: 0x0 }
+  - { offset: 0x8438C, size: 0x8, addend: 0x0, symName: _kFIRMessagingRemoteNotificationsProxyEnabledInfoPlistKey, symObjAddr: 0x6F0, symBinAddr: 0x3C990, symSize: 0x0 }
+  - { offset: 0x843A2, size: 0x8, addend: 0x0, symName: _kFIRMessagingSubDirectoryName, symObjAddr: 0x6F8, symBinAddr: 0x3C998, symSize: 0x0 }
+  - { offset: 0x843B8, size: 0x8, addend: 0x0, symName: _kFIRMessagingCheckinFetchedNotification, symObjAddr: 0x700, symBinAddr: 0x3C9A0, symSize: 0x0 }
+  - { offset: 0x843CE, size: 0x8, addend: 0x0, symName: _kFIRMessagingAPNSTokenNotification, symObjAddr: 0x708, symBinAddr: 0x3C9A8, symSize: 0x0 }
+  - { offset: 0x843E4, size: 0x8, addend: 0x0, symName: _kFIRMessagingRegistrationTokenRefreshNotification, symObjAddr: 0x710, symBinAddr: 0x3C9B0, symSize: 0x0 }
+  - { offset: 0x843FA, size: 0x8, addend: 0x0, symName: _kFIRMessagingSendTtlDefault, symObjAddr: 0x778, symBinAddr: 0x29DB8, symSize: 0x0 }
+  - { offset: 0x8441C, size: 0x8, addend: 0x0, symName: _kFIRMessaging_CMD_RST, symObjAddr: 0x718, symBinAddr: 0x3C9B8, symSize: 0x0 }
+  - { offset: 0x84432, size: 0x8, addend: 0x0, symName: _kFIRMessagingDefaultGCMTokenFailNotification, symObjAddr: 0x720, symBinAddr: 0x3C9C0, symSize: 0x0 }
+  - { offset: 0x84448, size: 0x8, addend: 0x0, symName: _kFIRMessagingAllScopeIdentifier, symObjAddr: 0x728, symBinAddr: 0x3C9C8, symSize: 0x0 }
+  - { offset: 0x8445E, size: 0x8, addend: 0x0, symName: _kFIRMessagingDefaultTokenScope, symObjAddr: 0x730, symBinAddr: 0x3C9D0, symSize: 0x0 }
+  - { offset: 0x84474, size: 0x8, addend: 0x0, symName: _kFIRMessagingFIAMTokenScope, symObjAddr: 0x738, symBinAddr: 0x3C9D8, symSize: 0x0 }
+  - { offset: 0x8448A, size: 0x8, addend: 0x0, symName: _kFIRMessagingInstanceIDSubDirectoryName, symObjAddr: 0x740, symBinAddr: 0x3C9E0, symSize: 0x0 }
+  - { offset: 0x844A0, size: 0x8, addend: 0x0, symName: _kFIRMessagingTokenOptionsAPNSKey, symObjAddr: 0x748, symBinAddr: 0x3C9E8, symSize: 0x0 }
+  - { offset: 0x844B6, size: 0x8, addend: 0x0, symName: _kFIRMessagingTokenOptionsAPNSIsSandboxKey, symObjAddr: 0x750, symBinAddr: 0x3C9F0, symSize: 0x0 }
+  - { offset: 0x844CC, size: 0x8, addend: 0x0, symName: _kFIRMessagingTokenOptionsFirebaseAppIDKey, symObjAddr: 0x758, symBinAddr: 0x3C9F8, symSize: 0x0 }
+  - { offset: 0x844E2, size: 0x8, addend: 0x0, symName: _kFIRMessagingParamInstanceID, symObjAddr: 0x760, symBinAddr: 0x3CA00, symSize: 0x0 }
+  - { offset: 0x844F8, size: 0x8, addend: 0x0, symName: _kFIRMessagingAPNSTokenType, symObjAddr: 0x768, symBinAddr: 0x3CA08, symSize: 0x0 }
+  - { offset: 0x8450E, size: 0x8, addend: 0x0, symName: _kFIRMessagingAppDelegateProxyEnabledInfoPlistKey, symObjAddr: 0x770, symBinAddr: 0x3CA10, symSize: 0x0 }
+  - { offset: 0x84524, size: 0x8, addend: 0x0, symName: _kFIRMessagingSecMissingEntitlementErrorCode, symObjAddr: 0x77C, symBinAddr: 0x29DBC, symSize: 0x0 }
+  - { offset: 0x8455C, size: 0x8, addend: 0x0, symName: '+[FIRMessagingContextManagerService isContextManagerMessage:]', symObjAddr: 0x0, symBinAddr: 0xE198, symSize: 0x80 }
+  - { offset: 0x84580, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerLocalTimeStart, symObjAddr: 0x1128, symBinAddr: 0x3CA18, symSize: 0x0 }
+  - { offset: 0x84596, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerLocalTimeEnd, symObjAddr: 0x1130, symBinAddr: 0x3CA20, symSize: 0x0 }
+  - { offset: 0x845AC, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerBodyKey, symObjAddr: 0x1138, symBinAddr: 0x3CA28, symSize: 0x0 }
+  - { offset: 0x845C2, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerTitleKey, symObjAddr: 0x1140, symBinAddr: 0x3CA30, symSize: 0x0 }
+  - { offset: 0x845D8, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerBadgeKey, symObjAddr: 0x1148, symBinAddr: 0x3CA38, symSize: 0x0 }
+  - { offset: 0x845EE, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerCategoryKey, symObjAddr: 0x1150, symBinAddr: 0x3CA40, symSize: 0x0 }
+  - { offset: 0x84604, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerSoundKey, symObjAddr: 0x1158, symBinAddr: 0x3CA48, symSize: 0x0 }
+  - { offset: 0x8461A, size: 0x8, addend: 0x0, symName: _kFIRMessagingContextManagerContentAvailableKey, symObjAddr: 0x1160, symBinAddr: 0x3CA50, symSize: 0x0 }
+  - { offset: 0x84639, size: 0x8, addend: 0x0, symName: '+[FIRMessagingContextManagerService isContextManagerMessage:]', symObjAddr: 0x0, symBinAddr: 0xE198, symSize: 0x80 }
+  - { offset: 0x846AB, size: 0x8, addend: 0x0, symName: '+[FIRMessagingContextManagerService handleContextManagerMessage:]', symObjAddr: 0x80, symBinAddr: 0xE218, symSize: 0xC0 }
+  - { offset: 0x84710, size: 0x8, addend: 0x0, symName: '+[FIRMessagingContextManagerService handleContextManagerLocalTimeMessage:]', symObjAddr: 0x140, symBinAddr: 0xE2D8, symSize: 0x260 }
+  - { offset: 0x847E8, size: 0x8, addend: 0x0, symName: '+[FIRMessagingContextManagerService scheduleLocalNotificationForMessage:atDate:]', symObjAddr: 0x3A0, symBinAddr: 0xE538, symSize: 0x1D0 }
+  - { offset: 0x848C9, size: 0x8, addend: 0x0, symName: '___80+[FIRMessagingContextManagerService scheduleLocalNotificationForMessage:atDate:]_block_invoke', symObjAddr: 0x570, symBinAddr: 0xE708, symSize: 0x6C }
+  - { offset: 0x8490E, size: 0x8, addend: 0x0, symName: '+[FIRMessagingContextManagerService contentFromContextualMessage:]', symObjAddr: 0x5DC, symBinAddr: 0xE774, symSize: 0x27C }
+  - { offset: 0x84981, size: 0x8, addend: 0x0, symName: '+[FIRMessagingContextManagerService parseDataFromMessage:]', symObjAddr: 0x858, symBinAddr: 0xE9F0, symSize: 0x1F0 }
+  - { offset: 0x84B4F, size: 0x8, addend: 0x0, symName: _FIRMessagingEncodeData, symObjAddr: 0x0, symBinAddr: 0xEBE0, symSize: 0x68 }
+  - { offset: 0x84DB9, size: 0x8, addend: 0x0, symName: _FIRMessagingEncodeData, symObjAddr: 0x0, symBinAddr: 0xEBE0, symSize: 0x68 }
+  - { offset: 0x84E20, size: 0x8, addend: 0x0, symName: _FIRMessagingEncodeString, symObjAddr: 0x68, symBinAddr: 0xEC48, symSize: 0x40 }
+  - { offset: 0x84E69, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMetricsLog initWithEventExtension:]', symObjAddr: 0xA8, symBinAddr: 0xEC88, symSize: 0x48 }
+  - { offset: 0x84EB0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMetricsLog transportBytes]', symObjAddr: 0xF0, symBinAddr: 0xECD0, symSize: 0x130 }
+  - { offset: 0x850CD, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMetricsLog eventExtension]', symObjAddr: 0x220, symBinAddr: 0xEE00, symSize: 0x8 }
+  - { offset: 0x85104, size: 0x8, addend: 0x0, symName: '-[FIRMessagingMetricsLog setEventExtension:]', symObjAddr: 0x228, symBinAddr: 0xEE08, symSize: 0x8 }
+  - { offset: 0x85141, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper populateNotificationContent:withContentHandler:]', symObjAddr: 0x230, symBinAddr: 0xEE10, symSize: 0x1D0 }
+  - { offset: 0x851D2, size: 0x8, addend: 0x0, symName: '___78-[FIRMessagingExtensionHelper populateNotificationContent:withContentHandler:]_block_invoke', symObjAddr: 0x400, symBinAddr: 0xEFE0, symSize: 0xC8 }
+  - { offset: 0x85221, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper fileExtensionForResponse:]', symObjAddr: 0x4D8, symBinAddr: 0xF0A8, symSize: 0x134 }
+  - { offset: 0x85293, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper loadAttachmentForURL:completionHandler:]', symObjAddr: 0x60C, symBinAddr: 0xF1DC, symSize: 0x18C }
+  - { offset: 0x8530B, size: 0x8, addend: 0x0, symName: ___Block_byref_object_copy_, symObjAddr: 0x798, symBinAddr: 0xF368, symSize: 0x10 }
+  - { offset: 0x85330, size: 0x8, addend: 0x0, symName: ___Block_byref_object_dispose_, symObjAddr: 0x7A8, symBinAddr: 0xF378, symSize: 0x8 }
+  - { offset: 0x8534F, size: 0x8, addend: 0x0, symName: '___70-[FIRMessagingExtensionHelper loadAttachmentForURL:completionHandler:]_block_invoke', symObjAddr: 0x7B0, symBinAddr: 0xF380, symSize: 0x264 }
+  - { offset: 0x8546F, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48b56r, symObjAddr: 0xA14, symBinAddr: 0xF5E4, symSize: 0x4C }
+  - { offset: 0x85498, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56r, symObjAddr: 0xA60, symBinAddr: 0xF630, symSize: 0x3C }
+  - { offset: 0x854B7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper deliverNotification]', symObjAddr: 0xA9C, symBinAddr: 0xF66C, symSize: 0x84 }
+  - { offset: 0x85505, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper exportDeliveryMetricsToBigQueryWithMessageInfo:]', symObjAddr: 0xB20, symBinAddr: 0xF6F0, symSize: 0x590 }
+  - { offset: 0x8564B, size: 0x8, addend: 0x0, symName: '+[FIRMessagingExtensionHelper bundleIdentifierByRemovingLastPartFrom:]', symObjAddr: 0x10B0, symBinAddr: 0xFC80, symSize: 0x7C }
+  - { offset: 0x856B2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper contentHandler]', symObjAddr: 0x112C, symBinAddr: 0xFCFC, symSize: 0x8 }
+  - { offset: 0x856E9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper setContentHandler:]', symObjAddr: 0x1134, symBinAddr: 0xFD04, symSize: 0x8 }
+  - { offset: 0x85728, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper bestAttemptContent]', symObjAddr: 0x113C, symBinAddr: 0xFD0C, symSize: 0x8 }
+  - { offset: 0x8575F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper setBestAttemptContent:]', symObjAddr: 0x1144, symBinAddr: 0xFD14, symSize: 0xC }
+  - { offset: 0x857A0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingExtensionHelper .cxx_destruct]', symObjAddr: 0x1150, symBinAddr: 0xFD20, symSize: 0x30 }
+  - { offset: 0x85A78, size: 0x8, addend: 0x0, symName: '+[FIRMessagingFIDRegisterOperation sharedSession]', symObjAddr: 0x0, symBinAddr: 0xFD50, symSize: 0xB4 }
+  - { offset: 0x85AF3, size: 0x8, addend: 0x0, symName: _sharedRegistrationSession, symObjAddr: 0xA400, symBinAddr: 0x4DDF0, symSize: 0x0 }
+  - { offset: 0x85C33, size: 0x8, addend: 0x0, symName: '+[FIRMessagingFIDRegisterOperation sharedSession]', symObjAddr: 0x0, symBinAddr: 0xFD50, symSize: 0xB4 }
+  - { offset: 0x85C89, size: 0x8, addend: 0x0, symName: '+[FIRMessagingFIDRegisterOperation resetSharedSession]', symObjAddr: 0xB4, symBinAddr: 0xFE04, symSize: 0x40 }
+  - { offset: 0x85CBC, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation initWithAuthorizedEntity:scope:options:instanceID:installations:]', symObjAddr: 0xF4, symBinAddr: 0xFE44, symSize: 0xB8 }
+  - { offset: 0x85D43, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation start]', symObjAddr: 0x1AC, symBinAddr: 0xFEFC, symSize: 0x50 }
+  - { offset: 0x85D76, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation performTokenOperation]', symObjAddr: 0x1FC, symBinAddr: 0xFF4C, symSize: 0xC8 }
+  - { offset: 0x85DB9, size: 0x8, addend: 0x0, symName: '___57-[FIRMessagingFIDRegisterOperation performTokenOperation]_block_invoke', symObjAddr: 0x2C4, symBinAddr: 0x10014, symSize: 0x138 }
+  - { offset: 0x85E91, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation makeRegistrationRequestWithAuthToken:]', symObjAddr: 0x410, symBinAddr: 0x1014C, symSize: 0x698 }
+  - { offset: 0x860C1, size: 0x8, addend: 0x0, symName: '___73-[FIRMessagingFIDRegisterOperation makeRegistrationRequestWithAuthToken:]_block_invoke', symObjAddr: 0xAA8, symBinAddr: 0x107E4, symSize: 0x28C }
+  - { offset: 0x86269, size: 0x8, addend: 0x0, symName: '___73-[FIRMessagingFIDRegisterOperation makeRegistrationRequestWithAuthToken:]_block_invoke_2', symObjAddr: 0xD34, symBinAddr: 0x10A70, symSize: 0x3C }
+  - { offset: 0x862D3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation extractFIDFromHTTPResponse:data:forRequest:error:]', symObjAddr: 0xE30, symBinAddr: 0x10AAC, symSize: 0x3C0 }
+  - { offset: 0x8642F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation installations]', symObjAddr: 0x11F0, symBinAddr: 0x10E6C, symSize: 0x10 }
+  - { offset: 0x86466, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation setInstallations:]', symObjAddr: 0x1200, symBinAddr: 0x10E7C, symSize: 0x14 }
+  - { offset: 0x864A7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDRegisterOperation .cxx_destruct]', symObjAddr: 0x1214, symBinAddr: 0x10E90, symSize: 0x14 }
+  - { offset: 0x86732, size: 0x8, addend: 0x0, symName: '+[FIRMessagingFIDUnregisterOperation sharedSession]', symObjAddr: 0x0, symBinAddr: 0x10EA4, symSize: 0xB4 }
+  - { offset: 0x86773, size: 0x8, addend: 0x0, symName: _sharedUnregistrationSession, symObjAddr: 0x8778, symBinAddr: 0x4DDF8, symSize: 0x0 }
+  - { offset: 0x868BA, size: 0x8, addend: 0x0, symName: '+[FIRMessagingFIDUnregisterOperation sharedSession]', symObjAddr: 0x0, symBinAddr: 0x10EA4, symSize: 0xB4 }
+  - { offset: 0x86910, size: 0x8, addend: 0x0, symName: '+[FIRMessagingFIDUnregisterOperation resetSharedSession]', symObjAddr: 0xB4, symBinAddr: 0x10F58, symSize: 0x40 }
+  - { offset: 0x86943, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDUnregisterOperation initWithAuthorizedEntity:scope:options:instanceID:installations:]', symObjAddr: 0xF4, symBinAddr: 0x10F98, symSize: 0xB8 }
+  - { offset: 0x869CA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDUnregisterOperation start]', symObjAddr: 0x1AC, symBinAddr: 0x11050, symSize: 0x50 }
+  - { offset: 0x869FD, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDUnregisterOperation performTokenOperation]', symObjAddr: 0x1FC, symBinAddr: 0x110A0, symSize: 0xC8 }
+  - { offset: 0x86A40, size: 0x8, addend: 0x0, symName: '___59-[FIRMessagingFIDUnregisterOperation performTokenOperation]_block_invoke', symObjAddr: 0x2C4, symBinAddr: 0x11168, symSize: 0x138 }
+  - { offset: 0x86B18, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDUnregisterOperation makeUnregistrationRequestWithAuthToken:]', symObjAddr: 0x410, symBinAddr: 0x112A0, symSize: 0x380 }
+  - { offset: 0x86C59, size: 0x8, addend: 0x0, symName: '___77-[FIRMessagingFIDUnregisterOperation makeUnregistrationRequestWithAuthToken:]_block_invoke', symObjAddr: 0x790, symBinAddr: 0x11620, symSize: 0x2EC }
+  - { offset: 0x86E0C, size: 0x8, addend: 0x0, symName: '___77-[FIRMessagingFIDUnregisterOperation makeUnregistrationRequestWithAuthToken:]_block_invoke_2', symObjAddr: 0xA7C, symBinAddr: 0x1190C, symSize: 0x3C }
+  - { offset: 0x86E76, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDUnregisterOperation installations]', symObjAddr: 0xB10, symBinAddr: 0x11948, symSize: 0x10 }
+  - { offset: 0x86EAD, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDUnregisterOperation setInstallations:]', symObjAddr: 0xB20, symBinAddr: 0x11958, symSize: 0x14 }
+  - { offset: 0x86EEE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingFIDUnregisterOperation .cxx_destruct]', symObjAddr: 0xB34, symBinAddr: 0x1196C, symSize: 0x14 }
+  - { offset: 0x8717A, size: 0x8, addend: 0x0, symName: '+[FIRMessagingKeychain sharedInstance]', symObjAddr: 0x0, symBinAddr: 0x11980, symSize: 0x30 }
+  - { offset: 0x87194, size: 0x8, addend: 0x0, symName: _kFIRMessagingKeychainErrorDomain, symObjAddr: 0x920, symBinAddr: 0x3CB88, symSize: 0x0 }
+  - { offset: 0x871A8, size: 0x8, addend: 0x0, symName: '+[FIRMessagingKeychain sharedInstance]', symObjAddr: 0x0, symBinAddr: 0x11980, symSize: 0x30 }
+  - { offset: 0x871D2, size: 0x8, addend: 0x0, symName: _sharedInstance.sharedInstance, symObjAddr: 0x7220, symBinAddr: 0x4DE00, symSize: 0x0 }
+  - { offset: 0x871E8, size: 0x8, addend: 0x0, symName: _sharedInstance.onceToken, symObjAddr: 0x7228, symBinAddr: 0x4DE08, symSize: 0x0 }
+  - { offset: 0x8729B, size: 0x8, addend: 0x0, symName: '+[FIRMessagingKeychain sharedInstance].cold.1', symObjAddr: 0x6B4, symBinAddr: 0x22714, symSize: 0x14 }
+  - { offset: 0x872B7, size: 0x8, addend: 0x0, symName: '+[FIRMessagingKeychain sharedInstance].cold.1', symObjAddr: 0x6B4, symBinAddr: 0x22714, symSize: 0x14 }
+  - { offset: 0x872C9, size: 0x8, addend: 0x0, symName: '___38+[FIRMessagingKeychain sharedInstance]_block_invoke', symObjAddr: 0x30, symBinAddr: 0x119B0, symSize: 0x2C }
+  - { offset: 0x872F0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingKeychain init]', symObjAddr: 0x5C, symBinAddr: 0x119DC, symSize: 0x68 }
+  - { offset: 0x8735E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingKeychain itemWithQuery:]', symObjAddr: 0xC4, symBinAddr: 0x11A44, symSize: 0xB4 }
+  - { offset: 0x873EA, size: 0x8, addend: 0x0, symName: '___38-[FIRMessagingKeychain itemWithQuery:]_block_invoke', symObjAddr: 0x178, symBinAddr: 0x11AF8, symSize: 0xA4 }
+  - { offset: 0x874C6, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40r, symObjAddr: 0x21C, symBinAddr: 0x11B9C, symSize: 0x34 }
+  - { offset: 0x874EF, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40r, symObjAddr: 0x250, symBinAddr: 0x11BD0, symSize: 0x2C }
+  - { offset: 0x8750E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingKeychain removeItemWithQuery:handler:]', symObjAddr: 0x27C, symBinAddr: 0x11BFC, symSize: 0xB8 }
+  - { offset: 0x87591, size: 0x8, addend: 0x0, symName: '___52-[FIRMessagingKeychain removeItemWithQuery:handler:]_block_invoke', symObjAddr: 0x334, symBinAddr: 0x11CB4, symSize: 0x128 }
+  - { offset: 0x8765F, size: 0x8, addend: 0x0, symName: '___52-[FIRMessagingKeychain removeItemWithQuery:handler:]_block_invoke_2', symObjAddr: 0x45C, symBinAddr: 0x11DDC, symSize: 0x10 }
+  - { offset: 0x876B6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingKeychain addItemWithQuery:handler:]', symObjAddr: 0x4C8, symBinAddr: 0x11DEC, symSize: 0xB8 }
+  - { offset: 0x87726, size: 0x8, addend: 0x0, symName: '___49-[FIRMessagingKeychain addItemWithQuery:handler:]_block_invoke', symObjAddr: 0x580, symBinAddr: 0x11EA4, symSize: 0x118 }
+  - { offset: 0x87800, size: 0x8, addend: 0x0, symName: '___49-[FIRMessagingKeychain addItemWithQuery:handler:]_block_invoke_2', symObjAddr: 0x698, symBinAddr: 0x11FBC, symSize: 0x10 }
+  - { offset: 0x87857, size: 0x8, addend: 0x0, symName: '-[FIRMessagingKeychain .cxx_destruct]', symObjAddr: 0x6A8, symBinAddr: 0x11FCC, symSize: 0xC }
+  - { offset: 0x87C56, size: 0x8, addend: 0x0, symName: '+[FIRMessagingLogger standardLogger]', symObjAddr: 0x0, symBinAddr: 0x11FD8, symSize: 0x1C }
+  - { offset: 0x87C70, size: 0x8, addend: 0x0, symName: _kFIRLoggerMessaging, symObjAddr: 0x3E8, symBinAddr: 0x3CC10, symSize: 0x0 }
+  - { offset: 0x87C8F, size: 0x8, addend: 0x0, symName: _FIRMessagingSharedLogger, symObjAddr: 0x308, symBinAddr: 0x122E0, symSize: 0x30 }
+  - { offset: 0x87CB5, size: 0x8, addend: 0x0, symName: _FIRMessagingSharedLogger.onceToken, symObjAddr: 0x5630, symBinAddr: 0x4DE10, symSize: 0x0 }
+  - { offset: 0x87CCB, size: 0x8, addend: 0x0, symName: _FIRMessagingSharedLogger.logger, symObjAddr: 0x5638, symBinAddr: 0x4DE18, symSize: 0x0 }
+  - { offset: 0x882D5, size: 0x8, addend: 0x0, symName: '+[FIRMessagingLogger standardLogger]', symObjAddr: 0x0, symBinAddr: 0x11FD8, symSize: 0x1C }
+  - { offset: 0x88308, size: 0x8, addend: 0x0, symName: '+[FIRMessagingLogger formatMessageCode:]', symObjAddr: 0x1C, symBinAddr: 0x11FF4, symSize: 0x30 }
+  - { offset: 0x8834B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingLogger logFuncDebug:messageCode:msg:]', symObjAddr: 0x4C, symBinAddr: 0x12024, symSize: 0x8C }
+  - { offset: 0x8840F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingLogger logFuncInfo:messageCode:msg:]', symObjAddr: 0xD8, symBinAddr: 0x120B0, symSize: 0x8C }
+  - { offset: 0x8849F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingLogger logFuncNotice:messageCode:msg:]', symObjAddr: 0x164, symBinAddr: 0x1213C, symSize: 0x8C }
+  - { offset: 0x8852F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingLogger logFuncWarning:messageCode:msg:]', symObjAddr: 0x1F0, symBinAddr: 0x121C8, symSize: 0x8C }
+  - { offset: 0x885BF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingLogger logFuncError:messageCode:msg:]', symObjAddr: 0x27C, symBinAddr: 0x12254, symSize: 0x8C }
+  - { offset: 0x8868B, size: 0x8, addend: 0x0, symName: _FIRMessagingSharedLogger.cold.1, symObjAddr: 0x36C, symBinAddr: 0x22728, symSize: 0x14 }
+  - { offset: 0x886A7, size: 0x8, addend: 0x0, symName: _FIRMessagingSharedLogger.cold.1, symObjAddr: 0x36C, symBinAddr: 0x22728, symSize: 0x14 }
+  - { offset: 0x886B9, size: 0x8, addend: 0x0, symName: ___FIRMessagingSharedLogger_block_invoke, symObjAddr: 0x338, symBinAddr: 0x12310, symSize: 0x34 }
+  - { offset: 0x887D4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch initWithAction:]', symObjAddr: 0x0, symBinAddr: 0x12344, symSize: 0x98 }
+  - { offset: 0x887EE, size: 0x8, addend: 0x0, symName: _kPendingTopicBatchActionKey, symObjAddr: 0x1828, symBinAddr: 0x3CC38, symSize: 0x0 }
+  - { offset: 0x8880E, size: 0x8, addend: 0x0, symName: _kPendingTopicBatchTopicsKey, symObjAddr: 0x1830, symBinAddr: 0x3CC40, symSize: 0x0 }
+  - { offset: 0x88824, size: 0x8, addend: 0x0, symName: _kPendingBatchesEncodingKey, symObjAddr: 0x1838, symBinAddr: 0x3CC48, symSize: 0x0 }
+  - { offset: 0x8883A, size: 0x8, addend: 0x0, symName: _kPendingTopicsTimestampEncodingKey, symObjAddr: 0x1840, symBinAddr: 0x3CC50, symSize: 0x0 }
+  - { offset: 0x889BB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch initWithAction:]', symObjAddr: 0x0, symBinAddr: 0x12344, symSize: 0x98 }
+  - { offset: 0x88A02, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTopicBatch supportsSecureCoding]', symObjAddr: 0x98, symBinAddr: 0x123DC, symSize: 0x8 }
+  - { offset: 0x88A35, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch encodeWithCoder:]', symObjAddr: 0xA0, symBinAddr: 0x123E4, symSize: 0x78 }
+  - { offset: 0x88A78, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch initWithCoder:]', symObjAddr: 0x118, symBinAddr: 0x1245C, symSize: 0x100 }
+  - { offset: 0x88ADF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch action]', symObjAddr: 0x218, symBinAddr: 0x1255C, symSize: 0x8 }
+  - { offset: 0x88B16, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch topics]', symObjAddr: 0x220, symBinAddr: 0x12564, symSize: 0x8 }
+  - { offset: 0x88B4D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch topicHandlers]', symObjAddr: 0x228, symBinAddr: 0x1256C, symSize: 0x8 }
+  - { offset: 0x88B84, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch setTopicHandlers:]', symObjAddr: 0x230, symBinAddr: 0x12574, symSize: 0xC }
+  - { offset: 0x88BC5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicBatch .cxx_destruct]', symObjAddr: 0x23C, symBinAddr: 0x12580, symSize: 0x30 }
+  - { offset: 0x88BF8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList init]', symObjAddr: 0x26C, symBinAddr: 0x125B0, symSize: 0x50 }
+  - { offset: 0x88C5C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList initWithCommandQueue:]', symObjAddr: 0x2BC, symBinAddr: 0x12600, symSize: 0xC0 }
+  - { offset: 0x88CA3, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPendingTopicsList pruneTopicBatches:]', symObjAddr: 0x37C, symBinAddr: 0x126C0, symSize: 0xA4 }
+  - { offset: 0x88D20, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPendingTopicsList supportsSecureCoding]', symObjAddr: 0x420, symBinAddr: 0x12764, symSize: 0x8 }
+  - { offset: 0x88D53, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList encodeWithCoder:]', symObjAddr: 0x428, symBinAddr: 0x1276C, symSize: 0x9C }
+  - { offset: 0x88D96, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList initWithCoder:]', symObjAddr: 0x4C4, symBinAddr: 0x12808, symSize: 0x138 }
+  - { offset: 0x88DDD, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList numberOfBatches]', symObjAddr: 0x5FC, symBinAddr: 0x12940, symSize: 0x3C }
+  - { offset: 0x88E14, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList addOperationForTopic:withAction:completion:]', symObjAddr: 0x638, symBinAddr: 0x1297C, symSize: 0x338 }
+  - { offset: 0x88F15, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingPendingTopicsList addOperationForTopic:withAction:completion:]_block_invoke', symObjAddr: 0x970, symBinAddr: 0x12CB4, symSize: 0x2C }
+  - { offset: 0x88F6F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList resumeOperationsIfNeeded]', symObjAddr: 0x9B0, symBinAddr: 0x12CE0, symSize: 0x2BC }
+  - { offset: 0x88FE8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList subscriptionErrorIsRecoverable:]', symObjAddr: 0xC6C, symBinAddr: 0x12F9C, symSize: 0x4C }
+  - { offset: 0x8902B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList beginUpdateForCurrentBatchTopic:]', symObjAddr: 0xCB8, symBinAddr: 0x12FE8, symSize: 0x18C }
+  - { offset: 0x8907E, size: 0x8, addend: 0x0, symName: '___65-[FIRMessagingPendingTopicsList beginUpdateForCurrentBatchTopic:]_block_invoke', symObjAddr: 0xE44, symBinAddr: 0x13174, symSize: 0xD4 }
+  - { offset: 0x8910B, size: 0x8, addend: 0x0, symName: '___65-[FIRMessagingPendingTopicsList beginUpdateForCurrentBatchTopic:]_block_invoke_2', symObjAddr: 0xF18, symBinAddr: 0x13248, symSize: 0x33C }
+  - { offset: 0x891F7, size: 0x8, addend: 0x0, symName: '___65-[FIRMessagingPendingTopicsList beginUpdateForCurrentBatchTopic:]_block_invoke_3', symObjAddr: 0x1254, symBinAddr: 0x13584, symSize: 0x100 }
+  - { offset: 0x8926D, size: 0x8, addend: 0x0, symName: '___65-[FIRMessagingPendingTopicsList beginUpdateForCurrentBatchTopic:]_block_invoke.51', symObjAddr: 0x13A4, symBinAddr: 0x13684, symSize: 0x2C }
+  - { offset: 0x892CB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList delegate]', symObjAddr: 0x1438, symBinAddr: 0x136B0, symSize: 0x18 }
+  - { offset: 0x89302, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList setDelegate:]', symObjAddr: 0x1450, symBinAddr: 0x136C8, symSize: 0xC }
+  - { offset: 0x89343, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList archiveDate]', symObjAddr: 0x145C, symBinAddr: 0x136D4, symSize: 0x8 }
+  - { offset: 0x8937A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList setArchiveDate:]', symObjAddr: 0x1464, symBinAddr: 0x136DC, symSize: 0xC }
+  - { offset: 0x893BB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList topicBatches]', symObjAddr: 0x1470, symBinAddr: 0x136E8, symSize: 0x8 }
+  - { offset: 0x893F2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList setTopicBatches:]', symObjAddr: 0x1478, symBinAddr: 0x136F0, symSize: 0xC }
+  - { offset: 0x89433, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList currentBatch]', symObjAddr: 0x1484, symBinAddr: 0x136FC, symSize: 0x8 }
+  - { offset: 0x8946A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList setCurrentBatch:]', symObjAddr: 0x148C, symBinAddr: 0x13704, symSize: 0xC }
+  - { offset: 0x894AB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList topicsInFlight]', symObjAddr: 0x1498, symBinAddr: 0x13710, symSize: 0x8 }
+  - { offset: 0x894E2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList setTopicsInFlight:]', symObjAddr: 0x14A0, symBinAddr: 0x13718, symSize: 0xC }
+  - { offset: 0x89523, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList commandQueue]', symObjAddr: 0x14AC, symBinAddr: 0x13724, symSize: 0x8 }
+  - { offset: 0x8955A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPendingTopicsList .cxx_destruct]', symObjAddr: 0x14B4, symBinAddr: 0x1372C, symSize: 0x5C }
+  - { offset: 0x898FF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage init]', symObjAddr: 0x0, symBinAddr: 0x13788, symSize: 0x2C }
+  - { offset: 0x89999, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage init]', symObjAddr: 0x0, symBinAddr: 0x13788, symSize: 0x2C }
+  - { offset: 0x899D0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage initWithRMQID:expirationTime:]', symObjAddr: 0x2C, symBinAddr: 0x137B4, symSize: 0x88 }
+  - { offset: 0x89A27, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage description]', symObjAddr: 0xB4, symBinAddr: 0x1383C, symSize: 0xE4 }
+  - { offset: 0x89AB2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage debugDescription]', symObjAddr: 0x198, symBinAddr: 0x13920, symSize: 0x4 }
+  - { offset: 0x89AE7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage rmqID]', symObjAddr: 0x19C, symBinAddr: 0x13924, symSize: 0x8 }
+  - { offset: 0x89B1E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage setRmqID:]', symObjAddr: 0x1A4, symBinAddr: 0x1392C, symSize: 0xC }
+  - { offset: 0x89B5F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage apnsReceived]', symObjAddr: 0x1B0, symBinAddr: 0x13938, symSize: 0x8 }
+  - { offset: 0x89B96, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage setApnsReceived:]', symObjAddr: 0x1B8, symBinAddr: 0x13940, symSize: 0x8 }
+  - { offset: 0x89BD1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage mcsReceived]', symObjAddr: 0x1C0, symBinAddr: 0x13948, symSize: 0x8 }
+  - { offset: 0x89C08, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage setMcsReceived:]', symObjAddr: 0x1C8, symBinAddr: 0x13950, symSize: 0x8 }
+  - { offset: 0x89C43, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage expirationTime]', symObjAddr: 0x1D0, symBinAddr: 0x13958, symSize: 0x8 }
+  - { offset: 0x89C7A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage setExpirationTime:]', symObjAddr: 0x1D8, symBinAddr: 0x13960, symSize: 0x8 }
+  - { offset: 0x89CB7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPersistentSyncMessage .cxx_destruct]', symObjAddr: 0x1E0, symBinAddr: 0x13968, symSize: 0xC }
+  - { offset: 0x89D3A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub initWithTokenManager:]', symObjAddr: 0x0, symBinAddr: 0x13974, symSize: 0xA8 }
+  - { offset: 0x89D5B, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPubSub topicRegex]', symObjAddr: 0xF10, symBinAddr: 0x14810, symSize: 0x30 }
+  - { offset: 0x89D87, size: 0x8, addend: 0x0, symName: _topicRegex.topicRegex, symObjAddr: 0xB150, symBinAddr: 0x4DE20, symSize: 0x0 }
+  - { offset: 0x89D9E, size: 0x8, addend: 0x0, symName: _topicRegex.onceToken, symObjAddr: 0xB158, symBinAddr: 0x4DE28, symSize: 0x0 }
+  - { offset: 0x89F4A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub initWithTokenManager:]', symObjAddr: 0x0, symBinAddr: 0x13974, symSize: 0xA8 }
+  - { offset: 0x89F91, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub subscribeWithToken:topic:options:handler:]', symObjAddr: 0xA8, symBinAddr: 0x13A1C, symSize: 0x1F0 }
+  - { offset: 0x8A07B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub dealloc]', symObjAddr: 0x298, symBinAddr: 0x13C0C, symSize: 0x5C }
+  - { offset: 0x8A0AE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub updateSubscriptionWithToken:topic:options:shouldDelete:handler:]', symObjAddr: 0x2F4, symBinAddr: 0x13C68, symSize: 0x1FC }
+  - { offset: 0x8A1B0, size: 0x8, addend: 0x0, symName: '___85-[FIRMessagingPubSub updateSubscriptionWithToken:topic:options:shouldDelete:handler:]_block_invoke', symObjAddr: 0x4F0, symBinAddr: 0x13E64, symSize: 0xEC }
+  - { offset: 0x8A24B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub unsubscribeWithToken:topic:options:handler:]', symObjAddr: 0x638, symBinAddr: 0x13F50, symSize: 0x234 }
+  - { offset: 0x8A314, size: 0x8, addend: 0x0, symName: '___65-[FIRMessagingPubSub unsubscribeWithToken:topic:options:handler:]_block_invoke', symObjAddr: 0x86C, symBinAddr: 0x14184, symSize: 0xC }
+  - { offset: 0x8A372, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub subscribeToTopic:handler:]', symObjAddr: 0x890, symBinAddr: 0x14190, symSize: 0x78 }
+  - { offset: 0x8A3C5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub unsubscribeFromTopic:handler:]', symObjAddr: 0x908, symBinAddr: 0x14208, symSize: 0x78 }
+  - { offset: 0x8A418, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub scheduleSync:]', symObjAddr: 0x980, symBinAddr: 0x14280, symSize: 0xAC }
+  - { offset: 0x8A457, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub pendingTopicsList:requestedUpdateForTopic:action:completion:]', symObjAddr: 0xA2C, symBinAddr: 0x1432C, symSize: 0xCC }
+  - { offset: 0x8A4D6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub pendingTopicsListDidUpdate:]', symObjAddr: 0xAF8, symBinAddr: 0x143F8, symSize: 0x4 }
+  - { offset: 0x8A515, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub pendingTopicsListCanRequestTopicUpdates:]', symObjAddr: 0xAFC, symBinAddr: 0x143FC, symSize: 0x84 }
+  - { offset: 0x8A568, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub archivePendingTopicsList:]', symObjAddr: 0xB80, symBinAddr: 0x14480, symSize: 0xF4 }
+  - { offset: 0x8A5E5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub restorePendingTopicsList]', symObjAddr: 0xC74, symBinAddr: 0x14574, symSize: 0x178 }
+  - { offset: 0x8A675, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub verifyPubSubOptions:]', symObjAddr: 0xDEC, symBinAddr: 0x146EC, symSize: 0x1C }
+  - { offset: 0x8A6BA, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPubSub addPrefixToTopic:]', symObjAddr: 0xE08, symBinAddr: 0x14708, symSize: 0x84 }
+  - { offset: 0x8A703, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPubSub removePrefixFromTopic:]', symObjAddr: 0xE8C, symBinAddr: 0x1478C, symSize: 0x74 }
+  - { offset: 0x8A74C, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPubSub hasTopicsPrefix:]', symObjAddr: 0xF00, symBinAddr: 0x14800, symSize: 0x10 }
+  - { offset: 0x8A7C5, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPubSub topicRegex].cold.1', symObjAddr: 0x10C8, symBinAddr: 0x2273C, symSize: 0x14 }
+  - { offset: 0x8A7E1, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPubSub topicRegex].cold.1', symObjAddr: 0x10C8, symBinAddr: 0x2273C, symSize: 0x14 }
+  - { offset: 0x8A7F4, size: 0x8, addend: 0x0, symName: '___32+[FIRMessagingPubSub topicRegex]_block_invoke', symObjAddr: 0xF40, symBinAddr: 0x14840, symSize: 0x70 }
+  - { offset: 0x8A86A, size: 0x8, addend: 0x0, symName: '+[FIRMessagingPubSub isValidTopicWithPrefix:]', symObjAddr: 0xFB0, symBinAddr: 0x148B0, symSize: 0x8C }
+  - { offset: 0x8A8F8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub pendingTopicUpdates]', symObjAddr: 0x103C, symBinAddr: 0x1493C, symSize: 0x8 }
+  - { offset: 0x8A92F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub setPendingTopicUpdates:]', symObjAddr: 0x1044, symBinAddr: 0x14944, symSize: 0xC }
+  - { offset: 0x8A970, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub topicOperations]', symObjAddr: 0x1050, symBinAddr: 0x14950, symSize: 0x8 }
+  - { offset: 0x8A9A7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub operationInProgressError]', symObjAddr: 0x1058, symBinAddr: 0x14958, symSize: 0x8 }
+  - { offset: 0x8A9DE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub setOperationInProgressError:]', symObjAddr: 0x1060, symBinAddr: 0x14960, symSize: 0xC }
+  - { offset: 0x8AA1F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub tokenManager]', symObjAddr: 0x106C, symBinAddr: 0x1496C, symSize: 0x8 }
+  - { offset: 0x8AA56, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub setTokenManager:]', symObjAddr: 0x1074, symBinAddr: 0x14974, symSize: 0xC }
+  - { offset: 0x8AA97, size: 0x8, addend: 0x0, symName: '-[FIRMessagingPubSub .cxx_destruct]', symObjAddr: 0x1080, symBinAddr: 0x14980, symSize: 0x48 }
+  - { offset: 0x8ADBD, size: 0x8, addend: 0x0, symName: '+[FIRMessagingRemoteNotificationsProxy canSwizzleMethods]', symObjAddr: 0x0, symBinAddr: 0x149C8, symSize: 0xC }
+  - { offset: 0x8ADD5, size: 0x8, addend: 0x0, symName: '+[FIRMessagingRemoteNotificationsProxy sharedProxy]', symObjAddr: 0xC, symBinAddr: 0x149D4, symSize: 0x30 }
+  - { offset: 0x8ADFF, size: 0x8, addend: 0x0, symName: _sharedProxy.proxy, symObjAddr: 0x10840, symBinAddr: 0x4DE30, symSize: 0x0 }
+  - { offset: 0x8AE15, size: 0x8, addend: 0x0, symName: _sharedProxy.onceToken, symObjAddr: 0x10848, symBinAddr: 0x4DE38, symSize: 0x0 }
+  - { offset: 0x8AFCD, size: 0x8, addend: 0x0, symName: _UserNotificationObserverContext, symObjAddr: 0x3610, symBinAddr: 0x4DD60, symSize: 0x0 }
+  - { offset: 0x8B0C1, size: 0x8, addend: 0x0, symName: '+[FIRMessagingRemoteNotificationsProxy canSwizzleMethods]', symObjAddr: 0x0, symBinAddr: 0x149C8, symSize: 0xC }
+  - { offset: 0x8B11B, size: 0x8, addend: 0x0, symName: '+[FIRMessagingRemoteNotificationsProxy sharedProxy].cold.1', symObjAddr: 0x1A58, symBinAddr: 0x22750, symSize: 0x14 }
+  - { offset: 0x8B137, size: 0x8, addend: 0x0, symName: '+[FIRMessagingRemoteNotificationsProxy sharedProxy].cold.1', symObjAddr: 0x1A58, symBinAddr: 0x22750, symSize: 0x14 }
+  - { offset: 0x8B149, size: 0x8, addend: 0x0, symName: '___51+[FIRMessagingRemoteNotificationsProxy sharedProxy]_block_invoke', symObjAddr: 0x3C, symBinAddr: 0x14A04, symSize: 0x2C }
+  - { offset: 0x8B170, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy init]', symObjAddr: 0x68, symBinAddr: 0x14A30, symSize: 0x7C }
+  - { offset: 0x8B1A7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy dealloc]', symObjAddr: 0xE4, symBinAddr: 0x14AAC, symSize: 0x84 }
+  - { offset: 0x8B1DA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy swizzleMethodsIfPossible]', symObjAddr: 0x168, symBinAddr: 0x14B30, symSize: 0xB4 }
+  - { offset: 0x8B274, size: 0x8, addend: 0x0, symName: _FIRMessagingPropertyNameFromObject, symObjAddr: 0x21C, symBinAddr: 0x14BE4, symSize: 0xB4 }
+  - { offset: 0x8B30E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy unswizzleAllMethods]', symObjAddr: 0x2D0, symBinAddr: 0x14C98, symSize: 0x250 }
+  - { offset: 0x8B3E1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy listenForDelegateChangesInUserNotificationCenter:]', symObjAddr: 0x520, symBinAddr: 0x14EE8, symSize: 0xC0 }
+  - { offset: 0x8B4AA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy swizzleUserNotificationCenterDelegate:]', symObjAddr: 0x5E0, symBinAddr: 0x14FA8, symSize: 0x124 }
+  - { offset: 0x8B556, size: 0x8, addend: 0x0, symName: _FCMSwizzleWillPresentNotificationWithHandler, symObjAddr: 0x704, symBinAddr: 0x150CC, symSize: 0x248 }
+  - { offset: 0x8B697, size: 0x8, addend: 0x0, symName: _FIRMessagingUserInfoFromNotification, symObjAddr: 0x18E8, symBinAddr: 0x162B0, symSize: 0x150 }
+  - { offset: 0x8B7D4, size: 0x8, addend: 0x0, symName: _FCMSwizzleDidReceiveNotificationResponseWithHandler, symObjAddr: 0x94C, symBinAddr: 0x15314, symSize: 0x294 }
+  - { offset: 0x8B965, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy unswizzleUserNotificationCenterDelegate:]', symObjAddr: 0xBE0, symBinAddr: 0x155A8, symSize: 0x100 }
+  - { offset: 0x8B9E4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy addDelegateObserverToUserNotificationCenter:]', symObjAddr: 0xCE0, symBinAddr: 0x156A8, symSize: 0x128 }
+  - { offset: 0x8BA92, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy removeUserNotificationCenterDelegateObserver]', symObjAddr: 0xE08, symBinAddr: 0x157D0, symSize: 0x14C }
+  - { offset: 0x8BAFC, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy observeValueForKeyPath:ofObject:change:context:]', symObjAddr: 0xF54, symBinAddr: 0x1591C, symSize: 0x1A8 }
+  - { offset: 0x8BBB4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy saveOriginalImplementation:forSelector:]', symObjAddr: 0x10FC, symBinAddr: 0x15AC4, symSize: 0xA0 }
+  - { offset: 0x8BC4D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy originalImplementationForSelector:]', symObjAddr: 0x119C, symBinAddr: 0x15B64, symSize: 0xA0 }
+  - { offset: 0x8BCE0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy trackSwizzledSelector:ofClass:]', symObjAddr: 0x123C, symBinAddr: 0x15C04, symSize: 0x148 }
+  - { offset: 0x8BDA9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy removeImplementationForSelector:]', symObjAddr: 0x1384, symBinAddr: 0x15D4C, symSize: 0x58 }
+  - { offset: 0x8BE16, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy swizzleSelector:inClass:withImplementation:inProtocol:]', symObjAddr: 0x13DC, symBinAddr: 0x15DA4, symSize: 0x154 }
+  - { offset: 0x8C03E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy unswizzleSelector:inClass:]', symObjAddr: 0x1530, symBinAddr: 0x15EF8, symSize: 0x98 }
+  - { offset: 0x8C119, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy nonExistentMethodImplementationForClass:]', symObjAddr: 0x15C8, symBinAddr: 0x15F90, symSize: 0x30 }
+  - { offset: 0x8C1B0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy application:didReceiveRemoteNotification:fetchCompletionHandler:]', symObjAddr: 0x15F8, symBinAddr: 0x15FC0, symSize: 0x8C }
+  - { offset: 0x8C229, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy application:didFailToRegisterForRemoteNotificationsWithError:]', symObjAddr: 0x1684, symBinAddr: 0x1604C, symSize: 0x8C }
+  - { offset: 0x8C285, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy application:didRegisterForRemoteNotificationsWithDeviceToken:]', symObjAddr: 0x1710, symBinAddr: 0x160D8, symSize: 0x54 }
+  - { offset: 0x8C2D3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy originalAppDelegateImps]', symObjAddr: 0x1764, symBinAddr: 0x1612C, symSize: 0x8 }
+  - { offset: 0x8C30A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setOriginalAppDelegateImps:]', symObjAddr: 0x176C, symBinAddr: 0x16134, symSize: 0xC }
+  - { offset: 0x8C34B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy swizzledSelectorsByClass]', symObjAddr: 0x1778, symBinAddr: 0x16140, symSize: 0x8 }
+  - { offset: 0x8C382, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setSwizzledSelectorsByClass:]', symObjAddr: 0x1780, symBinAddr: 0x16148, symSize: 0xC }
+  - { offset: 0x8C3C3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy didSwizzleMethods]', symObjAddr: 0x178C, symBinAddr: 0x16154, symSize: 0x8 }
+  - { offset: 0x8C3FA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setDidSwizzleMethods:]', symObjAddr: 0x1794, symBinAddr: 0x1615C, symSize: 0x8 }
+  - { offset: 0x8C435, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy hasSwizzledUserNotificationDelegate]', symObjAddr: 0x179C, symBinAddr: 0x16164, symSize: 0x8 }
+  - { offset: 0x8C46C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setHasSwizzledUserNotificationDelegate:]', symObjAddr: 0x17A4, symBinAddr: 0x1616C, symSize: 0x8 }
+  - { offset: 0x8C4A7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy isObservingUserNotificationDelegateChanges]', symObjAddr: 0x17AC, symBinAddr: 0x16174, symSize: 0x8 }
+  - { offset: 0x8C4DE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setIsObservingUserNotificationDelegateChanges:]', symObjAddr: 0x17B4, symBinAddr: 0x1617C, symSize: 0x8 }
+  - { offset: 0x8C519, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy userNotificationCenter]', symObjAddr: 0x17BC, symBinAddr: 0x16184, symSize: 0x8 }
+  - { offset: 0x8C550, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setUserNotificationCenter:]', symObjAddr: 0x17C4, symBinAddr: 0x1618C, symSize: 0xC }
+  - { offset: 0x8C591, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy currentUserNotificationCenterDelegate]', symObjAddr: 0x17D0, symBinAddr: 0x16198, symSize: 0x8 }
+  - { offset: 0x8C5C8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setCurrentUserNotificationCenterDelegate:]', symObjAddr: 0x17D8, symBinAddr: 0x161A0, symSize: 0xC }
+  - { offset: 0x8C609, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy appDelegateInterceptorID]', symObjAddr: 0x17E4, symBinAddr: 0x161AC, symSize: 0x8 }
+  - { offset: 0x8C640, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy setAppDelegateInterceptorID:]', symObjAddr: 0x17EC, symBinAddr: 0x161B4, symSize: 0xC }
+  - { offset: 0x8C681, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRemoteNotificationsProxy .cxx_destruct]', symObjAddr: 0x17F8, symBinAddr: 0x161C0, symSize: 0x54 }
+  - { offset: 0x8C6B4, size: 0x8, addend: 0x0, symName: ___FCMSwizzleWillPresentNotificationWithHandler_block_invoke, symObjAddr: 0x184C, symBinAddr: 0x16214, symSize: 0x20 }
+  - { offset: 0x8C753, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56b, symObjAddr: 0x186C, symBinAddr: 0x16234, symSize: 0x44 }
+  - { offset: 0x8C77C, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s, symObjAddr: 0x18B0, symBinAddr: 0x16278, symSize: 0x38 }
+  - { offset: 0x8C79B, size: 0x8, addend: 0x0, symName: ___FCMSwizzleDidReceiveNotificationResponseWithHandler_block_invoke, symObjAddr: 0x1A38, symBinAddr: 0x16400, symSize: 0x20 }
+  - { offset: 0x8CAF4, size: 0x8, addend: 0x0, symName: _FIRMessagingStringFromSQLiteResult, symObjAddr: 0x0, symBinAddr: 0x16420, symSize: 0x44 }
+  - { offset: 0x8CB0E, size: 0x8, addend: 0x0, symName: _kTableOutgoingRmqMessages, symObjAddr: 0x3310, symBinAddr: 0x3CD28, symSize: 0x0 }
+  - { offset: 0x8CB2E, size: 0x8, addend: 0x0, symName: _kTableLastRmqId, symObjAddr: 0x3318, symBinAddr: 0x3CD30, symSize: 0x0 }
+  - { offset: 0x8CB44, size: 0x8, addend: 0x0, symName: _kOldTableS2DRmqIds, symObjAddr: 0x3320, symBinAddr: 0x3CD38, symSize: 0x0 }
+  - { offset: 0x8CB5A, size: 0x8, addend: 0x0, symName: _kTableS2DRmqIds, symObjAddr: 0x3328, symBinAddr: 0x3CD40, symSize: 0x0 }
+  - { offset: 0x8CB70, size: 0x8, addend: 0x0, symName: _kTableSyncMessages, symObjAddr: 0x3330, symBinAddr: 0x3CD48, symSize: 0x0 }
+  - { offset: 0x8CB8D, size: 0x8, addend: 0x0, symName: '___52-[FIRMessagingRmqManager querySyncMessageWithRmqID:]_block_invoke', symObjAddr: 0x9A8, symBinAddr: 0x16D08, symSize: 0x1DC }
+  - { offset: 0x8CE77, size: 0x8, addend: 0x0, symName: _FIRMessagingStringFromSQLiteResult, symObjAddr: 0x0, symBinAddr: 0x16420, symSize: 0x44 }
+  - { offset: 0x8CED9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager initWithDatabaseName:]', symObjAddr: 0x44, symBinAddr: 0x16464, symSize: 0xD0 }
+  - { offset: 0x8CF4D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager dealloc]', symObjAddr: 0x114, symBinAddr: 0x16534, symSize: 0x48 }
+  - { offset: 0x8CFA1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager loadRmqId]', symObjAddr: 0x15C, symBinAddr: 0x1657C, symSize: 0xCC }
+  - { offset: 0x8D003, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager loadInitialOutgoingPersistentId]', symObjAddr: 0x228, symBinAddr: 0x16648, symSize: 0xEC }
+  - { offset: 0x8D091, size: 0x8, addend: 0x0, symName: '___57-[FIRMessagingRmqManager loadInitialOutgoingPersistentId]_block_invoke', symObjAddr: 0x314, symBinAddr: 0x16734, symSize: 0x30 }
+  - { offset: 0x8D0E0, size: 0x8, addend: 0x0, symName: '___57-[FIRMessagingRmqManager loadInitialOutgoingPersistentId]_block_invoke.48', symObjAddr: 0x3A4, symBinAddr: 0x16764, symSize: 0x30 }
+  - { offset: 0x8D12F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager saveLastOutgoingRmqId:]', symObjAddr: 0x3D4, symBinAddr: 0x16794, symSize: 0x58 }
+  - { offset: 0x8D19B, size: 0x8, addend: 0x0, symName: '___48-[FIRMessagingRmqManager saveLastOutgoingRmqId:]_block_invoke', symObjAddr: 0x42C, symBinAddr: 0x167EC, symSize: 0xF0 }
+  - { offset: 0x8D32E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager saveS2dMessageWithRmqId:]', symObjAddr: 0x52C, symBinAddr: 0x168DC, symSize: 0x84 }
+  - { offset: 0x8D38E, size: 0x8, addend: 0x0, symName: '___50-[FIRMessagingRmqManager saveS2dMessageWithRmqId:]_block_invoke', symObjAddr: 0x5B0, symBinAddr: 0x16960, symSize: 0xF4 }
+  - { offset: 0x8D4AB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager queryHighestRmqId]', symObjAddr: 0x6F4, symBinAddr: 0x16A54, symSize: 0xE0 }
+  - { offset: 0x8D58E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager queryLastRmqId]', symObjAddr: 0x7D4, symBinAddr: 0x16B34, symSize: 0xE0 }
+  - { offset: 0x8D65D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager querySyncMessageWithRmqID:]', symObjAddr: 0x8B4, symBinAddr: 0x16C14, symSize: 0xDC }
+  - { offset: 0x8D6D9, size: 0x8, addend: 0x0, symName: ___Block_byref_object_copy_, symObjAddr: 0x990, symBinAddr: 0x16CF0, symSize: 0x10 }
+  - { offset: 0x8D6FE, size: 0x8, addend: 0x0, symName: ___Block_byref_object_dispose_, symObjAddr: 0x9A0, symBinAddr: 0x16D00, symSize: 0x8 }
+  - { offset: 0x8D75E, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48r, symObjAddr: 0xB84, symBinAddr: 0x16EE4, symSize: 0x3C }
+  - { offset: 0x8D787, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager deleteExpiredOrFinishedSyncMessages]', symObjAddr: 0xBF4, symBinAddr: 0x16F20, symSize: 0x58 }
+  - { offset: 0x8D7D1, size: 0x8, addend: 0x0, symName: '___61-[FIRMessagingRmqManager deleteExpiredOrFinishedSyncMessages]_block_invoke', symObjAddr: 0xC4C, symBinAddr: 0x16F78, symSize: 0x128 }
+  - { offset: 0x8D8FF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager saveSyncMessageWithRmqID:expirationTime:]', symObjAddr: 0xD74, symBinAddr: 0x170A0, symSize: 0x9C }
+  - { offset: 0x8D98E, size: 0x8, addend: 0x0, symName: '___66-[FIRMessagingRmqManager saveSyncMessageWithRmqID:expirationTime:]_block_invoke', symObjAddr: 0xE10, symBinAddr: 0x1713C, symSize: 0x188 }
+  - { offset: 0x8DB0B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager updateSyncMessageViaAPNSWithRmqID:]', symObjAddr: 0xF98, symBinAddr: 0x172C4, symSize: 0x84 }
+  - { offset: 0x8DB6D, size: 0x8, addend: 0x0, symName: '___60-[FIRMessagingRmqManager updateSyncMessageViaAPNSWithRmqID:]_block_invoke', symObjAddr: 0x101C, symBinAddr: 0x17348, symSize: 0x84 }
+  - { offset: 0x8DBCE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager updateSyncMessageWithRmqID:column:value:]', symObjAddr: 0x10A0, symBinAddr: 0x173CC, symSize: 0x134 }
+  - { offset: 0x8DCD4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager pathForDatabase]', symObjAddr: 0x11D4, symBinAddr: 0x17500, symSize: 0x24 }
+  - { offset: 0x8DD0C, size: 0x8, addend: 0x0, symName: '+[FIRMessagingRmqManager pathForDatabaseWithName:]', symObjAddr: 0x11F8, symBinAddr: 0x17524, symSize: 0x11C }
+  - { offset: 0x8DDE1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager createTableWithName:command:]', symObjAddr: 0x1314, symBinAddr: 0x17640, symSize: 0x134 }
+  - { offset: 0x8DF29, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager dropTableWithName:]', symObjAddr: 0x1448, symBinAddr: 0x17774, symSize: 0xD0 }
+  - { offset: 0x8DFC7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager removeDatabase]', symObjAddr: 0x1518, symBinAddr: 0x17844, symSize: 0x58 }
+  - { offset: 0x8E011, size: 0x8, addend: 0x0, symName: '___40-[FIRMessagingRmqManager removeDatabase]_block_invoke', symObjAddr: 0x1570, symBinAddr: 0x1789C, symSize: 0x5C }
+  - { offset: 0x8E073, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager createTable]', symObjAddr: 0x15CC, symBinAddr: 0x178F8, symSize: 0x5C }
+  - { offset: 0x8E0A7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager openDatabase]', symObjAddr: 0x1628, symBinAddr: 0x17954, symSize: 0x58 }
+  - { offset: 0x8E123, size: 0x8, addend: 0x0, symName: '___38-[FIRMessagingRmqManager openDatabase]_block_invoke', symObjAddr: 0x1680, symBinAddr: 0x179AC, symSize: 0x344 }
+  - { offset: 0x8E3E0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager updateDBWithStringRmqID]', symObjAddr: 0x19C4, symBinAddr: 0x17CF0, symSize: 0x58 }
+  - { offset: 0x8E42A, size: 0x8, addend: 0x0, symName: '___49-[FIRMessagingRmqManager updateDBWithStringRmqID]_block_invoke', symObjAddr: 0x1A1C, symBinAddr: 0x17D48, symSize: 0x40 }
+  - { offset: 0x8E46C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager saveMessageWithRmqId:tag:data:]', symObjAddr: 0x1A5C, symBinAddr: 0x17D88, symSize: 0x174 }
+  - { offset: 0x8E5D7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager deleteMessagesFromTable:withRmqIds:]', symObjAddr: 0x1BD0, symBinAddr: 0x17EFC, symSize: 0xBC }
+  - { offset: 0x8E64A, size: 0x8, addend: 0x0, symName: '___61-[FIRMessagingRmqManager deleteMessagesFromTable:withRmqIds:]_block_invoke', symObjAddr: 0x1C8C, symBinAddr: 0x17FB8, symSize: 0x468 }
+  - { offset: 0x8E8F2, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s, symObjAddr: 0x20F4, symBinAddr: 0x18420, symSize: 0x30 }
+  - { offset: 0x8E91B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager nextRmqId]', symObjAddr: 0x2154, symBinAddr: 0x18450, symSize: 0x34 }
+  - { offset: 0x8E953, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager lastErrorMessage]', symObjAddr: 0x2188, symBinAddr: 0x18484, symSize: 0x44 }
+  - { offset: 0x8E9AC, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager lastErrorCode]', symObjAddr: 0x21CC, symBinAddr: 0x184C8, symSize: 0x8 }
+  - { offset: 0x8EA05, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager logError]', symObjAddr: 0x21D4, symBinAddr: 0x184D0, symSize: 0x88 }
+  - { offset: 0x8EA47, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager logErrorAndFinalizeStatement:]', symObjAddr: 0x225C, symBinAddr: 0x18558, symSize: 0x24 }
+  - { offset: 0x8EA9A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager databaseOperationQueue]', symObjAddr: 0x2280, symBinAddr: 0x1857C, symSize: 0x8 }
+  - { offset: 0x8EAD2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager databaseName]', symObjAddr: 0x2288, symBinAddr: 0x18584, symSize: 0x8 }
+  - { offset: 0x8EB09, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager setDatabaseName:]', symObjAddr: 0x2290, symBinAddr: 0x1858C, symSize: 0xC }
+  - { offset: 0x8EB4A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager outstandingMessages]', symObjAddr: 0x229C, symBinAddr: 0x18598, symSize: 0x8 }
+  - { offset: 0x8EB81, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager setOutstandingMessages:]', symObjAddr: 0x22A4, symBinAddr: 0x185A0, symSize: 0xC }
+  - { offset: 0x8EBC2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager rmqId]', symObjAddr: 0x22B0, symBinAddr: 0x185AC, symSize: 0x8 }
+  - { offset: 0x8EBF9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager setRmqId:]', symObjAddr: 0x22B8, symBinAddr: 0x185B4, symSize: 0x8 }
+  - { offset: 0x8EC36, size: 0x8, addend: 0x0, symName: '-[FIRMessagingRmqManager .cxx_destruct]', symObjAddr: 0x22C0, symBinAddr: 0x185BC, symSize: 0x3C }
+  - { offset: 0x8F341, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager init]', symObjAddr: 0x0, symBinAddr: 0x185F8, symSize: 0x2C }
+  - { offset: 0x8F3C0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager init]', symObjAddr: 0x0, symBinAddr: 0x185F8, symSize: 0x2C }
+  - { offset: 0x8F3F7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager initWithRmqManager:]', symObjAddr: 0x2C, symBinAddr: 0x18624, symSize: 0x78 }
+  - { offset: 0x8F43E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager removeExpiredSyncMessages]', symObjAddr: 0xA4, symBinAddr: 0x1869C, symSize: 0x30 }
+  - { offset: 0x8F471, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager didReceiveAPNSSyncMessage:]', symObjAddr: 0xD4, symBinAddr: 0x186CC, symSize: 0x160 }
+  - { offset: 0x8F526, size: 0x8, addend: 0x0, symName: '+[FIRMessagingSyncMessageManager expirationTimeForSyncMessage:]', symObjAddr: 0x234, symBinAddr: 0x1882C, symSize: 0x7C }
+  - { offset: 0x8F5B3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager rmqManager]', symObjAddr: 0x2B0, symBinAddr: 0x188A8, symSize: 0x8 }
+  - { offset: 0x8F5EA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager setRmqManager:]', symObjAddr: 0x2B8, symBinAddr: 0x188B0, symSize: 0xC }
+  - { offset: 0x8F62B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingSyncMessageManager .cxx_destruct]', symObjAddr: 0x2C4, symBinAddr: 0x188BC, symSize: 0xC }
+  - { offset: 0x8F73A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenDeleteOperation initWithAuthorizedEntity:scope:checkinPreferences:instanceID:action:]', symObjAddr: 0x0, symBinAddr: 0x188C8, symSize: 0x50 }
+  - { offset: 0x8F8B5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenDeleteOperation initWithAuthorizedEntity:scope:checkinPreferences:instanceID:action:]', symObjAddr: 0x0, symBinAddr: 0x188C8, symSize: 0x50 }
+  - { offset: 0x8F93C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenDeleteOperation performTokenOperation]', symObjAddr: 0x50, symBinAddr: 0x18918, symSize: 0x430 }
+  - { offset: 0x8FA48, size: 0x8, addend: 0x0, symName: '___57-[FIRMessagingTokenDeleteOperation performTokenOperation]_block_invoke', symObjAddr: 0x480, symBinAddr: 0x18D48, symSize: 0x88 }
+  - { offset: 0x8FAD2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenDeleteOperation handleResponseWithData:response:error:]', symObjAddr: 0x51C, symBinAddr: 0x18DD0, symSize: 0x218 }
+  - { offset: 0x8FD6A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenFetchOperation initWithAuthorizedEntity:scope:options:checkinPreferences:instanceID:heartbeatLogger:]', symObjAddr: 0x0, symBinAddr: 0x18FE8, symSize: 0xBC }
+  - { offset: 0x8FD84, size: 0x8, addend: 0x0, symName: _kFIRMessagingFirebaseUserAgentKey, symObjAddr: 0x1298, symBinAddr: 0x3CE40, symSize: 0x0 }
+  - { offset: 0x8FDA4, size: 0x8, addend: 0x0, symName: _kFIRMessagingFirebaseHeartbeatKey, symObjAddr: 0x12A0, symBinAddr: 0x3CE48, symSize: 0x0 }
+  - { offset: 0x8FDE1, size: 0x8, addend: 0x0, symName: _phoneRegistrationErrorRetryCount, symObjAddr: 0x8510, symBinAddr: 0x4DE40, symSize: 0x0 }
+  - { offset: 0x8FF88, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenFetchOperation initWithAuthorizedEntity:scope:options:checkinPreferences:instanceID:heartbeatLogger:]', symObjAddr: 0x0, symBinAddr: 0x18FE8, symSize: 0xBC }
+  - { offset: 0x9001F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenFetchOperation performTokenOperation]', symObjAddr: 0xBC, symBinAddr: 0x190A4, symSize: 0x68C }
+  - { offset: 0x901F2, size: 0x8, addend: 0x0, symName: '___56-[FIRMessagingTokenFetchOperation performTokenOperation]_block_invoke', symObjAddr: 0x748, symBinAddr: 0x19730, symSize: 0x88 }
+  - { offset: 0x9027C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenFetchOperation handleResponseWithData:response:error:]', symObjAddr: 0x7E4, symBinAddr: 0x197B8, symSize: 0x414 }
+  - { offset: 0x9048E, size: 0x8, addend: 0x0, symName: '___73-[FIRMessagingTokenFetchOperation handleResponseWithData:response:error:]_block_invoke', symObjAddr: 0xBF8, symBinAddr: 0x19BCC, symSize: 0x2C }
+  - { offset: 0x904E8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenFetchOperation parseFetchTokenResponse:]', symObjAddr: 0xC24, symBinAddr: 0x19BF8, symSize: 0x1B8 }
+  - { offset: 0x90581, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenFetchOperation heartbeatLogger]', symObjAddr: 0xDDC, symBinAddr: 0x19DB0, symSize: 0x10 }
+  - { offset: 0x905B8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenFetchOperation .cxx_destruct]', symObjAddr: 0xDEC, symBinAddr: 0x19DC0, symSize: 0x14 }
+  - { offset: 0x907E9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo initWithAuthorizedEntity:scope:token:appVersion:firebaseAppID:tokenType:]', symObjAddr: 0x0, symBinAddr: 0x19DD4, symSize: 0x194 }
+  - { offset: 0x9096A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo initWithAuthorizedEntity:scope:token:appVersion:firebaseAppID:tokenType:]', symObjAddr: 0x0, symBinAddr: 0x19DD4, symSize: 0x194 }
+  - { offset: 0x90A01, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo isFreshWithIID:]', symObjAddr: 0x194, symBinAddr: 0x19F68, symSize: 0x2A4 }
+  - { offset: 0x90B7A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo hasDenylistedScope]', symObjAddr: 0x438, symBinAddr: 0x1A20C, symSize: 0x48 }
+  - { offset: 0x90BB1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo isDefaultToken]', symObjAddr: 0x480, symBinAddr: 0x1A254, symSize: 0x48 }
+  - { offset: 0x90BE8, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTokenInfo supportsSecureCoding]', symObjAddr: 0x4C8, symBinAddr: 0x1A29C, symSize: 0x8 }
+  - { offset: 0x90C1B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo initWithCoder:]', symObjAddr: 0x4D0, symBinAddr: 0x1A2A4, symSize: 0x4E8 }
+  - { offset: 0x90D42, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo encodeWithCoder:]', symObjAddr: 0x9B8, symBinAddr: 0x1A78C, symSize: 0x1EC }
+  - { offset: 0x90D85, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo authorizedEntity]', symObjAddr: 0xBA4, symBinAddr: 0x1A978, symSize: 0x8 }
+  - { offset: 0x90DBC, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo scope]', symObjAddr: 0xBAC, symBinAddr: 0x1A980, symSize: 0x8 }
+  - { offset: 0x90DF3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo token]', symObjAddr: 0xBB4, symBinAddr: 0x1A988, symSize: 0x8 }
+  - { offset: 0x90E2A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo tokenType]', symObjAddr: 0xBBC, symBinAddr: 0x1A990, symSize: 0x8 }
+  - { offset: 0x90E61, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo appVersion]', symObjAddr: 0xBC4, symBinAddr: 0x1A998, symSize: 0x8 }
+  - { offset: 0x90E98, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo firebaseAppID]', symObjAddr: 0xBCC, symBinAddr: 0x1A9A0, symSize: 0x8 }
+  - { offset: 0x90ECF, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo APNSInfo]', symObjAddr: 0xBD4, symBinAddr: 0x1A9A8, symSize: 0x8 }
+  - { offset: 0x90F06, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo setAPNSInfo:]', symObjAddr: 0xBDC, symBinAddr: 0x1A9B0, symSize: 0xC }
+  - { offset: 0x90F47, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo cacheTime]', symObjAddr: 0xBE8, symBinAddr: 0x1A9BC, symSize: 0x8 }
+  - { offset: 0x90F7E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo setCacheTime:]', symObjAddr: 0xBF0, symBinAddr: 0x1A9C4, symSize: 0x8 }
+  - { offset: 0x90FBD, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo needsMigration]', symObjAddr: 0xBF8, symBinAddr: 0x1A9CC, symSize: 0x8 }
+  - { offset: 0x90FF4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenInfo .cxx_destruct]', symObjAddr: 0xC00, symBinAddr: 0x1A9D4, symSize: 0x78 }
+  - { offset: 0x910C6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager initWithHeartbeatLogger:]', symObjAddr: 0x0, symBinAddr: 0x1AA4C, symSize: 0xE4 }
+  - { offset: 0x91961, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager initWithHeartbeatLogger:]', symObjAddr: 0x0, symBinAddr: 0x1AA4C, symSize: 0xE4 }
+  - { offset: 0x919A8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager dealloc]', symObjAddr: 0xE4, symBinAddr: 0x1AB30, symSize: 0x44 }
+  - { offset: 0x919DB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager tokenAndRequestIfNotExist]', symObjAddr: 0x128, symBinAddr: 0x1AB74, symSize: 0x1E4 }
+  - { offset: 0x91A42, size: 0x8, addend: 0x0, symName: '___53-[FIRMessagingTokenManager tokenAndRequestIfNotExist]_block_invoke', symObjAddr: 0x30C, symBinAddr: 0x1AD58, symSize: 0x4 }
+  - { offset: 0x91A81, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager defaultFCMToken]', symObjAddr: 0x310, symBinAddr: 0x1AD5C, symSize: 0x8 }
+  - { offset: 0x91AB8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager postTokenRefreshNotificationWithDefaultFCMToken:]', symObjAddr: 0x318, symBinAddr: 0x1AD64, symSize: 0x60 }
+  - { offset: 0x91B07, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager saveDefaultTokenInfoInKeychain:]', symObjAddr: 0x378, symBinAddr: 0x1ADC4, symSize: 0x1BC }
+  - { offset: 0x91BC2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager hasTokenChangedFromOldToken:toNewToken:]', symObjAddr: 0x534, symBinAddr: 0x1AF80, symSize: 0xA4 }
+  - { offset: 0x91C15, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager tokenOptions]', symObjAddr: 0x5D8, symBinAddr: 0x1B024, symSize: 0x12C }
+  - { offset: 0x91C6C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager deviceAuthID]', symObjAddr: 0x704, symBinAddr: 0x1B150, symSize: 0x48 }
+  - { offset: 0x91CA3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager secretToken]', symObjAddr: 0x74C, symBinAddr: 0x1B198, symSize: 0x48 }
+  - { offset: 0x91CDA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager versionInfo]', symObjAddr: 0x794, symBinAddr: 0x1B1E0, symSize: 0x48 }
+  - { offset: 0x91D11, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager configureTokenOperations]', symObjAddr: 0x7DC, symBinAddr: 0x1B228, symSize: 0x7C }
+  - { offset: 0x91D44, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager tokenWithAuthorizedEntity:scope:options:handler:]', symObjAddr: 0x858, symBinAddr: 0x1B2A4, symSize: 0x550 }
+  - { offset: 0x91EA5, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingTokenManager tokenWithAuthorizedEntity:scope:options:handler:]_block_invoke', symObjAddr: 0xDA8, symBinAddr: 0x1B7F4, symSize: 0x58 }
+  - { offset: 0x91F19, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingTokenManager tokenWithAuthorizedEntity:scope:options:handler:]_block_invoke.30', symObjAddr: 0xE18, symBinAddr: 0x1B84C, symSize: 0xD4 }
+  - { offset: 0x91F8A, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingTokenManager tokenWithAuthorizedEntity:scope:options:handler:]_block_invoke_2', symObjAddr: 0xEEC, symBinAddr: 0x1B920, symSize: 0x14 }
+  - { offset: 0x91FF1, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingTokenManager tokenWithAuthorizedEntity:scope:options:handler:]_block_invoke.33', symObjAddr: 0xF6C, symBinAddr: 0x1B934, symSize: 0x1A4 }
+  - { offset: 0x92118, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56b64w, symObjAddr: 0x1110, symBinAddr: 0x1BAD8, symSize: 0x50 }
+  - { offset: 0x92141, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s64w, symObjAddr: 0x1160, symBinAddr: 0x1BB28, symSize: 0x40 }
+  - { offset: 0x92160, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingTokenManager tokenWithAuthorizedEntity:scope:options:handler:]_block_invoke.34', symObjAddr: 0x11A0, symBinAddr: 0x1BB68, symSize: 0x1CC }
+  - { offset: 0x9228C, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingTokenManager tokenWithAuthorizedEntity:scope:options:handler:]_block_invoke_2.37', symObjAddr: 0x136C, symBinAddr: 0x1BD34, symSize: 0x1A4 }
+  - { offset: 0x923B8, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56b64b72w, symObjAddr: 0x1510, symBinAddr: 0x1BED8, symSize: 0x60 }
+  - { offset: 0x923E1, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s64s72w, symObjAddr: 0x1570, symBinAddr: 0x1BF38, symSize: 0x48 }
+  - { offset: 0x92400, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager fetchNewTokenWithAuthorizedEntity:scope:instanceID:options:handler:]', symObjAddr: 0x15B8, symBinAddr: 0x1BF80, symSize: 0x2E4 }
+  - { offset: 0x924D7, size: 0x8, addend: 0x0, symName: '___95-[FIRMessagingTokenManager fetchNewTokenWithAuthorizedEntity:scope:instanceID:options:handler:]_block_invoke', symObjAddr: 0x189C, symBinAddr: 0x1C264, symSize: 0x268 }
+  - { offset: 0x92646, size: 0x8, addend: 0x0, symName: '___95-[FIRMessagingTokenManager fetchNewTokenWithAuthorizedEntity:scope:instanceID:options:handler:]_block_invoke_2', symObjAddr: 0x1B04, symBinAddr: 0x1C4CC, symSize: 0xB0 }
+  - { offset: 0x926E2, size: 0x8, addend: 0x0, symName: '___95-[FIRMessagingTokenManager fetchNewTokenWithAuthorizedEntity:scope:instanceID:options:handler:]_block_invoke.48', symObjAddr: 0x1C30, symBinAddr: 0x1C57C, symSize: 0xD8 }
+  - { offset: 0x92769, size: 0x8, addend: 0x0, symName: '___95-[FIRMessagingTokenManager fetchNewTokenWithAuthorizedEntity:scope:instanceID:options:handler:]_block_invoke_2.49', symObjAddr: 0x1D08, symBinAddr: 0x1C654, symSize: 0x14 }
+  - { offset: 0x927E6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager cachedTokenInfoWithAuthorizedEntity:scope:]', symObjAddr: 0x1D1C, symBinAddr: 0x1C668, symSize: 0x8 }
+  - { offset: 0x92849, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager isDefaultTokenWithAuthorizedEntity:scope:]', symObjAddr: 0x1D24, symBinAddr: 0x1C670, symSize: 0xA0 }
+  - { offset: 0x928A3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager deleteTokenWithAuthorizedEntity:scope:instanceID:handler:]', symObjAddr: 0x1DC4, symBinAddr: 0x1C710, symSize: 0x1D4 }
+  - { offset: 0x9293D, size: 0x8, addend: 0x0, symName: '___85-[FIRMessagingTokenManager deleteTokenWithAuthorizedEntity:scope:instanceID:handler:]_block_invoke', symObjAddr: 0x1F98, symBinAddr: 0x1C8E4, symSize: 0xB8 }
+  - { offset: 0x929F3, size: 0x8, addend: 0x0, symName: '___85-[FIRMessagingTokenManager deleteTokenWithAuthorizedEntity:scope:instanceID:handler:]_block_invoke_2', symObjAddr: 0x2050, symBinAddr: 0x1C99C, symSize: 0x10 }
+  - { offset: 0x92A4E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager deleteAllTokensWithHandler:]', symObjAddr: 0x20BC, symBinAddr: 0x1C9AC, symSize: 0xFC }
+  - { offset: 0x92AA4, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingTokenManager deleteAllTokensWithHandler:]_block_invoke', symObjAddr: 0x21B8, symBinAddr: 0x1CAA8, symSize: 0x21C }
+  - { offset: 0x92B84, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingTokenManager deleteAllTokensWithHandler:]_block_invoke_2', symObjAddr: 0x23D4, symBinAddr: 0x1CCC4, symSize: 0x10 }
+  - { offset: 0x92BDF, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingTokenManager deleteAllTokensWithHandler:]_block_invoke_3', symObjAddr: 0x23E4, symBinAddr: 0x1CCD4, symSize: 0x10 }
+  - { offset: 0x92C30, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingTokenManager deleteAllTokensWithHandler:]_block_invoke_4', symObjAddr: 0x23F4, symBinAddr: 0x1CCE4, symSize: 0xAC }
+  - { offset: 0x92CC0, size: 0x8, addend: 0x0, symName: '___55-[FIRMessagingTokenManager deleteAllTokensWithHandler:]_block_invoke_5', symObjAddr: 0x24A0, symBinAddr: 0x1CD90, symSize: 0x10 }
+  - { offset: 0x92D1B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager deleteAllTokensLocallyWithHandler:]', symObjAddr: 0x2510, symBinAddr: 0x1CDA0, symSize: 0x8 }
+  - { offset: 0x92D5E, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager stopAllTokenOperations]', symObjAddr: 0x2518, symBinAddr: 0x1CDA8, symSize: 0x54 }
+  - { offset: 0x92D92, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager deleteWithHandler:]', symObjAddr: 0x256C, symBinAddr: 0x1CDFC, symSize: 0xD8 }
+  - { offset: 0x92DE7, size: 0x8, addend: 0x0, symName: '___46-[FIRMessagingTokenManager deleteWithHandler:]_block_invoke', symObjAddr: 0x2644, symBinAddr: 0x1CED4, symSize: 0xFC }
+  - { offset: 0x92EA7, size: 0x8, addend: 0x0, symName: '___46-[FIRMessagingTokenManager deleteWithHandler:]_block_invoke_2', symObjAddr: 0x2740, symBinAddr: 0x1CFD0, symSize: 0xDC }
+  - { offset: 0x92F1B, size: 0x8, addend: 0x0, symName: '___46-[FIRMessagingTokenManager deleteWithHandler:]_block_invoke_3', symObjAddr: 0x281C, symBinAddr: 0x1D0AC, symSize: 0xC }
+  - { offset: 0x92F7D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager resetCredentialsIfNeeded]', symObjAddr: 0x2828, symBinAddr: 0x1D0B8, symSize: 0xD8 }
+  - { offset: 0x92FE1, size: 0x8, addend: 0x0, symName: '___52-[FIRMessagingTokenManager resetCredentialsIfNeeded]_block_invoke', symObjAddr: 0x2900, symBinAddr: 0x1D190, symSize: 0x130 }
+  - { offset: 0x93061, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager didDeleteFCMScopedTokensForCheckin:]', symObjAddr: 0x2A58, symBinAddr: 0x1D2C0, symSize: 0x74 }
+  - { offset: 0x930B7, size: 0x8, addend: 0x0, symName: '___63-[FIRMessagingTokenManager didDeleteFCMScopedTokensForCheckin:]_block_invoke', symObjAddr: 0x2ACC, symBinAddr: 0x1D334, symSize: 0x64 }
+  - { offset: 0x93135, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager createFetchOperationWithAuthorizedEntity:scope:options:instanceID:]', symObjAddr: 0x2B30, symBinAddr: 0x1D398, symSize: 0x118 }
+  - { offset: 0x931D3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager createDeleteOperationWithAuthorizedEntity:scope:checkinPreferences:instanceID:action:]', symObjAddr: 0x2C48, symBinAddr: 0x1D4B0, symSize: 0x14C }
+  - { offset: 0x93271, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager checkTokenRefreshPolicyWithIID:]', symObjAddr: 0x2D94, symBinAddr: 0x1D5FC, symSize: 0x2EC }
+  - { offset: 0x9333B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager updateTokensToAPNSDeviceToken:isSandbox:]', symObjAddr: 0x3080, symBinAddr: 0x1D8E8, symSize: 0x394 }
+  - { offset: 0x93416, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager setAPNSToken:withUserInfo:]', symObjAddr: 0x3414, symBinAddr: 0x1DC7C, symSize: 0x324 }
+  - { offset: 0x9350B, size: 0x8, addend: 0x0, symName: '___54-[FIRMessagingTokenManager setAPNSToken:withUserInfo:]_block_invoke', symObjAddr: 0x3738, symBinAddr: 0x1DFA0, symSize: 0x364 }
+  - { offset: 0x935F6, size: 0x8, addend: 0x0, symName: '___54-[FIRMessagingTokenManager setAPNSToken:withUserInfo:]_block_invoke_2', symObjAddr: 0x3A9C, symBinAddr: 0x1E304, symSize: 0x4 }
+  - { offset: 0x93639, size: 0x8, addend: 0x0, symName: '___54-[FIRMessagingTokenManager setAPNSToken:withUserInfo:]_block_invoke_3', symObjAddr: 0x3AA0, symBinAddr: 0x1E308, symSize: 0x4 }
+  - { offset: 0x9367C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager hasValidCheckinInfo]', symObjAddr: 0x3AD4, symBinAddr: 0x1E30C, symSize: 0x5C }
+  - { offset: 0x936B4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager fcmSenderID]', symObjAddr: 0x3B30, symBinAddr: 0x1E368, symSize: 0x8 }
+  - { offset: 0x936EB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager setFcmSenderID:]', symObjAddr: 0x3B38, symBinAddr: 0x1E370, symSize: 0x8 }
+  - { offset: 0x9372A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager firebaseAppID]', symObjAddr: 0x3B40, symBinAddr: 0x1E378, symSize: 0x8 }
+  - { offset: 0x93761, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager setFirebaseAppID:]', symObjAddr: 0x3B48, symBinAddr: 0x1E380, symSize: 0x8 }
+  - { offset: 0x937A0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager authService]', symObjAddr: 0x3B50, symBinAddr: 0x1E388, symSize: 0x8 }
+  - { offset: 0x937D7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager setAuthService:]', symObjAddr: 0x3B58, symBinAddr: 0x1E390, symSize: 0xC }
+  - { offset: 0x93818, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager checkinStore]', symObjAddr: 0x3B64, symBinAddr: 0x1E39C, symSize: 0x8 }
+  - { offset: 0x9384F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager setCheckinStore:]', symObjAddr: 0x3B6C, symBinAddr: 0x1E3A4, symSize: 0xC }
+  - { offset: 0x93890, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager tokenOperations]', symObjAddr: 0x3B78, symBinAddr: 0x1E3B0, symSize: 0x8 }
+  - { offset: 0x938C7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager currentAPNSInfo]', symObjAddr: 0x3B80, symBinAddr: 0x1E3B8, symSize: 0x8 }
+  - { offset: 0x938FE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager setCurrentAPNSInfo:]', symObjAddr: 0x3B88, symBinAddr: 0x1E3C0, symSize: 0xC }
+  - { offset: 0x9393F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager installations]', symObjAddr: 0x3B94, symBinAddr: 0x1E3CC, symSize: 0x8 }
+  - { offset: 0x93976, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager setInstallations:]', symObjAddr: 0x3B9C, symBinAddr: 0x1E3D4, symSize: 0xC }
+  - { offset: 0x939B7, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager heartbeatLogger]', symObjAddr: 0x3BA8, symBinAddr: 0x1E3E0, symSize: 0xC }
+  - { offset: 0x939EE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenManager .cxx_destruct]', symObjAddr: 0x3BB4, symBinAddr: 0x1E3EC, symSize: 0x90 }
+  - { offset: 0x949A9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation initWithAction:forAuthorizedEntity:scope:options:checkinPreferences:instanceID:]', symObjAddr: 0x0, symBinAddr: 0x1E47C, symSize: 0x1B4 }
+  - { offset: 0x94C53, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation initWithAction:forAuthorizedEntity:scope:options:checkinPreferences:instanceID:]', symObjAddr: 0x0, symBinAddr: 0x1E47C, symSize: 0x1B4 }
+  - { offset: 0x94CEA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation dealloc]', symObjAddr: 0x1B4, symBinAddr: 0x1E630, symSize: 0x50 }
+  - { offset: 0x94D1D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation addCompletionHandler:]', symObjAddr: 0x204, symBinAddr: 0x1E680, symSize: 0x58 }
+  - { offset: 0x94D60, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation isAsynchronous]', symObjAddr: 0x25C, symBinAddr: 0x1E6D8, symSize: 0x8 }
+  - { offset: 0x94D93, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation isExecuting]', symObjAddr: 0x264, symBinAddr: 0x1E6E0, symSize: 0x10 }
+  - { offset: 0x94DCA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation setExecuting:]', symObjAddr: 0x274, symBinAddr: 0x1E6F0, symSize: 0x4C }
+  - { offset: 0x94E09, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation isFinished]', symObjAddr: 0x2C0, symBinAddr: 0x1E73C, symSize: 0x10 }
+  - { offset: 0x94E40, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation setFinished:]', symObjAddr: 0x2D0, symBinAddr: 0x1E74C, symSize: 0x4C }
+  - { offset: 0x94E7F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation start]', symObjAddr: 0x31C, symBinAddr: 0x1E798, symSize: 0x134 }
+  - { offset: 0x94EDE, size: 0x8, addend: 0x0, symName: '___35-[FIRMessagingTokenOperation start]_block_invoke', symObjAddr: 0x450, symBinAddr: 0x1E8CC, symSize: 0xC4 }
+  - { offset: 0x94F3D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation finishWithResult:token:error:]', symObjAddr: 0x524, symBinAddr: 0x1E990, symSize: 0x184 }
+  - { offset: 0x94FD9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation cancel]', symObjAddr: 0x6A8, symBinAddr: 0x1EB14, symSize: 0x74 }
+  - { offset: 0x9500C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation performTokenOperation]', symObjAddr: 0x71C, symBinAddr: 0x1EB88, symSize: 0x4 }
+  - { offset: 0x9503B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation tokenRequest]', symObjAddr: 0x720, symBinAddr: 0x1EB8C, symSize: 0xAC }
+  - { offset: 0x95082, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTokenOperation requestWithAuthHeader:FISAuthToken:]', symObjAddr: 0x7CC, symBinAddr: 0x1EC38, symSize: 0x118 }
+  - { offset: 0x95129, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTokenOperation standardQueryItemsWithDeviceID:scope:]', symObjAddr: 0x8E4, symBinAddr: 0x1ED50, symSize: 0x2DC }
+  - { offset: 0x95223, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTokenOperation HTTPAuthHeaderFromCheckin:]', symObjAddr: 0xBC0, symBinAddr: 0x1F02C, symSize: 0x98 }
+  - { offset: 0x95286, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation action]', symObjAddr: 0xC58, symBinAddr: 0x1F0C4, symSize: 0x10 }
+  - { offset: 0x952BD, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation authorizedEntity]', symObjAddr: 0xC68, symBinAddr: 0x1F0D4, symSize: 0x10 }
+  - { offset: 0x952F4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation scope]', symObjAddr: 0xC78, symBinAddr: 0x1F0E4, symSize: 0x10 }
+  - { offset: 0x9532B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation options]', symObjAddr: 0xC88, symBinAddr: 0x1F0F4, symSize: 0x10 }
+  - { offset: 0x95362, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation checkinPreferences]', symObjAddr: 0xC98, symBinAddr: 0x1F104, symSize: 0x10 }
+  - { offset: 0x95399, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation instanceID]', symObjAddr: 0xCA8, symBinAddr: 0x1F114, symSize: 0x10 }
+  - { offset: 0x953D0, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation setInstanceID:]', symObjAddr: 0xCB8, symBinAddr: 0x1F124, symSize: 0x14 }
+  - { offset: 0x95411, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation result]', symObjAddr: 0xCCC, symBinAddr: 0x1F138, symSize: 0x10 }
+  - { offset: 0x95448, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation dataTask]', symObjAddr: 0xCDC, symBinAddr: 0x1F148, symSize: 0x10 }
+  - { offset: 0x9547F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation setDataTask:]', symObjAddr: 0xCEC, symBinAddr: 0x1F158, symSize: 0xC }
+  - { offset: 0x954BE, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation FISAuthToken]', symObjAddr: 0xCF8, symBinAddr: 0x1F164, symSize: 0x10 }
+  - { offset: 0x954F5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation setFISAuthToken:]', symObjAddr: 0xD08, symBinAddr: 0x1F174, symSize: 0xC }
+  - { offset: 0x95534, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenOperation .cxx_destruct]', symObjAddr: 0xD14, symBinAddr: 0x1F180, symSize: 0xB8 }
+  - { offset: 0x95760, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore init]', symObjAddr: 0x0, symBinAddr: 0x1F238, symSize: 0x70 }
+  - { offset: 0x957C8, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore init]', symObjAddr: 0x0, symBinAddr: 0x1F238, symSize: 0x70 }
+  - { offset: 0x957FF, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTokenStore serviceKeyForAuthorizedEntity:scope:]', symObjAddr: 0x70, symBinAddr: 0x1F2A8, symSize: 0x30 }
+  - { offset: 0x95852, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore tokenInfoWithAuthorizedEntity:scope:]', symObjAddr: 0xA0, symBinAddr: 0x1F2D8, symSize: 0x1B4 }
+  - { offset: 0x95903, size: 0x8, addend: 0x0, symName: '___62-[FIRMessagingTokenStore tokenInfoWithAuthorizedEntity:scope:]_block_invoke', symObjAddr: 0x254, symBinAddr: 0x1F48C, symSize: 0x7C }
+  - { offset: 0x9599D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore cachedTokenInfos]', symObjAddr: 0x330, symBinAddr: 0x1F508, symSize: 0x1B8 }
+  - { offset: 0x95A48, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTokenStore tokenInfoFromKeychainItem:]', symObjAddr: 0x4E8, symBinAddr: 0x1F6C0, symSize: 0x164 }
+  - { offset: 0x95AD3, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore saveTokenInfo:handler:]', symObjAddr: 0x64C, symBinAddr: 0x1F824, symSize: 0x184 }
+  - { offset: 0x95B64, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore saveTokenInfoInCache:]', symObjAddr: 0x7D0, symBinAddr: 0x1F9A8, symSize: 0x168 }
+  - { offset: 0x95BE5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore removeTokenWithAuthorizedEntity:scope:]', symObjAddr: 0x938, symBinAddr: 0x1FB10, symSize: 0x110 }
+  - { offset: 0x95C74, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore removeAllTokensWithHandler:]', symObjAddr: 0xA48, symBinAddr: 0x1FC20, symSize: 0x80 }
+  - { offset: 0x95CD5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore keychain]', symObjAddr: 0xAC8, symBinAddr: 0x1FCA0, symSize: 0x8 }
+  - { offset: 0x95D0C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore setKeychain:]', symObjAddr: 0xAD0, symBinAddr: 0x1FCA8, symSize: 0xC }
+  - { offset: 0x95D4D, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTokenStore .cxx_destruct]', symObjAddr: 0xADC, symBinAddr: 0x1FCB4, symSize: 0xC }
+  - { offset: 0x9601D, size: 0x8, addend: 0x0, symName: _FIRMessagingSubscriptionsServer, symObjAddr: 0x0, symBinAddr: 0x1FCC0, symSize: 0x30 }
+  - { offset: 0x96030, size: 0x8, addend: 0x0, symName: _FIRMessagingSubscriptionsServer, symObjAddr: 0x0, symBinAddr: 0x1FCC0, symSize: 0x30 }
+  - { offset: 0x96056, size: 0x8, addend: 0x0, symName: _FIRMessagingSubscriptionsServer.serverHost, symObjAddr: 0xCA58, symBinAddr: 0x4DE48, symSize: 0x0 }
+  - { offset: 0x9606C, size: 0x8, addend: 0x0, symName: _FIRMessagingSubscriptionsServer.onceToken, symObjAddr: 0xCA60, symBinAddr: 0x4DE50, symSize: 0x0 }
+  - { offset: 0x96099, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTopicOperation sharedSession]', symObjAddr: 0xD0, symBinAddr: 0x1FD90, symSize: 0x30 }
+  - { offset: 0x960C3, size: 0x8, addend: 0x0, symName: _sharedSession.subscriptionOperationSharedSession, symObjAddr: 0xCA68, symBinAddr: 0x4DE58, symSize: 0x0 }
+  - { offset: 0x960D9, size: 0x8, addend: 0x0, symName: _sharedSession.onceToken, symObjAddr: 0xCA70, symBinAddr: 0x4DE60, symSize: 0x0 }
+  - { offset: 0x96367, size: 0x8, addend: 0x0, symName: _FIRMessagingSubscriptionsServer.cold.1, symObjAddr: 0x18E8, symBinAddr: 0x22764, symSize: 0x14 }
+  - { offset: 0x96383, size: 0x8, addend: 0x0, symName: _FIRMessagingSubscriptionsServer.cold.1, symObjAddr: 0x18E8, symBinAddr: 0x22764, symSize: 0x14 }
+  - { offset: 0x96395, size: 0x8, addend: 0x0, symName: ___FIRMessagingSubscriptionsServer_block_invoke, symObjAddr: 0x30, symBinAddr: 0x1FCF0, symSize: 0xA0 }
+  - { offset: 0x963EB, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTopicOperation sharedSession].cold.1', symObjAddr: 0x18FC, symBinAddr: 0x22778, symSize: 0x14 }
+  - { offset: 0x96407, size: 0x8, addend: 0x0, symName: '+[FIRMessagingTopicOperation sharedSession].cold.1', symObjAddr: 0x18FC, symBinAddr: 0x22778, symSize: 0x14 }
+  - { offset: 0x96419, size: 0x8, addend: 0x0, symName: '___43+[FIRMessagingTopicOperation sharedSession]_block_invoke', symObjAddr: 0x100, symBinAddr: 0x1FDC0, symSize: 0x7C }
+  - { offset: 0x9645F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation initWithTopic:action:tokenManager:options:completion:]', symObjAddr: 0x17C, symBinAddr: 0x1FE3C, symSize: 0x150 }
+  - { offset: 0x964E6, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation dealloc]', symObjAddr: 0x2CC, symBinAddr: 0x1FF8C, symSize: 0x68 }
+  - { offset: 0x96519, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation isAsynchronous]', symObjAddr: 0x334, symBinAddr: 0x1FFF4, symSize: 0x8 }
+  - { offset: 0x9654C, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation isExecuting]', symObjAddr: 0x33C, symBinAddr: 0x1FFFC, symSize: 0x10 }
+  - { offset: 0x96583, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setExecuting:]', symObjAddr: 0x34C, symBinAddr: 0x2000C, symSize: 0x4C }
+  - { offset: 0x965C2, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation isFinished]', symObjAddr: 0x398, symBinAddr: 0x20058, symSize: 0x10 }
+  - { offset: 0x965F9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setFinished:]', symObjAddr: 0x3A8, symBinAddr: 0x20068, symSize: 0x4C }
+  - { offset: 0x96638, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation start]', symObjAddr: 0x3F4, symBinAddr: 0x200B4, symSize: 0xBC }
+  - { offset: 0x9668A, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation finishWithError:]', symObjAddr: 0x4B0, symBinAddr: 0x20170, symSize: 0xA8 }
+  - { offset: 0x966E1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation cancel]', symObjAddr: 0x558, symBinAddr: 0x20218, symSize: 0x98 }
+  - { offset: 0x96724, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation performTokenSubscriptionChange]', symObjAddr: 0x5F0, symBinAddr: 0x202B0, symSize: 0x4E0 }
+  - { offset: 0x96886, size: 0x8, addend: 0x0, symName: '___60-[FIRMessagingTopicOperation performTokenSubscriptionChange]_block_invoke', symObjAddr: 0xAD0, symBinAddr: 0x20790, symSize: 0x27C }
+  - { offset: 0x96994, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation performFidSubscriptionChange]', symObjAddr: 0xD60, symBinAddr: 0x20A0C, symSize: 0xDC }
+  - { offset: 0x969E7, size: 0x8, addend: 0x0, symName: '___58-[FIRMessagingTopicOperation performFidSubscriptionChange]_block_invoke', symObjAddr: 0xE3C, symBinAddr: 0x20AE8, symSize: 0x180 }
+  - { offset: 0x96A9C, size: 0x8, addend: 0x0, symName: '___58-[FIRMessagingTopicOperation performFidSubscriptionChange]_block_invoke_2', symObjAddr: 0xFBC, symBinAddr: 0x20C68, symSize: 0x128 }
+  - { offset: 0x96B6B, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation performFidSubscriptionChangeWithFid:authToken:]', symObjAddr: 0x113C, symBinAddr: 0x20D90, symSize: 0x490 }
+  - { offset: 0x96CDD, size: 0x8, addend: 0x0, symName: '___76-[FIRMessagingTopicOperation performFidSubscriptionChangeWithFid:authToken:]_block_invoke', symObjAddr: 0x15CC, symBinAddr: 0x21220, symSize: 0x1C8 }
+  - { offset: 0x96DBA, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation topic]', symObjAddr: 0x1794, symBinAddr: 0x213E8, symSize: 0x10 }
+  - { offset: 0x96DF1, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setTopic:]', symObjAddr: 0x17A4, symBinAddr: 0x213F8, symSize: 0xC }
+  - { offset: 0x96E30, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation action]', symObjAddr: 0x17B0, symBinAddr: 0x21404, symSize: 0x10 }
+  - { offset: 0x96E67, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setAction:]', symObjAddr: 0x17C0, symBinAddr: 0x21414, symSize: 0x10 }
+  - { offset: 0x96EA4, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation token]', symObjAddr: 0x17D0, symBinAddr: 0x21424, symSize: 0x10 }
+  - { offset: 0x96EDB, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation options]', symObjAddr: 0x17E0, symBinAddr: 0x21434, symSize: 0x10 }
+  - { offset: 0x96F12, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setOptions:]', symObjAddr: 0x17F0, symBinAddr: 0x21444, symSize: 0xC }
+  - { offset: 0x96F51, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation tokenManager]', symObjAddr: 0x17FC, symBinAddr: 0x21450, symSize: 0x10 }
+  - { offset: 0x96F88, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setTokenManager:]', symObjAddr: 0x180C, symBinAddr: 0x21460, symSize: 0x14 }
+  - { offset: 0x96FC9, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation completion]', symObjAddr: 0x1820, symBinAddr: 0x21474, symSize: 0x10 }
+  - { offset: 0x97000, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setCompletion:]', symObjAddr: 0x1830, symBinAddr: 0x21484, symSize: 0xC }
+  - { offset: 0x9703F, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation dataTask]', symObjAddr: 0x183C, symBinAddr: 0x21490, symSize: 0x10 }
+  - { offset: 0x97076, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation setDataTask:]', symObjAddr: 0x184C, symBinAddr: 0x214A0, symSize: 0xC }
+  - { offset: 0x970B5, size: 0x8, addend: 0x0, symName: '-[FIRMessagingTopicOperation .cxx_destruct]', symObjAddr: 0x1858, symBinAddr: 0x214AC, symSize: 0x90 }
+  - { offset: 0x974DB, size: 0x8, addend: 0x0, symName: _FIRMessagingTokenRegisterServer, symObjAddr: 0x0, symBinAddr: 0x2153C, symSize: 0xC }
+  - { offset: 0x974F5, size: 0x8, addend: 0x0, symName: _kFIRMessagingInstanceIDUserDefaultsKeyLocale, symObjAddr: 0x3128, symBinAddr: 0x3D250, symSize: 0x0 }
+  - { offset: 0x97517, size: 0x8, addend: 0x0, symName: _FIRMessagingIsSandboxApp, symObjAddr: 0xC08, symBinAddr: 0x22144, symSize: 0x30 }
+  - { offset: 0x9753F, size: 0x8, addend: 0x0, symName: _FIRMessagingIsSandboxApp.isSandboxApp, symObjAddr: 0x3F68, symBinAddr: 0x4DDC8, symSize: 0x0 }
+  - { offset: 0x97556, size: 0x8, addend: 0x0, symName: _FIRMessagingIsSandboxApp.onceToken, symObjAddr: 0x9FA8, symBinAddr: 0x4DE68, symSize: 0x0 }
+  - { offset: 0x975AB, size: 0x8, addend: 0x0, symName: _FIRMessagingTokenRegisterServer, symObjAddr: 0x0, symBinAddr: 0x2153C, symSize: 0xC }
+  - { offset: 0x975C5, size: 0x8, addend: 0x0, symName: _FIRMessagingCurrentTimestampInSeconds, symObjAddr: 0xC, symBinAddr: 0x21548, symSize: 0x44 }
+  - { offset: 0x975DF, size: 0x8, addend: 0x0, symName: _FIRMessagingCurrentTimestampInMilliseconds, symObjAddr: 0x50, symBinAddr: 0x2158C, symSize: 0x28 }
+  - { offset: 0x97608, size: 0x8, addend: 0x0, symName: _FIRMessagingCurrentAppVersion, symObjAddr: 0x78, symBinAddr: 0x215B4, symSize: 0xD0 }
+  - { offset: 0x97662, size: 0x8, addend: 0x0, symName: _FIRMessagingBundleIDByRemovingLastPartFrom, symObjAddr: 0x148, symBinAddr: 0x21684, symSize: 0x78 }
+  - { offset: 0x976AD, size: 0x8, addend: 0x0, symName: _FIRMessagingAppIdentifier, symObjAddr: 0x1C0, symBinAddr: 0x216FC, symSize: 0x4C }
+  - { offset: 0x976D8, size: 0x8, addend: 0x0, symName: _FIRMessagingFirebaseAppID, symObjAddr: 0x20C, symBinAddr: 0x21748, symSize: 0x4C }
+  - { offset: 0x976F2, size: 0x8, addend: 0x0, symName: _FIRMessagingIsWatchKitExtension, symObjAddr: 0x258, symBinAddr: 0x21794, symSize: 0x8 }
+  - { offset: 0x9770C, size: 0x8, addend: 0x0, symName: _FIRMessagingSupportedDirectory, symObjAddr: 0x260, symBinAddr: 0x2179C, symSize: 0x8 }
+  - { offset: 0x97726, size: 0x8, addend: 0x0, symName: _FIRMessagingFirebaselocalesMap, symObjAddr: 0x268, symBinAddr: 0x217A4, symSize: 0xC }
+  - { offset: 0x97740, size: 0x8, addend: 0x0, symName: _FIRMessagingFirebaseLocales, symObjAddr: 0x274, symBinAddr: 0x217B0, symSize: 0x130 }
+  - { offset: 0x9779A, size: 0x8, addend: 0x0, symName: _FIRMessagingCurrentLocale, symObjAddr: 0x3A4, symBinAddr: 0x218E0, symSize: 0xBC }
+  - { offset: 0x977F7, size: 0x8, addend: 0x0, symName: _FIRMessagingHasLocaleChanged, symObjAddr: 0x460, symBinAddr: 0x2199C, symSize: 0x9C }
+  - { offset: 0x97843, size: 0x8, addend: 0x0, symName: _FIRMessagingStringForAPNSDeviceToken, symObjAddr: 0x4FC, symBinAddr: 0x21A38, symSize: 0xB0 }
+  - { offset: 0x978B2, size: 0x8, addend: 0x0, symName: _FIRMessagingAPNSTupleStringForTokenAndServerType, symObjAddr: 0x5AC, symBinAddr: 0x21AE8, symSize: 0x9C }
+  - { offset: 0x97939, size: 0x8, addend: 0x0, symName: _FIRMessagingIsProductionApp, symObjAddr: 0x648, symBinAddr: 0x21B84, symSize: 0x5C0 }
+  - { offset: 0x97B80, size: 0x8, addend: 0x0, symName: _FIRMessagingIsSandboxApp.cold.1, symObjAddr: 0xC58, symBinAddr: 0x2278C, symSize: 0x14 }
+  - { offset: 0x97B9C, size: 0x8, addend: 0x0, symName: _FIRMessagingIsSandboxApp.cold.1, symObjAddr: 0xC58, symBinAddr: 0x2278C, symSize: 0x14 }
+  - { offset: 0x97BAF, size: 0x8, addend: 0x0, symName: ___FIRMessagingIsSandboxApp_block_invoke, symObjAddr: 0xC38, symBinAddr: 0x22174, symSize: 0x20 }
+  - { offset: 0x97D0E, size: 0x8, addend: 0x0, symName: _fm_MessagingClientEvent_fields, symObjAddr: 0x0, symBinAddr: 0x29DC8, symSize: 0x0 }
+  - { offset: 0x97D3C, size: 0x8, addend: 0x0, symName: _fm_MessagingClientEventExtension_fields, symObjAddr: 0x160, symBinAddr: 0x3D278, symSize: 0x0 }
+  - { offset: 0x97D87, size: 0x8, addend: 0x0, symName: '-[NSDictionary(FIRMessaging) fcm_string]', symObjAddr: 0x0, symBinAddr: 0x22194, symSize: 0x1C8 }
+  - { offset: 0x97D9A, size: 0x8, addend: 0x0, symName: '-[NSDictionary(FIRMessaging) fcm_string]', symObjAddr: 0x0, symBinAddr: 0x22194, symSize: 0x1C8 }
+  - { offset: 0x97E23, size: 0x8, addend: 0x0, symName: '-[NSDictionary(FIRMessaging) fcm_hasNonStringKeysOrValues]', symObjAddr: 0x1C8, symBinAddr: 0x2235C, symSize: 0x160 }
+  - { offset: 0x97E90, size: 0x8, addend: 0x0, symName: '-[NSDictionary(FIRMessaging) fcm_trimNonStringValues]', symObjAddr: 0x328, symBinAddr: 0x224BC, symSize: 0x188 }
+  - { offset: 0x97F0D, size: 0x8, addend: 0x0, symName: _FIRInclude_NSDictionary_FIRMessaging_Category, symObjAddr: 0x4B0, symBinAddr: 0x22644, symSize: 0x4 }
+  - { offset: 0x97FAD, size: 0x8, addend: 0x0, symName: '+[NSError(FIRMessaging) messagingErrorWithCode:failureReason:]', symObjAddr: 0x0, symBinAddr: 0x22648, symSize: 0xA0 }
+  - { offset: 0x98048, size: 0x8, addend: 0x0, symName: '+[NSError(FIRMessaging) messagingErrorWithCode:failureReason:]', symObjAddr: 0x0, symBinAddr: 0x22648, symSize: 0xA0 }
+  - { offset: 0x980AB, size: 0x8, addend: 0x0, symName: _FIRInclude_NSError_FIRMessaging_Category, symObjAddr: 0xA0, symBinAddr: 0x226E8, symSize: 0x4 }
+...

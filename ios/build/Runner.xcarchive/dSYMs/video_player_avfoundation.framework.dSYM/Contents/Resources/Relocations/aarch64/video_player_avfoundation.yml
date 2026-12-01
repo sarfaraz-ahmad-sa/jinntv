@@ -1,0 +1,500 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/imac/Library/Developer/Xcode/DerivedData/Runner-bhqwctegrggyxogjkjbxtxrjmrpg/Build/Intermediates.noindex/ArchiveIntermediates/Runner/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/video_player_avfoundation.framework/video_player_avfoundation'
+relocations:
+  - { offset: 0x1559F0, size: 0x8, addend: 0x0, symName: _video_player_avfoundationVersionString, symObjAddr: 0x0, symBinAddr: 0x1ADC0, symSize: 0x0 }
+  - { offset: 0x155A25, size: 0x8, addend: 0x0, symName: _video_player_avfoundationVersionNumber, symObjAddr: 0x38, symBinAddr: 0x1ADF8, symSize: 0x0 }
+  - { offset: 0x155A62, size: 0x8, addend: 0x0, symName: _FVPGetStandardizedTrackTransform, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x1D8 }
+  - { offset: 0x155A77, size: 0x8, addend: 0x0, symName: _FVPGetStandardizedTrackTransform, symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x1D8 }
+  - { offset: 0x155AB1, size: 0x8, addend: 0x0, symName: _FVPFrameDurationIsValid, symObjAddr: 0x1D8, symBinAddr: 0x41D8, symSize: 0x70 }
+  - { offset: 0x155B54, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset initWithAsset:]', symObjAddr: 0x0, symBinAddr: 0x4248, symSize: 0x78 }
+  - { offset: 0x155C1E, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset initWithAsset:]', symObjAddr: 0x0, symBinAddr: 0x4248, symSize: 0x78 }
+  - { offset: 0x155C65, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset duration]', symObjAddr: 0x78, symBinAddr: 0x42C0, symSize: 0x4C }
+  - { offset: 0x155C9C, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset statusOfValueForKey:error:]', symObjAddr: 0xC4, symBinAddr: 0x430C, symSize: 0x6C }
+  - { offset: 0x155CF3, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset loadValuesAsynchronouslyForKeys:completionHandler:]', symObjAddr: 0x130, symBinAddr: 0x4378, symSize: 0x74 }
+  - { offset: 0x155D46, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset tracksWithMediaType:]', symObjAddr: 0x1A4, symBinAddr: 0x43EC, symSize: 0x6C }
+  - { offset: 0x155D8D, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset loadTracksWithMediaType:completionHandler:]', symObjAddr: 0x210, symBinAddr: 0x4458, symSize: 0x74 }
+  - { offset: 0x155DE0, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset asset]', symObjAddr: 0x284, symBinAddr: 0x44CC, symSize: 0x8 }
+  - { offset: 0x155E17, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset setAsset:]', symObjAddr: 0x28C, symBinAddr: 0x44D4, symSize: 0xC }
+  - { offset: 0x155E58, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAsset .cxx_destruct]', symObjAddr: 0x298, symBinAddr: 0x44E0, symSize: 0xC }
+  - { offset: 0x155E8B, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItem initWithPlayerItem:]', symObjAddr: 0x2A4, symBinAddr: 0x44EC, symSize: 0x78 }
+  - { offset: 0x155ED2, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItem asset]', symObjAddr: 0x31C, symBinAddr: 0x4564, symSize: 0x7C }
+  - { offset: 0x155F09, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItem videoComposition]', symObjAddr: 0x398, symBinAddr: 0x45E0, symSize: 0x44 }
+  - { offset: 0x155F40, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItem setVideoComposition:]', symObjAddr: 0x3DC, symBinAddr: 0x4624, symSize: 0x50 }
+  - { offset: 0x155F83, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItem playerItem]', symObjAddr: 0x42C, symBinAddr: 0x4674, symSize: 0x8 }
+  - { offset: 0x155FBA, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItem setPlayerItem:]', symObjAddr: 0x434, symBinAddr: 0x467C, symSize: 0xC }
+  - { offset: 0x155FFB, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItem .cxx_destruct]', symObjAddr: 0x440, symBinAddr: 0x4688, symSize: 0xC }
+  - { offset: 0x15602E, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItemVideoOutput initWithOutputSettings:]', symObjAddr: 0x44C, symBinAddr: 0x4694, symSize: 0x84 }
+  - { offset: 0x156075, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItemVideoOutput itemTimeForHostTime:]', symObjAddr: 0x4D0, symBinAddr: 0x4718, symSize: 0x5C }
+  - { offset: 0x1560BC, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItemVideoOutput hasNewPixelBufferForItemTime:]', symObjAddr: 0x52C, symBinAddr: 0x4774, symSize: 0x5C }
+  - { offset: 0x156103, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItemVideoOutput copyPixelBufferForItemTime:itemTimeForDisplay:]', symObjAddr: 0x588, symBinAddr: 0x47D0, symSize: 0x6C }
+  - { offset: 0x15615A, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItemVideoOutput videoOutput]', symObjAddr: 0x5F4, symBinAddr: 0x483C, symSize: 0x8 }
+  - { offset: 0x156191, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItemVideoOutput setVideoOutput:]', symObjAddr: 0x5FC, symBinAddr: 0x4844, symSize: 0xC }
+  - { offset: 0x1561D2, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVPlayerItemVideoOutput .cxx_destruct]', symObjAddr: 0x608, symBinAddr: 0x4850, symSize: 0xC }
+  - { offset: 0x156205, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAudioSession category]', symObjAddr: 0x614, symBinAddr: 0x485C, symSize: 0x4C }
+  - { offset: 0x156238, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAudioSession categoryOptions]', symObjAddr: 0x660, symBinAddr: 0x48A8, symSize: 0x44 }
+  - { offset: 0x15626B, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVAudioSession setCategory:withOptions:error:]', symObjAddr: 0x6A4, symBinAddr: 0x48EC, symSize: 0x78 }
+  - { offset: 0x1562CE, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVFactory URLAssetWithURL:options:]', symObjAddr: 0x71C, symBinAddr: 0x4964, symSize: 0x9C }
+  - { offset: 0x156321, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVFactory playerItemWithAsset:]', symObjAddr: 0x7B8, symBinAddr: 0x4A00, symSize: 0xA0 }
+  - { offset: 0x156364, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVFactory playerWithPlayerItem:]', symObjAddr: 0x858, symBinAddr: 0x4AA0, symSize: 0x58 }
+  - { offset: 0x1563A7, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVFactory videoOutputWithOutputSettings:]', symObjAddr: 0x8B0, symBinAddr: 0x4AF8, symSize: 0x4C }
+  - { offset: 0x1563EA, size: 0x8, addend: 0x0, symName: '-[FVPDefaultAVFactory sharedAudioSession]', symObjAddr: 0x8FC, symBinAddr: 0x4B44, symSize: 0x1C }
+  - { offset: 0x156589, size: 0x8, addend: 0x0, symName: '-[FVPDisplayLinkTarget initWithCallback:]', symObjAddr: 0x0, symBinAddr: 0x4B60, symSize: 0x78 }
+  - { offset: 0x156681, size: 0x8, addend: 0x0, symName: '-[FVPDisplayLinkTarget initWithCallback:]', symObjAddr: 0x0, symBinAddr: 0x4B60, symSize: 0x78 }
+  - { offset: 0x1566C8, size: 0x8, addend: 0x0, symName: '-[FVPDisplayLinkTarget onDisplayLink:]', symObjAddr: 0x78, symBinAddr: 0x4BD8, symSize: 0x34 }
+  - { offset: 0x156713, size: 0x8, addend: 0x0, symName: '-[FVPDisplayLinkTarget callback]', symObjAddr: 0xAC, symBinAddr: 0x4C0C, symSize: 0x8 }
+  - { offset: 0x15674A, size: 0x8, addend: 0x0, symName: '-[FVPDisplayLinkTarget setCallback:]', symObjAddr: 0xB4, symBinAddr: 0x4C14, symSize: 0x8 }
+  - { offset: 0x156789, size: 0x8, addend: 0x0, symName: '-[FVPDisplayLinkTarget .cxx_destruct]', symObjAddr: 0xBC, symBinAddr: 0x4C1C, symSize: 0xC }
+  - { offset: 0x1567BC, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink initWithViewProvider:callback:]', symObjAddr: 0xC8, symBinAddr: 0x4C28, symSize: 0x104 }
+  - { offset: 0x15680F, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink dealloc]', symObjAddr: 0x1CC, symBinAddr: 0x4D2C, symSize: 0x48 }
+  - { offset: 0x156842, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink running]', symObjAddr: 0x214, symBinAddr: 0x4D74, symSize: 0x3C }
+  - { offset: 0x156879, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink setRunning:]', symObjAddr: 0x250, symBinAddr: 0x4DB0, symSize: 0x38 }
+  - { offset: 0x1568BC, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink duration]', symObjAddr: 0x288, symBinAddr: 0x4DE8, symSize: 0x44 }
+  - { offset: 0x1568F3, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink displayLink]', symObjAddr: 0x2CC, symBinAddr: 0x4E2C, symSize: 0x8 }
+  - { offset: 0x15692A, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink setDisplayLink:]', symObjAddr: 0x2D4, symBinAddr: 0x4E34, symSize: 0xC }
+  - { offset: 0x15696B, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink target]', symObjAddr: 0x2E0, symBinAddr: 0x4E40, symSize: 0x8 }
+  - { offset: 0x1569A2, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink setTarget:]', symObjAddr: 0x2E8, symBinAddr: 0x4E48, symSize: 0xC }
+  - { offset: 0x1569E3, size: 0x8, addend: 0x0, symName: '-[FVPCADisplayLink .cxx_destruct]', symObjAddr: 0x2F4, symBinAddr: 0x4E54, symSize: 0x30 }
+  - { offset: 0x156AC0, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge initWithMessenger:channelName:]', symObjAddr: 0x0, symBinAddr: 0x4E84, symSize: 0xD4 }
+  - { offset: 0x156B6F, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge initWithMessenger:channelName:]', symObjAddr: 0x0, symBinAddr: 0x4E84, symSize: 0xD4 }
+  - { offset: 0x156BC6, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge onListenWithArguments:eventSink:]', symObjAddr: 0xD4, symBinAddr: 0x4F58, symSize: 0x150 }
+  - { offset: 0x156C44, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge onCancelWithArguments:]', symObjAddr: 0x224, symBinAddr: 0x50A8, symSize: 0x34 }
+  - { offset: 0x156C87, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerDidInitializeWithDuration:size:]', symObjAddr: 0x258, symBinAddr: 0x50DC, symSize: 0x14C }
+  - { offset: 0x156CDA, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerDidErrorWithMessage:]', symObjAddr: 0x3A4, symBinAddr: 0x5228, symSize: 0x54 }
+  - { offset: 0x156D1D, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerDidComplete]', symObjAddr: 0x3F8, symBinAddr: 0x527C, symSize: 0x9C }
+  - { offset: 0x156D50, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerDidStartBuffering]', symObjAddr: 0x494, symBinAddr: 0x5318, symSize: 0x9C }
+  - { offset: 0x156D83, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerDidEndBuffering]', symObjAddr: 0x530, symBinAddr: 0x53B4, symSize: 0x9C }
+  - { offset: 0x156DB6, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerDidUpdateBufferRegions:]', symObjAddr: 0x5CC, symBinAddr: 0x5450, symSize: 0xC8 }
+  - { offset: 0x156DF9, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerDidSetPlaying:]', symObjAddr: 0x694, symBinAddr: 0x5518, symSize: 0xD4 }
+  - { offset: 0x156E3C, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge videoPlayerWasDisposed]', symObjAddr: 0x768, symBinAddr: 0x55EC, symSize: 0x34 }
+  - { offset: 0x156E6F, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge sendOrQueue:]', symObjAddr: 0x79C, symBinAddr: 0x5620, symSize: 0x94 }
+  - { offset: 0x156EC6, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge eventChannel]', symObjAddr: 0x830, symBinAddr: 0x56B4, symSize: 0x8 }
+  - { offset: 0x156EFD, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge setEventChannel:]', symObjAddr: 0x838, symBinAddr: 0x56BC, symSize: 0xC }
+  - { offset: 0x156F3E, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge eventSink]', symObjAddr: 0x844, symBinAddr: 0x56C8, symSize: 0x8 }
+  - { offset: 0x156F75, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge setEventSink:]', symObjAddr: 0x84C, symBinAddr: 0x56D0, symSize: 0x8 }
+  - { offset: 0x156FB4, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge queuedEvents]', symObjAddr: 0x854, symBinAddr: 0x56D8, symSize: 0x8 }
+  - { offset: 0x156FEB, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge setQueuedEvents:]', symObjAddr: 0x85C, symBinAddr: 0x56E0, symSize: 0xC }
+  - { offset: 0x15702C, size: 0x8, addend: 0x0, symName: '-[FVPEventBridge .cxx_destruct]', symObjAddr: 0x868, symBinAddr: 0x56EC, symSize: 0x3C }
+  - { offset: 0x1570E8, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater initWithRegistry:]', symObjAddr: 0x0, symBinAddr: 0x5728, symSize: 0x40 }
+  - { offset: 0x157184, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater initWithRegistry:]', symObjAddr: 0x0, symBinAddr: 0x5728, symSize: 0x40 }
+  - { offset: 0x1571CB, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater displayLinkFired]', symObjAddr: 0x40, symBinAddr: 0x5768, symSize: 0x44 }
+  - { offset: 0x1571FE, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater textureIdentifier]', symObjAddr: 0x84, symBinAddr: 0x57AC, symSize: 0x8 }
+  - { offset: 0x157235, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater setTextureIdentifier:]', symObjAddr: 0x8C, symBinAddr: 0x57B4, symSize: 0x8 }
+  - { offset: 0x157272, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater registry]', symObjAddr: 0x94, symBinAddr: 0x57BC, symSize: 0x18 }
+  - { offset: 0x1572A9, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater displayLink]', symObjAddr: 0xAC, symBinAddr: 0x57D4, symSize: 0x8 }
+  - { offset: 0x1572E0, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater setDisplayLink:]', symObjAddr: 0xB4, symBinAddr: 0x57DC, symSize: 0xC }
+  - { offset: 0x157321, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater frameDuration]', symObjAddr: 0xC0, symBinAddr: 0x57E8, symSize: 0x8 }
+  - { offset: 0x157356, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater setFrameDuration:]', symObjAddr: 0xC8, symBinAddr: 0x57F0, symSize: 0x8 }
+  - { offset: 0x157394, size: 0x8, addend: 0x0, symName: '-[FVPFrameUpdater .cxx_destruct]', symObjAddr: 0xD0, symBinAddr: 0x57F8, symSize: 0x2C }
+  - { offset: 0x157420, size: 0x8, addend: 0x0, symName: '+[FVPPlayerView layerClass]', symObjAddr: 0x0, symBinAddr: 0x5824, symSize: 0xC }
+  - { offset: 0x15746F, size: 0x8, addend: 0x0, symName: '+[FVPPlayerView layerClass]', symObjAddr: 0x0, symBinAddr: 0x5824, symSize: 0xC }
+  - { offset: 0x1574A2, size: 0x8, addend: 0x0, symName: '-[FVPPlayerView setPlayer:]', symObjAddr: 0xC, symBinAddr: 0x5830, symSize: 0x50 }
+  - { offset: 0x1574E5, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoView initWithPlayer:]', symObjAddr: 0x5C, symBinAddr: 0x5880, symSize: 0x88 }
+  - { offset: 0x15752C, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoView view]', symObjAddr: 0xE4, symBinAddr: 0x5908, symSize: 0x4 }
+  - { offset: 0x157561, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoView playerView]', symObjAddr: 0xE8, symBinAddr: 0x590C, symSize: 0x8 }
+  - { offset: 0x157598, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoView setPlayerView:]', symObjAddr: 0xF0, symBinAddr: 0x5914, symSize: 0xC }
+  - { offset: 0x1575D9, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoView .cxx_destruct]', symObjAddr: 0xFC, symBinAddr: 0x5920, symSize: 0xC }
+  - { offset: 0x1576AF, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer initWithPlayerItem:frameUpdater:displayLink:avFactory:viewProvider:]', symObjAddr: 0x0, symBinAddr: 0x592C, symSize: 0x1C8 }
+  - { offset: 0x1576BD, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer copyPixelBuffer]', symObjAddr: 0x594, symBinAddr: 0x5EC0, symSize: 0x318 }
+  - { offset: 0x157AEB, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer initWithPlayerItem:frameUpdater:displayLink:avFactory:viewProvider:]', symObjAddr: 0x0, symBinAddr: 0x592C, symSize: 0x1C8 }
+  - { offset: 0x157B91, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer dealloc]', symObjAddr: 0x1C8, symBinAddr: 0x5AF4, symSize: 0x50 }
+  - { offset: 0x157BE0, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setTextureIdentifier:]', symObjAddr: 0x218, symBinAddr: 0x5B44, symSize: 0x4C }
+  - { offset: 0x157C23, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer expectFrame]', symObjAddr: 0x264, symBinAddr: 0x5B90, symSize: 0x34 }
+  - { offset: 0x157C56, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer updatePlayingState]', symObjAddr: 0x298, symBinAddr: 0x5BC4, symSize: 0x70 }
+  - { offset: 0x157C89, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer seekTo:completion:]', symObjAddr: 0x308, symBinAddr: 0x5C34, symSize: 0xF8 }
+  - { offset: 0x157CEB, size: 0x8, addend: 0x0, symName: '___48-[FVPTextureBasedVideoPlayer seekTo:completion:]_block_invoke', symObjAddr: 0x400, symBinAddr: 0x5D2C, symSize: 0xB8 }
+  - { offset: 0x157DA3, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b, symObjAddr: 0x4B8, symBinAddr: 0x5DE4, symSize: 0x34 }
+  - { offset: 0x157DCC, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s, symObjAddr: 0x4EC, symBinAddr: 0x5E18, symSize: 0x28 }
+  - { offset: 0x157DEB, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer disposeWithError:]', symObjAddr: 0x514, symBinAddr: 0x5E40, symSize: 0x80 }
+  - { offset: 0x157E74, size: 0x8, addend: 0x0, symName: '___45-[FVPTextureBasedVideoPlayer copyPixelBuffer]_block_invoke', symObjAddr: 0x8AC, symBinAddr: 0x61D8, symSize: 0x80 }
+  - { offset: 0x157EB3, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s, symObjAddr: 0x92C, symBinAddr: 0x6258, symSize: 0x8 }
+  - { offset: 0x157EDA, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s, symObjAddr: 0x934, symBinAddr: 0x6260, symSize: 0x8 }
+  - { offset: 0x157EF9, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer onTextureUnregistered:]', symObjAddr: 0x93C, symBinAddr: 0x6268, symSize: 0x58 }
+  - { offset: 0x157F4E, size: 0x8, addend: 0x0, symName: '___52-[FVPTextureBasedVideoPlayer onTextureUnregistered:]_block_invoke', symObjAddr: 0x994, symBinAddr: 0x62C0, symSize: 0x40 }
+  - { offset: 0x157FAC, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer frameUpdater]', symObjAddr: 0x9D4, symBinAddr: 0x6300, symSize: 0x10 }
+  - { offset: 0x157FE3, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setFrameUpdater:]', symObjAddr: 0x9E4, symBinAddr: 0x6310, symSize: 0x14 }
+  - { offset: 0x158024, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer displayLink]', symObjAddr: 0x9F8, symBinAddr: 0x6324, symSize: 0x10 }
+  - { offset: 0x15805B, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setDisplayLink:]', symObjAddr: 0xA08, symBinAddr: 0x6334, symSize: 0x14 }
+  - { offset: 0x15809C, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer latestPixelBuffer]', symObjAddr: 0xA1C, symBinAddr: 0x6348, symSize: 0x10 }
+  - { offset: 0x1580D3, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setLatestPixelBuffer:]', symObjAddr: 0xA2C, symBinAddr: 0x6358, symSize: 0x10 }
+  - { offset: 0x158110, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer targetTime]', symObjAddr: 0xA3C, symBinAddr: 0x6368, symSize: 0x10 }
+  - { offset: 0x158145, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setTargetTime:]', symObjAddr: 0xA4C, symBinAddr: 0x6378, symSize: 0x10 }
+  - { offset: 0x158183, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer selfRefresh]', symObjAddr: 0xA5C, symBinAddr: 0x6388, symSize: 0x10 }
+  - { offset: 0x1581BA, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setSelfRefresh:]', symObjAddr: 0xA6C, symBinAddr: 0x6398, symSize: 0x10 }
+  - { offset: 0x1581F5, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer startTime]', symObjAddr: 0xA7C, symBinAddr: 0x63A8, symSize: 0x10 }
+  - { offset: 0x15822A, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setStartTime:]', symObjAddr: 0xA8C, symBinAddr: 0x63B8, symSize: 0x10 }
+  - { offset: 0x158268, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer framesCount]', symObjAddr: 0xA9C, symBinAddr: 0x63C8, symSize: 0x10 }
+  - { offset: 0x15829F, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setFramesCount:]', symObjAddr: 0xAAC, symBinAddr: 0x63D8, symSize: 0x10 }
+  - { offset: 0x1582DC, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer latestDuration]', symObjAddr: 0xABC, symBinAddr: 0x63E8, symSize: 0x10 }
+  - { offset: 0x158311, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setLatestDuration:]', symObjAddr: 0xACC, symBinAddr: 0x63F8, symSize: 0x10 }
+  - { offset: 0x15834F, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer waitingForFrame]', symObjAddr: 0xADC, symBinAddr: 0x6408, symSize: 0x10 }
+  - { offset: 0x158386, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer setWaitingForFrame:]', symObjAddr: 0xAEC, symBinAddr: 0x6418, symSize: 0x10 }
+  - { offset: 0x1583C1, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer playerLayer]', symObjAddr: 0xAFC, symBinAddr: 0x6428, symSize: 0x10 }
+  - { offset: 0x1583F8, size: 0x8, addend: 0x0, symName: '-[FVPTextureBasedVideoPlayer .cxx_destruct]', symObjAddr: 0xB0C, symBinAddr: 0x6438, symSize: 0x54 }
+  - { offset: 0x1586B0, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer initWithPlayerItem:avFactory:viewProvider:]', symObjAddr: 0x0, symBinAddr: 0x648C, symSize: 0x374 }
+  - { offset: 0x1586D4, size: 0x8, addend: 0x0, symName: _TIME_UNSET, symObjAddr: 0x3C78, symBinAddr: 0x1AE30, symSize: 0x0 }
+  - { offset: 0x1586F6, size: 0x8, addend: 0x0, symName: _timeRangeContext, symObjAddr: 0x3C80, symBinAddr: 0x2FBF0, symSize: 0x0 }
+  - { offset: 0x15870D, size: 0x8, addend: 0x0, symName: _statusContext, symObjAddr: 0x3C88, symBinAddr: 0x2FBF8, symSize: 0x0 }
+  - { offset: 0x158723, size: 0x8, addend: 0x0, symName: _playbackLikelyToKeepUpContext, symObjAddr: 0x3C90, symBinAddr: 0x2FC00, symSize: 0x0 }
+  - { offset: 0x158739, size: 0x8, addend: 0x0, symName: _rateContext, symObjAddr: 0x3C98, symBinAddr: 0x2FC08, symSize: 0x0 }
+  - { offset: 0x15896A, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer initWithPlayerItem:avFactory:viewProvider:]', symObjAddr: 0x0, symBinAddr: 0x648C, symSize: 0x374 }
+  - { offset: 0x158A01, size: 0x8, addend: 0x0, symName: '___60-[FVPVideoPlayer initWithPlayerItem:avFactory:viewProvider:]_block_invoke', symObjAddr: 0x374, symBinAddr: 0x6800, symSize: 0x164 }
+  - { offset: 0x158AB9, size: 0x8, addend: 0x0, symName: '___60-[FVPVideoPlayer initWithPlayerItem:avFactory:viewProvider:]_block_invoke_2', symObjAddr: 0x4D8, symBinAddr: 0x6964, symSize: 0x168 }
+  - { offset: 0x158B57, size: 0x8, addend: 0x0, symName: '___60-[FVPVideoPlayer initWithPlayerItem:avFactory:viewProvider:]_block_invoke_3', symObjAddr: 0x640, symBinAddr: 0x6ACC, symSize: 0xFC }
+  - { offset: 0x158C41, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56s, symObjAddr: 0x73C, symBinAddr: 0x6BC8, symSize: 0x38 }
+  - { offset: 0x158C6A, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s, symObjAddr: 0x774, symBinAddr: 0x6C00, symSize: 0x38 }
+  - { offset: 0x158C89, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s, symObjAddr: 0x7AC, symBinAddr: 0x6C38, symSize: 0x30 }
+  - { offset: 0x158CB2, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s, symObjAddr: 0x7DC, symBinAddr: 0x6C68, symSize: 0x30 }
+  - { offset: 0x158CD1, size: 0x8, addend: 0x0, symName: '___60-[FVPVideoPlayer initWithPlayerItem:avFactory:viewProvider:]_block_invoke.7', symObjAddr: 0x80C, symBinAddr: 0x6C98, symSize: 0x84 }
+  - { offset: 0x158D5E, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32b, symObjAddr: 0x890, symBinAddr: 0x6D1C, symSize: 0x10 }
+  - { offset: 0x158D87, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer dealloc]', symObjAddr: 0x8A8, symBinAddr: 0x6D2C, symSize: 0xC8 }
+  - { offset: 0x158E17, size: 0x8, addend: 0x0, symName: _FVPGetPlayerItemObservations, symObjAddr: 0xA9C, symBinAddr: 0x6F20, symSize: 0x11C }
+  - { offset: 0x158E31, size: 0x8, addend: 0x0, symName: _FVPRemoveKeyValueObservers, symObjAddr: 0x970, symBinAddr: 0x6DF4, symSize: 0x12C }
+  - { offset: 0x158E97, size: 0x8, addend: 0x0, symName: _FVPGetPlayerObservations, symObjAddr: 0xBB8, symBinAddr: 0x703C, symSize: 0xAC }
+  - { offset: 0x158EB1, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer disposeWithError:]', symObjAddr: 0xC64, symBinAddr: 0x70E8, symSize: 0x15C }
+  - { offset: 0x158F60, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setEventListener:]', symObjAddr: 0xDC0, symBinAddr: 0x7244, symSize: 0x128 }
+  - { offset: 0x15901F, size: 0x8, addend: 0x0, symName: _FVPRegisterKeyValueObservers, symObjAddr: 0xEE8, symBinAddr: 0x736C, symSize: 0x164 }
+  - { offset: 0x159083, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer itemDidPlayToEndTime:]', symObjAddr: 0x104C, symBinAddr: 0x74D0, symSize: 0x94 }
+  - { offset: 0x159152, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer videoCompositionWithTransform:asset:videoTrack:]', symObjAddr: 0x10E0, symBinAddr: 0x7564, symSize: 0x330 }
+  - { offset: 0x159398, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer observeValueForKeyPath:ofObject:change:context:]', symObjAddr: 0x1410, symBinAddr: 0x7894, symSize: 0x380 }
+  - { offset: 0x1594C9, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer reportStatusForPlayerItem:]', symObjAddr: 0x1790, symBinAddr: 0x7C14, symSize: 0xAC }
+  - { offset: 0x15950E, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer updatePlayingState]', symObjAddr: 0x183C, symBinAddr: 0x7CC0, symSize: 0x38 }
+  - { offset: 0x159542, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer updateRate]', symObjAddr: 0x1874, symBinAddr: 0x7CF8, symSize: 0x100 }
+  - { offset: 0x159594, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer sendFailedToLoadVideoEvent]', symObjAddr: 0x1974, symBinAddr: 0x7DF8, symSize: 0x310 }
+  - { offset: 0x15968D, size: 0x8, addend: 0x0, symName: ___Block_byref_object_copy_, symObjAddr: 0x1C84, symBinAddr: 0x8108, symSize: 0x10 }
+  - { offset: 0x1596B2, size: 0x8, addend: 0x0, symName: ___Block_byref_object_dispose_, symObjAddr: 0x1C94, symBinAddr: 0x8118, symSize: 0x8 }
+  - { offset: 0x1596D1, size: 0x8, addend: 0x0, symName: '___44-[FVPVideoPlayer sendFailedToLoadVideoEvent]_block_invoke', symObjAddr: 0x1C9C, symBinAddr: 0x8120, symSize: 0x1C }
+  - { offset: 0x15971E, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32r, symObjAddr: 0x1CB8, symBinAddr: 0x813C, symSize: 0x10 }
+  - { offset: 0x159747, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32r, symObjAddr: 0x1CC8, symBinAddr: 0x814C, symSize: 0xC }
+  - { offset: 0x159766, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer reportInitialized]', symObjAddr: 0x1CD4, symBinAddr: 0x8158, symSize: 0x94 }
+  - { offset: 0x1597AB, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer playWithError:]', symObjAddr: 0x1D68, symBinAddr: 0x81EC, symSize: 0xC }
+  - { offset: 0x1597EA, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer pauseWithError:]', symObjAddr: 0x1D74, symBinAddr: 0x81F8, symSize: 0x8 }
+  - { offset: 0x159829, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer position:]', symObjAddr: 0x1D7C, symBinAddr: 0x8200, symSize: 0x88 }
+  - { offset: 0x159887, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer seekTo:completion:]', symObjAddr: 0x1E04, symBinAddr: 0x8288, symSize: 0x17C }
+  - { offset: 0x15995B, size: 0x8, addend: 0x0, symName: '___36-[FVPVideoPlayer seekTo:completion:]_block_invoke', symObjAddr: 0x1F80, symBinAddr: 0x8404, symSize: 0x70 }
+  - { offset: 0x1599CF, size: 0x8, addend: 0x0, symName: '___36-[FVPVideoPlayer seekTo:completion:]_block_invoke_2', symObjAddr: 0x1FF0, symBinAddr: 0x8474, symSize: 0x10 }
+  - { offset: 0x159A20, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setLooping:error:]', symObjAddr: 0x2000, symBinAddr: 0x8484, symSize: 0x8 }
+  - { offset: 0x159A6C, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setVolume:error:]', symObjAddr: 0x2008, symBinAddr: 0x848C, symSize: 0x24 }
+  - { offset: 0x159ABE, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setPlaybackSpeed:error:]', symObjAddr: 0x202C, symBinAddr: 0x84B0, symSize: 0x44 }
+  - { offset: 0x159B10, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer getVideoTracks:]', symObjAddr: 0x2070, symBinAddr: 0x84F4, symSize: 0x200 }
+  - { offset: 0x159BC8, size: 0x8, addend: 0x0, symName: '___33-[FVPVideoPlayer getVideoTracks:]_block_invoke', symObjAddr: 0x2270, symBinAddr: 0x86F4, symSize: 0xD0 }
+  - { offset: 0x159C64, size: 0x8, addend: 0x0, symName: '___33-[FVPVideoPlayer getVideoTracks:]_block_invoke_2', symObjAddr: 0x2340, symBinAddr: 0x87C4, symSize: 0x350 }
+  - { offset: 0x159EA0, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56s64b, symObjAddr: 0x2690, symBinAddr: 0x8B14, symSize: 0x4C }
+  - { offset: 0x159EC9, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s64s, symObjAddr: 0x26DC, symBinAddr: 0x8B60, symSize: 0x40 }
+  - { offset: 0x159EE8, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer createVideoTrackDataWithIndex:label:peakBitRate:videoSize:frameRate:codec:isSelected:]', symObjAddr: 0x271C, symBinAddr: 0x8BA0, symSize: 0x1E0 }
+  - { offset: 0x159F93, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer codecStringFromFourCharCode:]', symObjAddr: 0x28FC, symBinAddr: 0x8D80, symSize: 0x4C }
+  - { offset: 0x159FD6, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer selectVideoTrackWithBitrate:error:]', symObjAddr: 0x2948, symBinAddr: 0x8DCC, symSize: 0x44 }
+  - { offset: 0x15A039, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer getAudioTracks:]', symObjAddr: 0x298C, symBinAddr: 0x8E10, symSize: 0x2F8 }
+  - { offset: 0x15A199, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer selectAudioTrackAtIndex:error:]', symObjAddr: 0x2C84, symBinAddr: 0x9108, symSize: 0xFC }
+  - { offset: 0x15A23E, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setPreventsDisplaySleepDuringVideoPlayback:error:]', symObjAddr: 0x2D80, symBinAddr: 0x9204, symSize: 0x38 }
+  - { offset: 0x15A290, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer duration]', symObjAddr: 0x2DB8, symBinAddr: 0x923C, symSize: 0xB0 }
+  - { offset: 0x15A2E1, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer player]', symObjAddr: 0x2E68, symBinAddr: 0x92EC, symSize: 0x8 }
+  - { offset: 0x15A318, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer disposed]', symObjAddr: 0x2E70, symBinAddr: 0x92F4, symSize: 0x8 }
+  - { offset: 0x15A34F, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer isLooping]', symObjAddr: 0x2E78, symBinAddr: 0x92FC, symSize: 0x8 }
+  - { offset: 0x15A386, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setIsLooping:]', symObjAddr: 0x2E80, symBinAddr: 0x9304, symSize: 0x8 }
+  - { offset: 0x15A3C1, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer position]', symObjAddr: 0x2E88, symBinAddr: 0x930C, symSize: 0x8 }
+  - { offset: 0x15A3F8, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer eventListener]', symObjAddr: 0x2E90, symBinAddr: 0x9314, symSize: 0x8 }
+  - { offset: 0x15A42F, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer onDisposed]', symObjAddr: 0x2E98, symBinAddr: 0x931C, symSize: 0x8 }
+  - { offset: 0x15A466, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setOnDisposed:]', symObjAddr: 0x2EA0, symBinAddr: 0x9324, symSize: 0x8 }
+  - { offset: 0x15A4A5, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer pixelBufferSource]', symObjAddr: 0x2EA8, symBinAddr: 0x932C, symSize: 0x8 }
+  - { offset: 0x15A4DC, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer viewProvider]', symObjAddr: 0x2EB0, symBinAddr: 0x9334, symSize: 0x8 }
+  - { offset: 0x15A513, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer preferredTransform]', symObjAddr: 0x2EB8, symBinAddr: 0x933C, symSize: 0x18 }
+  - { offset: 0x15A548, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer setPreferredTransform:]', symObjAddr: 0x2ED0, symBinAddr: 0x9354, symSize: 0x18 }
+  - { offset: 0x15A586, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer targetPlaybackSpeed]', symObjAddr: 0x2EE8, symBinAddr: 0x936C, symSize: 0x8 }
+  - { offset: 0x15A5BD, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer isPlaying]', symObjAddr: 0x2EF0, symBinAddr: 0x9374, symSize: 0x8 }
+  - { offset: 0x15A5F4, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer isInitialized]', symObjAddr: 0x2EF8, symBinAddr: 0x937C, symSize: 0x8 }
+  - { offset: 0x15A62B, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayer .cxx_destruct]', symObjAddr: 0x2F00, symBinAddr: 0x9384, symSize: 0x60 }
+  - { offset: 0x15AE98, size: 0x8, addend: 0x0, symName: '-[FVPDefaultViewProvider initWithRegistrar:]', symObjAddr: 0x0, symBinAddr: 0x93E4, symSize: 0x78 }
+  - { offset: 0x15AED6, size: 0x8, addend: 0x0, symName: '-[FVPDefaultViewProvider initWithRegistrar:]', symObjAddr: 0x0, symBinAddr: 0x93E4, symSize: 0x78 }
+  - { offset: 0x15AF1D, size: 0x8, addend: 0x0, symName: '-[FVPDefaultViewProvider viewController]', symObjAddr: 0x78, symBinAddr: 0x945C, symSize: 0x44 }
+  - { offset: 0x15AF54, size: 0x8, addend: 0x0, symName: '-[FVPDefaultViewProvider registrar]', symObjAddr: 0xBC, symBinAddr: 0x94A0, symSize: 0x8 }
+  - { offset: 0x15AF8B, size: 0x8, addend: 0x0, symName: '-[FVPDefaultViewProvider setRegistrar:]', symObjAddr: 0xC4, symBinAddr: 0x94A8, symSize: 0xC }
+  - { offset: 0x15AFCC, size: 0x8, addend: 0x0, symName: '-[FVPDefaultViewProvider .cxx_destruct]', symObjAddr: 0xD0, symBinAddr: 0x94B4, symSize: 0xC }
+  - { offset: 0x15B088, size: 0x8, addend: 0x0, symName: '+[FVPMediaSelectionAudioTrackData makeWithIndex:displayName:languageCode:isSelected:commonMetadataTitle:]', symObjAddr: 0x0, symBinAddr: 0x94C0, symSize: 0xC4 }
+  - { offset: 0x15B096, size: 0x8, addend: 0x0, symName: _FVPGetVideoPlayerInstanceMessagesCodec, symObjAddr: 0x2F58, symBinAddr: 0xC418, symSize: 0x30 }
+  - { offset: 0x15B0BE, size: 0x8, addend: 0x0, symName: _FVPGetVideoPlayerInstanceMessagesCodec.sSharedObject, symObjAddr: 0x14C38, symBinAddr: 0x30450, symSize: 0x0 }
+  - { offset: 0x15B0D5, size: 0x8, addend: 0x0, symName: _FVPGetVideoPlayerInstanceMessagesCodec.sPred, symObjAddr: 0x14C40, symBinAddr: 0x30458, symSize: 0x0 }
+  - { offset: 0x15B420, size: 0x8, addend: 0x0, symName: '+[FVPMediaSelectionAudioTrackData makeWithIndex:displayName:languageCode:isSelected:commonMetadataTitle:]', symObjAddr: 0x0, symBinAddr: 0x94C0, symSize: 0xC4 }
+  - { offset: 0x15B4B3, size: 0x8, addend: 0x0, symName: '+[FVPMediaSelectionAudioTrackData fromList:]', symObjAddr: 0xC4, symBinAddr: 0x9584, symSize: 0x130 }
+  - { offset: 0x15B592, size: 0x8, addend: 0x0, symName: _GetNullableObjectAtIndex, symObjAddr: 0x1F4, symBinAddr: 0x96B4, symSize: 0x70 }
+  - { offset: 0x15B5DD, size: 0x8, addend: 0x0, symName: '+[FVPMediaSelectionAudioTrackData nullableFromList:]', symObjAddr: 0x264, symBinAddr: 0x9724, symSize: 0x30 }
+  - { offset: 0x15B620, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData toList]', symObjAddr: 0x294, symBinAddr: 0x9754, symSize: 0x1D8 }
+  - { offset: 0x15B657, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData isEqual:]', symObjAddr: 0x46C, symBinAddr: 0x992C, symSize: 0x1C0 }
+  - { offset: 0x15B701, size: 0x8, addend: 0x0, symName: _FLTPigeonDeepEquals, symObjAddr: 0x62C, symBinAddr: 0x9AEC, symSize: 0x4B0 }
+  - { offset: 0x15B8A4, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData hash]', symObjAddr: 0xADC, symBinAddr: 0x9F9C, symSize: 0x128 }
+  - { offset: 0x15B915, size: 0x8, addend: 0x0, symName: _FLTPigeonDeepHash, symObjAddr: 0xC04, symBinAddr: 0xA0C4, symSize: 0x2CC }
+  - { offset: 0x15BA15, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData description]', symObjAddr: 0xED0, symBinAddr: 0xA390, symSize: 0xE4 }
+  - { offset: 0x15BA4C, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData index]', symObjAddr: 0xFB4, symBinAddr: 0xA474, symSize: 0x8 }
+  - { offset: 0x15BA83, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData setIndex:]', symObjAddr: 0xFBC, symBinAddr: 0xA47C, symSize: 0x8 }
+  - { offset: 0x15BAC0, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData displayName]', symObjAddr: 0xFC4, symBinAddr: 0xA484, symSize: 0x8 }
+  - { offset: 0x15BAF7, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData setDisplayName:]', symObjAddr: 0xFCC, symBinAddr: 0xA48C, symSize: 0x8 }
+  - { offset: 0x15BB36, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData languageCode]', symObjAddr: 0xFD4, symBinAddr: 0xA494, symSize: 0x8 }
+  - { offset: 0x15BB6D, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData setLanguageCode:]', symObjAddr: 0xFDC, symBinAddr: 0xA49C, symSize: 0x8 }
+  - { offset: 0x15BBAC, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData isSelected]', symObjAddr: 0xFE4, symBinAddr: 0xA4A4, symSize: 0x8 }
+  - { offset: 0x15BBE3, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData setIsSelected:]', symObjAddr: 0xFEC, symBinAddr: 0xA4AC, symSize: 0x8 }
+  - { offset: 0x15BC1E, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData commonMetadataTitle]', symObjAddr: 0xFF4, symBinAddr: 0xA4B4, symSize: 0x8 }
+  - { offset: 0x15BC55, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData setCommonMetadataTitle:]', symObjAddr: 0xFFC, symBinAddr: 0xA4BC, symSize: 0x8 }
+  - { offset: 0x15BC94, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionAudioTrackData .cxx_destruct]', symObjAddr: 0x1004, symBinAddr: 0xA4C4, symSize: 0x3C }
+  - { offset: 0x15BCC7, size: 0x8, addend: 0x0, symName: '+[FVPMediaSelectionVideoTrackData makeWithVariantIndex:label:bitrate:width:height:frameRate:codec:isSelected:]', symObjAddr: 0x1040, symBinAddr: 0xA500, symSize: 0x140 }
+  - { offset: 0x15BD89, size: 0x8, addend: 0x0, symName: '+[FVPMediaSelectionVideoTrackData fromList:]', symObjAddr: 0x1180, symBinAddr: 0xA640, symSize: 0x1B8 }
+  - { offset: 0x15BEBC, size: 0x8, addend: 0x0, symName: '+[FVPMediaSelectionVideoTrackData nullableFromList:]', symObjAddr: 0x1338, symBinAddr: 0xA7F8, symSize: 0x30 }
+  - { offset: 0x15BEFF, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData toList]', symObjAddr: 0x1368, symBinAddr: 0xA828, symSize: 0x2B4 }
+  - { offset: 0x15BF36, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData isEqual:]', symObjAddr: 0x161C, symBinAddr: 0xAADC, symSize: 0x2C4 }
+  - { offset: 0x15C01D, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData hash]', symObjAddr: 0x18E0, symBinAddr: 0xADA0, symSize: 0x1A0 }
+  - { offset: 0x15C0BA, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData description]', symObjAddr: 0x1A80, symBinAddr: 0xAF40, symSize: 0x14C }
+  - { offset: 0x15C0F2, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData variantIndex]', symObjAddr: 0x1BCC, symBinAddr: 0xB08C, symSize: 0x8 }
+  - { offset: 0x15C129, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setVariantIndex:]', symObjAddr: 0x1BD4, symBinAddr: 0xB094, symSize: 0x8 }
+  - { offset: 0x15C166, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData label]', symObjAddr: 0x1BDC, symBinAddr: 0xB09C, symSize: 0x8 }
+  - { offset: 0x15C19D, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setLabel:]', symObjAddr: 0x1BE4, symBinAddr: 0xB0A4, symSize: 0x8 }
+  - { offset: 0x15C1DC, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData bitrate]', symObjAddr: 0x1BEC, symBinAddr: 0xB0AC, symSize: 0x8 }
+  - { offset: 0x15C213, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setBitrate:]', symObjAddr: 0x1BF4, symBinAddr: 0xB0B4, symSize: 0xC }
+  - { offset: 0x15C254, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData width]', symObjAddr: 0x1C00, symBinAddr: 0xB0C0, symSize: 0x8 }
+  - { offset: 0x15C28B, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setWidth:]', symObjAddr: 0x1C08, symBinAddr: 0xB0C8, symSize: 0xC }
+  - { offset: 0x15C2CC, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData height]', symObjAddr: 0x1C14, symBinAddr: 0xB0D4, symSize: 0x8 }
+  - { offset: 0x15C303, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setHeight:]', symObjAddr: 0x1C1C, symBinAddr: 0xB0DC, symSize: 0xC }
+  - { offset: 0x15C344, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData frameRate]', symObjAddr: 0x1C28, symBinAddr: 0xB0E8, symSize: 0x8 }
+  - { offset: 0x15C37B, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setFrameRate:]', symObjAddr: 0x1C30, symBinAddr: 0xB0F0, symSize: 0xC }
+  - { offset: 0x15C3BC, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData codec]', symObjAddr: 0x1C3C, symBinAddr: 0xB0FC, symSize: 0x8 }
+  - { offset: 0x15C3F3, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setCodec:]', symObjAddr: 0x1C44, symBinAddr: 0xB104, symSize: 0x8 }
+  - { offset: 0x15C432, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData isSelected]', symObjAddr: 0x1C4C, symBinAddr: 0xB10C, symSize: 0x8 }
+  - { offset: 0x15C469, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData setIsSelected:]', symObjAddr: 0x1C54, symBinAddr: 0xB114, symSize: 0x8 }
+  - { offset: 0x15C4A4, size: 0x8, addend: 0x0, symName: '-[FVPMediaSelectionVideoTrackData .cxx_destruct]', symObjAddr: 0x1C5C, symBinAddr: 0xB11C, symSize: 0x60 }
+  - { offset: 0x15C4D7, size: 0x8, addend: 0x0, symName: '+[FVPAssetVideoTrackData makeWithTrackId:label:width:height:frameRate:codec:isSelected:]', symObjAddr: 0x1CBC, symBinAddr: 0xB17C, symSize: 0x114 }
+  - { offset: 0x15C593, size: 0x8, addend: 0x0, symName: '+[FVPAssetVideoTrackData fromList:]', symObjAddr: 0x1DD0, symBinAddr: 0xB290, symSize: 0x18C }
+  - { offset: 0x15C6AD, size: 0x8, addend: 0x0, symName: '+[FVPAssetVideoTrackData nullableFromList:]', symObjAddr: 0x1F5C, symBinAddr: 0xB41C, symSize: 0x30 }
+  - { offset: 0x15C6F2, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData toList]', symObjAddr: 0x1F8C, symBinAddr: 0xB44C, symSize: 0x264 }
+  - { offset: 0x15C72A, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData isEqual:]', symObjAddr: 0x21F0, symBinAddr: 0xB6B0, symSize: 0x274 }
+  - { offset: 0x15C7FB, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData hash]', symObjAddr: 0x2464, symBinAddr: 0xB924, symSize: 0x178 }
+  - { offset: 0x15C88A, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData description]', symObjAddr: 0x25DC, symBinAddr: 0xBA9C, symSize: 0x128 }
+  - { offset: 0x15C8C2, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData trackId]', symObjAddr: 0x2704, symBinAddr: 0xBBC4, symSize: 0x8 }
+  - { offset: 0x15C8F9, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData setTrackId:]', symObjAddr: 0x270C, symBinAddr: 0xBBCC, symSize: 0x8 }
+  - { offset: 0x15C936, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData label]', symObjAddr: 0x2714, symBinAddr: 0xBBD4, symSize: 0x8 }
+  - { offset: 0x15C96D, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData setLabel:]', symObjAddr: 0x271C, symBinAddr: 0xBBDC, symSize: 0x8 }
+  - { offset: 0x15C9AC, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData width]', symObjAddr: 0x2724, symBinAddr: 0xBBE4, symSize: 0x8 }
+  - { offset: 0x15C9E3, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData setWidth:]', symObjAddr: 0x272C, symBinAddr: 0xBBEC, symSize: 0xC }
+  - { offset: 0x15CA24, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData height]', symObjAddr: 0x2738, symBinAddr: 0xBBF8, symSize: 0x8 }
+  - { offset: 0x15CA5B, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData setHeight:]', symObjAddr: 0x2740, symBinAddr: 0xBC00, symSize: 0xC }
+  - { offset: 0x15CA9C, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData frameRate]', symObjAddr: 0x274C, symBinAddr: 0xBC0C, symSize: 0x8 }
+  - { offset: 0x15CAD3, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData setFrameRate:]', symObjAddr: 0x2754, symBinAddr: 0xBC14, symSize: 0xC }
+  - { offset: 0x15CB14, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData codec]', symObjAddr: 0x2760, symBinAddr: 0xBC20, symSize: 0x8 }
+  - { offset: 0x15CB4B, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData setCodec:]', symObjAddr: 0x2768, symBinAddr: 0xBC28, symSize: 0x8 }
+  - { offset: 0x15CB8A, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData isSelected]', symObjAddr: 0x2770, symBinAddr: 0xBC30, symSize: 0x8 }
+  - { offset: 0x15CBC1, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData setIsSelected:]', symObjAddr: 0x2778, symBinAddr: 0xBC38, symSize: 0x8 }
+  - { offset: 0x15CBFC, size: 0x8, addend: 0x0, symName: '-[FVPAssetVideoTrackData .cxx_destruct]', symObjAddr: 0x2780, symBinAddr: 0xBC40, symSize: 0x54 }
+  - { offset: 0x15CC30, size: 0x8, addend: 0x0, symName: '+[FVPNativeVideoTrackData makeWithAssetTracks:mediaSelectionTracks:]', symObjAddr: 0x27D4, symBinAddr: 0xBC94, symSize: 0x78 }
+  - { offset: 0x15CC97, size: 0x8, addend: 0x0, symName: '+[FVPNativeVideoTrackData fromList:]', symObjAddr: 0x284C, symBinAddr: 0xBD0C, symSize: 0xA4 }
+  - { offset: 0x15CD25, size: 0x8, addend: 0x0, symName: '+[FVPNativeVideoTrackData nullableFromList:]', symObjAddr: 0x28F0, symBinAddr: 0xBDB0, symSize: 0x30 }
+  - { offset: 0x15CD6A, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData toList]', symObjAddr: 0x2920, symBinAddr: 0xBDE0, symSize: 0x118 }
+  - { offset: 0x15CDA2, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData isEqual:]', symObjAddr: 0x2A38, symBinAddr: 0xBEF8, symSize: 0x128 }
+  - { offset: 0x15CE32, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData hash]', symObjAddr: 0x2B60, symBinAddr: 0xC020, symSize: 0x84 }
+  - { offset: 0x15CE97, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData description]', symObjAddr: 0x2BE4, symBinAddr: 0xC0A4, symSize: 0x8C }
+  - { offset: 0x15CECF, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData assetTracks]', symObjAddr: 0x2C70, symBinAddr: 0xC130, symSize: 0x8 }
+  - { offset: 0x15CF06, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData setAssetTracks:]', symObjAddr: 0x2C78, symBinAddr: 0xC138, symSize: 0x8 }
+  - { offset: 0x15CF45, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData mediaSelectionTracks]', symObjAddr: 0x2C80, symBinAddr: 0xC140, symSize: 0x8 }
+  - { offset: 0x15CF7C, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData setMediaSelectionTracks:]', symObjAddr: 0x2C88, symBinAddr: 0xC148, symSize: 0x8 }
+  - { offset: 0x15CFBB, size: 0x8, addend: 0x0, symName: '-[FVPNativeVideoTrackData .cxx_destruct]', symObjAddr: 0x2C90, symBinAddr: 0xC150, symSize: 0x30 }
+  - { offset: 0x15CFEF, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayerInstanceMessagesPigeonCodecReader readValueOfType:]', symObjAddr: 0x2CC0, symBinAddr: 0xC180, symSize: 0xD4 }
+  - { offset: 0x15D038, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayerInstanceMessagesPigeonCodecWriter writeValue:]', symObjAddr: 0x2D94, symBinAddr: 0xC254, symSize: 0x12C }
+  - { offset: 0x15D07D, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayerInstanceMessagesPigeonCodecReaderWriter writerWithData:]', symObjAddr: 0x2EC0, symBinAddr: 0xC380, symSize: 0x4C }
+  - { offset: 0x15D0C2, size: 0x8, addend: 0x0, symName: '-[FVPVideoPlayerInstanceMessagesPigeonCodecReaderWriter readerWithData:]', symObjAddr: 0x2F0C, symBinAddr: 0xC3CC, symSize: 0x4C }
+  - { offset: 0x15D134, size: 0x8, addend: 0x0, symName: _FVPGetVideoPlayerInstanceMessagesCodec.cold.1, symObjAddr: 0x46F8, symBinAddr: 0x18000, symSize: 0x14 }
+  - { offset: 0x15D150, size: 0x8, addend: 0x0, symName: _FVPGetVideoPlayerInstanceMessagesCodec.cold.1, symObjAddr: 0x46F8, symBinAddr: 0x18000, symSize: 0x14 }
+  - { offset: 0x15D163, size: 0x8, addend: 0x0, symName: ___FVPGetVideoPlayerInstanceMessagesCodec_block_invoke, symObjAddr: 0x2F88, symBinAddr: 0xC448, symSize: 0x58 }
+  - { offset: 0x15D1AC, size: 0x8, addend: 0x0, symName: _SetUpFVPVideoPlayerInstanceApi, symObjAddr: 0x2FE0, symBinAddr: 0xC4A0, symSize: 0xC }
+  - { offset: 0x15D201, size: 0x8, addend: 0x0, symName: _SetUpFVPVideoPlayerInstanceApiWithSuffix, symObjAddr: 0x2FEC, symBinAddr: 0xC4AC, symSize: 0xAE0 }
+  - { offset: 0x15D4A2, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke, symObjAddr: 0x3ACC, symBinAddr: 0xCF8C, symSize: 0xE0 }
+  - { offset: 0x15D593, size: 0x8, addend: 0x0, symName: _wrapResult, symObjAddr: 0x3BAC, symBinAddr: 0xD06C, symSize: 0x1EC }
+  - { offset: 0x15D5CE, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke.154, symObjAddr: 0x3DA8, symBinAddr: 0xD258, symSize: 0xE0 }
+  - { offset: 0x15D6BF, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_2, symObjAddr: 0x3E88, symBinAddr: 0xD338, symSize: 0xE0 }
+  - { offset: 0x15D7B0, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_3, symObjAddr: 0x3F68, symBinAddr: 0xD418, symSize: 0x94 }
+  - { offset: 0x15D863, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_4, symObjAddr: 0x3FFC, symBinAddr: 0xD4AC, symSize: 0xA8 }
+  - { offset: 0x15D928, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_5, symObjAddr: 0x40A4, symBinAddr: 0xD554, symSize: 0xC4 }
+  - { offset: 0x15D9D5, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_6, symObjAddr: 0x4168, symBinAddr: 0xD618, symSize: 0x44 }
+  - { offset: 0x15DA5C, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke.166, symObjAddr: 0x41BC, symBinAddr: 0xD65C, symSize: 0x94 }
+  - { offset: 0x15DB0F, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_2.169, symObjAddr: 0x4250, symBinAddr: 0xD6F0, symSize: 0x94 }
+  - { offset: 0x15DBC2, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_3.172, symObjAddr: 0x42E4, symBinAddr: 0xD784, symSize: 0xA8 }
+  - { offset: 0x15DC87, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_4.175, symObjAddr: 0x438C, symBinAddr: 0xD82C, symSize: 0xE0 }
+  - { offset: 0x15DD78, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_5.178, symObjAddr: 0x446C, symBinAddr: 0xD90C, symSize: 0x84 }
+  - { offset: 0x15DDD4, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_6.179, symObjAddr: 0x44F0, symBinAddr: 0xD990, symSize: 0x48 }
+  - { offset: 0x15DE6E, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke.183, symObjAddr: 0x4538, symBinAddr: 0xD9D8, symSize: 0xE0 }
+  - { offset: 0x15DF5F, size: 0x8, addend: 0x0, symName: ___SetUpFVPVideoPlayerInstanceApiWithSuffix_block_invoke_2.186, symObjAddr: 0x4618, symBinAddr: 0xDAB8, symSize: 0xE0 }
+  - { offset: 0x15E84E, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryC6create9withFrame14viewIdentifier9argumentsSo015FlutterPlatformF0_pSo6CGRectV_s5Int64VypSgtFTo', symObjAddr: 0x0, symBinAddr: 0xDB98, symSize: 0x80 }
+  - { offset: 0x15E981, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryCfETo', symObjAddr: 0x120, symBinAddr: 0xDCB8, symSize: 0x3C }
+  - { offset: 0x15E9B0, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC04nextE10Identifier33_3A1920214884E1F244F5997B62512ADCLLs5Int64Vvpfi', symObjAddr: 0x15C, symBinAddr: 0xDCF4, symSize: 0x8 }
+  - { offset: 0x15E9C8, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC19playersByIdentifierSDys5Int64VSo08FVPVideoE0CGvpfi', symObjAddr: 0x164, symBinAddr: 0xDCFC, symSize: 0xC }
+  - { offset: 0x15E9E4, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC19playersByIdentifierSDys5Int64VSo08FVPVideoE0CGvpfi', symObjAddr: 0x164, symBinAddr: 0xDCFC, symSize: 0xC }
+  - { offset: 0x15EB1C, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryCMa', symObjAddr: 0x750, symBinAddr: 0xE264, symSize: 0x20 }
+  - { offset: 0x15EB30, size: 0x8, addend: 0x0, symName: '_$sypSgWOh', symObjAddr: 0x770, symBinAddr: 0xE284, symSize: 0x48 }
+  - { offset: 0x15EB44, size: 0x8, addend: 0x0, symName: ___swift_instantiateConcreteTypeFromMangledNameV2, symObjAddr: 0x7B8, symBinAddr: 0xE2CC, symSize: 0x44 }
+  - { offset: 0x15EB58, size: 0x8, addend: 0x0, symName: '_$sypSgWOc', symObjAddr: 0x7FC, symBinAddr: 0xE310, symSize: 0x50 }
+  - { offset: 0x15EB6C, size: 0x8, addend: 0x0, symName: '_$sypWOb', symObjAddr: 0x84C, symBinAddr: 0xE360, symSize: 0x10 }
+  - { offset: 0x15EBE3, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaMa', symObjAddr: 0x95C, symBinAddr: 0xE470, symSize: 0x50 }
+  - { offset: 0x15EBF7, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryas20_SwiftNewtypeWrapperSCSYWb', symObjAddr: 0x9AC, symBinAddr: 0xE4C0, symSize: 0x24 }
+  - { offset: 0x15EC0B, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryas20_SwiftNewtypeWrapperSCs35_HasCustomAnyHashableRepresentationPWb', symObjAddr: 0x9D0, symBinAddr: 0xE4E4, symSize: 0x24 }
+  - { offset: 0x15EC1F, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaSHSCSQWb', symObjAddr: 0x9F4, symBinAddr: 0xE508, symSize: 0x24 }
+  - { offset: 0x15ECB1, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryas21_ObjectiveCBridgeableSCsACP09_bridgeToD1C01_D5CTypeQzyFTW', symObjAddr: 0x1DC, symBinAddr: 0xDD08, symSize: 0x8 }
+  - { offset: 0x15ED2D, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryas21_ObjectiveCBridgeableSCsACP016_forceBridgeFromD1C_6resulty01_D5CTypeQz_xSgztFZTW', symObjAddr: 0x1E4, symBinAddr: 0xDD10, symSize: 0x74 }
+  - { offset: 0x15EDE1, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryas21_ObjectiveCBridgeableSCsACP024_conditionallyBridgeFromD1C_6resultSb01_D5CTypeQz_xSgztFZTW', symObjAddr: 0x258, symBinAddr: 0xDD84, symSize: 0x7C }
+  - { offset: 0x15EE8F, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryas21_ObjectiveCBridgeableSCsACP026_unconditionallyBridgeFromD1Cyx01_D5CTypeQzSgFZTW', symObjAddr: 0x2D4, symBinAddr: 0xDE00, symSize: 0x40 }
+  - { offset: 0x15EF14, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaSHSCSH9hashValueSivgTW', symObjAddr: 0x320, symBinAddr: 0xDE40, symSize: 0x38 }
+  - { offset: 0x15EF92, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaSHSCSH4hash4intoys6HasherVz_tFTW', symObjAddr: 0x358, symBinAddr: 0xDE78, symSize: 0x40 }
+  - { offset: 0x15F010, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaSHSCSH13_rawHashValue4seedS2i_tFTW', symObjAddr: 0x398, symBinAddr: 0xDEB8, symSize: 0x70 }
+  - { offset: 0x15F08E, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaSQSCSQ2eeoiySbx_xtFZTW', symObjAddr: 0x480, symBinAddr: 0xDF94, symSize: 0x84 }
+  - { offset: 0x15F138, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryas35_HasCustomAnyHashableRepresentationSCsACP03_toefG0s0fG0VSgyFTW', symObjAddr: 0x504, symBinAddr: 0xE018, symSize: 0x6C }
+  - { offset: 0x15F184, size: 0x8, addend: 0x0, symName: '_$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfCs5Int64V_So14FVPVideoPlayerCTt0g5Tf4g_n', symObjAddr: 0x64C, symBinAddr: 0xE160, symSize: 0x104 }
+  - { offset: 0x15F2C1, size: 0x8, addend: 0x0, symName: '_$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfCSS_SDyS2SGTt0g5Tf4g_n', symObjAddr: 0x85C, symBinAddr: 0xE370, symSize: 0x100 }
+  - { offset: 0x15F40C, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryC6create9withFrame14viewIdentifier9argumentsSo015FlutterPlatformF0_pSo6CGRectV_s5Int64VypSgtFTo', symObjAddr: 0x0, symBinAddr: 0xDB98, symSize: 0x80 }
+  - { offset: 0x15F453, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryC15createArgsCodecSo014FlutterMessageJ0_So8NSObjectpyFTo', symObjAddr: 0x80, symBinAddr: 0xDC18, symSize: 0x40 }
+  - { offset: 0x15F4A2, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryCACycfcTo', symObjAddr: 0xC0, symBinAddr: 0xDC58, symSize: 0x2C }
+  - { offset: 0x15F501, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryCfD', symObjAddr: 0xEC, symBinAddr: 0xDC84, symSize: 0x34 }
+  - { offset: 0x15F5DC, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaSYSCSY8rawValuexSg03RawE0Qz_tcfCTW', symObjAddr: 0x414, symBinAddr: 0xDF28, symSize: 0x44 }
+  - { offset: 0x15F606, size: 0x8, addend: 0x0, symName: '_$sSo22AVAudioSessionCategoryaSYSCSY8rawValue03RawE0QzvgTW', symObjAddr: 0x458, symBinAddr: 0xDF6C, symSize: 0x28 }
+  - { offset: 0x15F6F2, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation22NativeVideoViewFactoryC6create9withFrame14viewIdentifier9argumentsSo015FlutterPlatformF0_pSo6CGRectV_s5Int64VypSgtFTf4ddnn_n', symObjAddr: 0x570, symBinAddr: 0xE084, symSize: 0xDC }
+  - { offset: 0x15FA04, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation20DefaultAssetProviderCfETo', symObjAddr: 0x304, symBinAddr: 0xE870, symSize: 0x10 }
+  - { offset: 0x15FD67, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation27upgradeAudioSessionCategory33_3A1920214884E1F244F5997B62512ADCLL7session09requestedG07options12clearOptionsySo010FVPAVAudioF0_p_So07AVAudiofG0aSo0tfgR0VALtF', symObjAddr: 0x7C4, symBinAddr: 0xED30, symSize: 0x370 }
+  - { offset: 0x1602E4, size: 0x8, addend: 0x0, symName: '_$sIeg_IeyB_TR', symObjAddr: 0x1714, symBinAddr: 0xFC80, symSize: 0x2C }
+  - { offset: 0x16036A, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginCfETo', symObjAddr: 0x1A4C, symBinAddr: 0xFF84, symSize: 0x88 }
+  - { offset: 0x1603DB, size: 0x8, addend: 0x0, symName: '_$ss22__RawDictionaryStorageC4findys10_HashTableV6BucketV6bucket_Sb5foundtxSHRzlFs5Int64V_Tg5', symObjAddr: 0x1D3C, symBinAddr: 0x10274, symSize: 0x30 }
+  - { offset: 0x160408, size: 0x8, addend: 0x0, symName: '_$ss22__RawDictionaryStorageC4findys10_HashTableV6BucketV6bucket_Sb5foundtxSHRzlFSS_Tg5', symObjAddr: 0x1D6C, symBinAddr: 0x102A4, symSize: 0x64 }
+  - { offset: 0x160461, size: 0x8, addend: 0x0, symName: '_$ss22__RawDictionaryStorageC4find_9hashValues10_HashTableV6BucketV6bucket_Sb5foundtx_SitSHRzlFs5Int64V_Tg5', symObjAddr: 0x1E14, symBinAddr: 0x10308, symSize: 0x6C }
+  - { offset: 0x16048E, size: 0x8, addend: 0x0, symName: '_$ss22__RawDictionaryStorageC4find_9hashValues10_HashTableV6BucketV6bucket_Sb5foundtx_SitSHRzlFSS_Tg5', symObjAddr: 0x1E80, symBinAddr: 0x10374, symSize: 0xB4 }
+  - { offset: 0x160506, size: 0x8, addend: 0x0, symName: '_$sSD8_VariantV11removeValue6forKeyq_Sgx_tFs5Int64V_So14FVPVideoPlayerCTg5', symObjAddr: 0x1F34, symBinAddr: 0x10428, symSize: 0x84 }
+  - { offset: 0x16059E, size: 0x8, addend: 0x0, symName: '_$ss17_NativeDictionaryV8setValue_6forKey8isUniqueyq_n_xSbtFs5Int64V_So14FVPVideoPlayerCTg5', symObjAddr: 0x1FB8, symBinAddr: 0x104AC, symSize: 0x138 }
+  - { offset: 0x160674, size: 0x8, addend: 0x0, symName: '_$ss17_NativeDictionaryV4copyyyFs5Int64V_So14FVPVideoPlayerCTg5', symObjAddr: 0x20F0, symBinAddr: 0x105E4, symSize: 0x158 }
+  - { offset: 0x16073A, size: 0x8, addend: 0x0, symName: '_$ss17_NativeDictionaryV20_copyOrMoveAndResize8capacity12moveElementsySi_SbtFs5Int64V_So14FVPVideoPlayerCTg5', symObjAddr: 0x2248, symBinAddr: 0x1073C, symSize: 0x26C }
+  - { offset: 0x160837, size: 0x8, addend: 0x0, symName: '_$ss17_NativeDictionaryV7_delete2atys10_HashTableV6BucketV_tFs5Int64V_So14FVPVideoPlayerCTg5', symObjAddr: 0x24B4, symBinAddr: 0x109A8, symSize: 0x16C }
+  - { offset: 0x160919, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation25DefaultDisplayLinkFactoryCMa', symObjAddr: 0x2A6C, symBinAddr: 0x10F1C, symSize: 0x20 }
+  - { offset: 0x16092D, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation20DefaultAssetProviderCMa', symObjAddr: 0x2A8C, symBinAddr: 0x10F3C, symSize: 0x20 }
+  - { offset: 0x160941, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginCMa', symObjAddr: 0x2AAC, symBinAddr: 0x10F5C, symSize: 0x20 }
+  - { offset: 0x160955, size: 0x8, addend: 0x0, symName: '_$sSo22FlutterPluginRegistrar_pSgXwWOh', symObjAddr: 0x2ACC, symBinAddr: 0x10F7C, symSize: 0x24 }
+  - { offset: 0x1609AB, size: 0x8, addend: 0x0, symName: '_$sSh21_nonEmptyArrayLiteralShyxGSayxG_tcfCSo22AVAudioSessionCategorya_Tt0g5Tf4g_n', symObjAddr: 0x2AF0, symBinAddr: 0x10FA0, symSize: 0x1F4 }
+  - { offset: 0x160BA7, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC09configureE033_3A1920214884E1F244F5997B62512ADCLL_19extraDisposeHandlers5Int64VSo08FVPVideoE0C_yycSgtFyycfU_TA', symObjAddr: 0x2D44, symBinAddr: 0x111F4, symSize: 0x10 }
+  - { offset: 0x160BBB, size: 0x8, addend: 0x0, symName: _block_copy_helper, symObjAddr: 0x2D54, symBinAddr: 0x11204, symSize: 0x10 }
+  - { offset: 0x160BCF, size: 0x8, addend: 0x0, symName: _block_destroy_helper, symObjAddr: 0x2D64, symBinAddr: 0x11214, symSize: 0x8 }
+  - { offset: 0x160BE3, size: 0x8, addend: 0x0, symName: '_$sIeg_SgWOy', symObjAddr: 0x2D6C, symBinAddr: 0x1121C, symSize: 0x10 }
+  - { offset: 0x160BF7, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation11PigeonErrorCACs0E0AAWl', symObjAddr: 0x2DBC, symBinAddr: 0x1126C, symSize: 0x44 }
+  - { offset: 0x160C0B, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC013createTextureE07optionsAA0hE3IdsVAA15CreationOptionsV_tKFyycfU_TA', symObjAddr: 0x2E54, symBinAddr: 0x112F4, symSize: 0x10 }
+  - { offset: 0x160C3D, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC013createTextureE07optionsAA0hE3IdsVAA15CreationOptionsV_tKFyycfU0_TA', symObjAddr: 0x2E88, symBinAddr: 0x11328, symSize: 0x8 }
+  - { offset: 0x160C51, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC8register4withySo07FlutterF9Registrar_p_tFZSo08FVPVideoE0CSgs5Int64VcfU_TA', symObjAddr: 0x2E90, symBinAddr: 0x11330, symSize: 0x8 }
+  - { offset: 0x160C65, size: 0x8, addend: 0x0, symName: ___swift_mutable_project_boxed_opaque_existential_1, symObjAddr: 0x2E98, symBinAddr: 0x11338, symSize: 0x28 }
+  - { offset: 0x160C79, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation18DisplayLinkFactory_pWOc', symObjAddr: 0x2EC0, symBinAddr: 0x11360, symSize: 0x44 }
+  - { offset: 0x160C94, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation25DefaultDisplayLinkFactoryCfD', symObjAddr: 0x0, symBinAddr: 0xE56C, symSize: 0x10 }
+  - { offset: 0x160F72, size: 0x8, addend: 0x0, symName: '_$ss17_dictionaryUpCastySDyq0_q1_GSDyxq_GSHRzSHR0_r2_lFSS_SDyS2SGSSypTg5', symObjAddr: 0x1740, symBinAddr: 0xFCAC, symSize: 0x25C }
+  - { offset: 0x1610E7, size: 0x8, addend: 0x0, symName: '_$sSh10isDisjoint4withSbShyxG_tFSo22AVAudioSessionCategorya_Tg5', symObjAddr: 0x1AD4, symBinAddr: 0x1000C, symSize: 0x268 }
+  - { offset: 0x161388, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation20DefaultAssetProviderC9lookupKey03forE0SSSgSS_tF', symObjAddr: 0x10, symBinAddr: 0xE57C, symSize: 0xA8 }
+  - { offset: 0x1613D7, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation20DefaultAssetProviderC9lookupKey03forE0SSSgSS_tFTo', symObjAddr: 0xB8, symBinAddr: 0xE624, symSize: 0x90 }
+  - { offset: 0x1613EB, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation20DefaultAssetProviderC9lookupKey03forE011fromPackageSSSgSS_SStF', symObjAddr: 0x148, symBinAddr: 0xE6B4, symSize: 0xD4 }
+  - { offset: 0x161430, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation20DefaultAssetProviderC9lookupKey03forE011fromPackageSSSgSS_SStFTo', symObjAddr: 0x21C, symBinAddr: 0xE788, symSize: 0xBC }
+  - { offset: 0x16145D, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation20DefaultAssetProviderCACycfcTo', symObjAddr: 0x2D8, symBinAddr: 0xE844, symSize: 0x2C }
+  - { offset: 0x16151E, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC8register4withySo07FlutterF9Registrar_p_tFZ', symObjAddr: 0x314, symBinAddr: 0xE880, symSize: 0x4 }
+  - { offset: 0x161532, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC8register4withySo07FlutterF9Registrar_p_tFZSo08FVPVideoE0CSgs5Int64VcfU_', symObjAddr: 0x318, symBinAddr: 0xE884, symSize: 0xBC }
+  - { offset: 0x1615A1, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC8register4withySo07FlutterF9Registrar_p_tFZTo', symObjAddr: 0x3D4, symBinAddr: 0xE940, symSize: 0x30 }
+  - { offset: 0x1615E6, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC16detachFromEngine3forySo07FlutterF9Registrar_p_tF', symObjAddr: 0x404, symBinAddr: 0xE970, symSize: 0x1E4 }
+  - { offset: 0x16171E, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC16detachFromEngine3forySo07FlutterF9Registrar_p_tFTo', symObjAddr: 0x5E8, symBinAddr: 0xEB54, symSize: 0x48 }
+  - { offset: 0x161732, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC10initializeyyKF', symObjAddr: 0x630, symBinAddr: 0xEB9C, symSize: 0x194 }
+  - { offset: 0x161B71, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC0B4Item33_3A1920214884E1F244F5997B62512ADCLL4withSo011FVPAVPlayerG0_pAA15CreationOptionsV_tKF', symObjAddr: 0xB34, symBinAddr: 0xF0A0, symSize: 0x33C }
+  - { offset: 0x161D5D, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC09configureE033_3A1920214884E1F244F5997B62512ADCLL_19extraDisposeHandlers5Int64VSo08FVPVideoE0C_yycSgtF', symObjAddr: 0xE70, symBinAddr: 0xF3DC, symSize: 0x2A4 }
+  - { offset: 0x161F16, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC09configureE033_3A1920214884E1F244F5997B62512ADCLL_19extraDisposeHandlers5Int64VSo08FVPVideoE0C_yycSgtFyycfU_', symObjAddr: 0x1610, symBinAddr: 0xFB7C, symSize: 0x104 }
+  - { offset: 0x162017, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC013createTextureE07optionsAA0hE3IdsVAA15CreationOptionsV_tKF', symObjAddr: 0x1114, symBinAddr: 0xF680, symSize: 0x23C }
+  - { offset: 0x162178, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC013createTextureE07optionsAA0hE3IdsVAA15CreationOptionsV_tKFyycfU0_', symObjAddr: 0x1350, symBinAddr: 0xF8BC, symSize: 0x8C }
+  - { offset: 0x1621CA, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC15fileURLForAsset4name7packageSSSgSS_AGtKF', symObjAddr: 0x13DC, symBinAddr: 0xF948, symSize: 0x234 }
+  - { offset: 0x162258, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginCACycfC', symObjAddr: 0x199C, symBinAddr: 0xFF08, symSize: 0x20 }
+  - { offset: 0x16226C, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginCACycfc', symObjAddr: 0x19BC, symBinAddr: 0xFF28, symSize: 0x2C }
+  - { offset: 0x1622CA, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginCACycfcTo', symObjAddr: 0x19E8, symBinAddr: 0xFF54, symSize: 0x2C }
+  - { offset: 0x16242D, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC9registrarACSo07FlutterF9Registrar_p_tcfCTf4gd_n', symObjAddr: 0x2620, symBinAddr: 0x10B14, symSize: 0x264 }
+  - { offset: 0x162634, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation17VideoPlayerPluginC8register4withySo07FlutterF9Registrar_p_tFZTf4nd_n', symObjAddr: 0x2884, symBinAddr: 0x10D78, symSize: 0x1A4 }
+  - { offset: 0x162838, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation36VideoPlayerPluginMessagesPigeonCodecC6sharedACvpZ', symObjAddr: 0x1A430, symBinAddr: 0x30DB8, symSize: 0x0 }
+  - { offset: 0x16288B, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation11PigeonErrorCMa', symObjAddr: 0x44, symBinAddr: 0x113F4, symSize: 0x20 }
+  - { offset: 0x1628CB, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation9wrapError33_5A920D605B7F7B4A094161A1ED2EBCA9LLySayypSgGypF', symObjAddr: 0x74, symBinAddr: 0x11424, symSize: 0x414 }
+  - { offset: 0x162BBA, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation10nilOrValue33_5A920D605B7F7B4A094161A1ED2EBCA9LLyxSgypSglFyp_Tg5', symObjAddr: 0xF94, symBinAddr: 0x12344, symSize: 0xFC }
+  - { offset: 0x162BE9, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation10nilOrValue33_5A920D605B7F7B4A094161A1ED2EBCA9LLyxSgypSglFSS_Tg5', symObjAddr: 0x1090, symBinAddr: 0x12440, symSize: 0x118 }
+  - { offset: 0x1631DF, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecReader33_5A920D605B7F7B4A094161A1ED2EBCA9LLCMa', symObjAddr: 0x24A0, symBinAddr: 0x13850, symSize: 0x20 }
+  - { offset: 0x1631F3, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecWriter33_5A920D605B7F7B4A094161A1ED2EBCA9LLCMa', symObjAddr: 0x28BC, symBinAddr: 0x13C6C, symSize: 0x20 }
+  - { offset: 0x163207, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation48VideoPlayerPluginMessagesPigeonCodecReaderWriter33_5A920D605B7F7B4A094161A1ED2EBCA9LLCMa', symObjAddr: 0x29CC, symBinAddr: 0x13D7C, symSize: 0x20 }
+  - { offset: 0x16321B, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation36VideoPlayerPluginMessagesPigeonCodecC6shared_WZ', symObjAddr: 0x29EC, symBinAddr: 0x13D9C, symSize: 0x70 }
+  - { offset: 0x163263, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation36VideoPlayerPluginMessagesPigeonCodecCfETo', symObjAddr: 0x2AE4, symBinAddr: 0x13E94, symSize: 0x4 }
+  - { offset: 0x163290, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation36VideoPlayerPluginMessagesPigeonCodecCMa', symObjAddr: 0x2AE8, symBinAddr: 0x13E98, symSize: 0x20 }
+  - { offset: 0x1634A5, size: 0x8, addend: 0x0, symName: '_$sypSgAAIegn_Iegng_yXlSgABIeyBy_IeyByy_TR', symObjAddr: 0x2C50, symBinAddr: 0x14000, symSize: 0xDC }
+  - { offset: 0x1634BD, size: 0x8, addend: 0x0, symName: '_$syXlSgIeyBy_ypSgIegn_TR', symObjAddr: 0x2D2C, symBinAddr: 0x140DC, symSize: 0xF0 }
+  - { offset: 0x1634D5, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupCMa', symObjAddr: 0x3764, symBinAddr: 0x14B04, symSize: 0x20 }
+  - { offset: 0x1634E9, size: 0x8, addend: 0x0, symName: '_$s10Foundation4DataV15_RepresentationOWOe', symObjAddr: 0x3784, symBinAddr: 0x14B24, symSize: 0x40 }
+  - { offset: 0x1634FD, size: 0x8, addend: 0x0, symName: '_$sypWOc', symObjAddr: 0x37C4, symBinAddr: 0x14B64, symSize: 0x3C }
+  - { offset: 0x163523, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation26AVFoundationVideoPlayerApi_pWOb', symObjAddr: 0x45DC, symBinAddr: 0x15928, symSize: 0x18 }
+  - { offset: 0x163537, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU3_TA', symObjAddr: 0x467C, symBinAddr: 0x15964, symSize: 0x8 }
+  - { offset: 0x16354B, size: 0x8, addend: 0x0, symName: _block_copy_helper, symObjAddr: 0x4684, symBinAddr: 0x1596C, symSize: 0x10 }
+  - { offset: 0x16355F, size: 0x8, addend: 0x0, symName: _block_destroy_helper, symObjAddr: 0x4694, symBinAddr: 0x1597C, symSize: 0x8 }
+  - { offset: 0x163573, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU2_TA', symObjAddr: 0x469C, symBinAddr: 0x15984, symSize: 0x8 }
+  - { offset: 0x163587, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU1_TA', symObjAddr: 0x46A4, symBinAddr: 0x1598C, symSize: 0x8 }
+  - { offset: 0x16359B, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU0_TA', symObjAddr: 0x46AC, symBinAddr: 0x15994, symSize: 0x8 }
+  - { offset: 0x1635AF, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU_TA', symObjAddr: 0x46B4, symBinAddr: 0x1599C, symSize: 0x8 }
+  - { offset: 0x1635C3, size: 0x8, addend: 0x0, symName: ___swift_allocate_boxed_opaque_existential_0, symObjAddr: 0x46E0, symBinAddr: 0x159C8, symSize: 0x3C }
+  - { offset: 0x1635D7, size: 0x8, addend: 0x0, symName: '_$syXlSgIeyBy_ypSgIegn_TRTA', symObjAddr: 0x4788, symBinAddr: 0x15A70, symSize: 0x8 }
+  - { offset: 0x1635EB, size: 0x8, addend: 0x0, symName: ___swift_memcpy16_8, symObjAddr: 0x47D0, symBinAddr: 0x15AB8, symSize: 0xC }
+  - { offset: 0x1635FF, size: 0x8, addend: 0x0, symName: ___swift_noop_void_return, symObjAddr: 0x47DC, symBinAddr: 0x15AC4, symSize: 0x4 }
+  - { offset: 0x163613, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVwet', symObjAddr: 0x47E0, symBinAddr: 0x15AC8, symSize: 0x20 }
+  - { offset: 0x163627, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVwst', symObjAddr: 0x4800, symBinAddr: 0x15AE8, symSize: 0x28 }
+  - { offset: 0x16363B, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVMa', symObjAddr: 0x4828, symBinAddr: 0x15B10, symSize: 0x10 }
+  - { offset: 0x16364F, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVwxx', symObjAddr: 0x483C, symBinAddr: 0x15B24, symSize: 0x28 }
+  - { offset: 0x163663, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVwca', symObjAddr: 0x48A0, symBinAddr: 0x15B88, symSize: 0x64 }
+  - { offset: 0x163677, size: 0x8, addend: 0x0, symName: ___swift_memcpy24_8, symObjAddr: 0x4904, symBinAddr: 0x15BEC, symSize: 0x14 }
+  - { offset: 0x16368B, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVwta', symObjAddr: 0x4918, symBinAddr: 0x15C00, symSize: 0x44 }
+  - { offset: 0x16369F, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVwet', symObjAddr: 0x495C, symBinAddr: 0x15C44, symSize: 0x48 }
+  - { offset: 0x1636B3, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVwst', symObjAddr: 0x49A4, symBinAddr: 0x15C8C, symSize: 0x40 }
+  - { offset: 0x1636C7, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVMa', symObjAddr: 0x49E4, symBinAddr: 0x15CCC, symSize: 0x10 }
+  - { offset: 0x1636DB, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVMa', symObjAddr: 0x49F4, symBinAddr: 0x15CDC, symSize: 0x10 }
+  - { offset: 0x1636EF, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVSHAASQWb', symObjAddr: 0x4A04, symBinAddr: 0x15CEC, symSize: 0x4 }
+  - { offset: 0x163703, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVACSQAAWl', symObjAddr: 0x4A08, symBinAddr: 0x15CF0, symSize: 0x40 }
+  - { offset: 0x163717, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVSHAASQWb', symObjAddr: 0x4A48, symBinAddr: 0x15D30, symSize: 0x4 }
+  - { offset: 0x16372B, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVACSQAAWl', symObjAddr: 0x4A4C, symBinAddr: 0x15D34, symSize: 0x40 }
+  - { offset: 0x16373F, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVSHAASQWb', symObjAddr: 0x4A8C, symBinAddr: 0x15D74, symSize: 0x4 }
+  - { offset: 0x163753, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVACSQAAWl', symObjAddr: 0x4A90, symBinAddr: 0x15D78, symSize: 0x40 }
+  - { offset: 0x163767, size: 0x8, addend: 0x0, symName: '_$ss11AnyHashableVWOh', symObjAddr: 0x4AD0, symBinAddr: 0x15DB8, symSize: 0x34 }
+  - { offset: 0x16377B, size: 0x8, addend: 0x0, symName: '_$ss11AnyHashableVWOc', symObjAddr: 0x4B04, symBinAddr: 0x15DEC, symSize: 0x3C }
+  - { offset: 0x1637CA, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation11PigeonErrorCfD', symObjAddr: 0x0, symBinAddr: 0x113B0, symSize: 0x44 }
+  - { offset: 0x163810, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation11PigeonErrorCs0E0AAsADP7_domainSSvgTW', symObjAddr: 0x64, symBinAddr: 0x11414, symSize: 0x4 }
+  - { offset: 0x16382C, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation11PigeonErrorCs0E0AAsADP5_codeSivgTW', symObjAddr: 0x68, symBinAddr: 0x11418, symSize: 0x4 }
+  - { offset: 0x163848, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation11PigeonErrorCs0E0AAsADP9_userInfoyXlSgvgTW', symObjAddr: 0x6C, symBinAddr: 0x1141C, symSize: 0x4 }
+  - { offset: 0x163864, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation11PigeonErrorCs0E0AAsADP19_getEmbeddedNSErroryXlSgyFTW', symObjAddr: 0x70, symBinAddr: 0x11420, symSize: 0x4 }
+  - { offset: 0x163B28, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVSHAASH13_rawHashValue4seedS2i_tFTW', symObjAddr: 0x18D0, symBinAddr: 0x12C80, symSize: 0x88 }
+  - { offset: 0x163BEA, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVSHAASH13_rawHashValue4seedS2i_tFTW', symObjAddr: 0x1C14, symBinAddr: 0x12FC4, symSize: 0x54 }
+  - { offset: 0x163C55, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVSHAASH13_rawHashValue4seedS2i_tFTW', symObjAddr: 0x1F28, symBinAddr: 0x132D8, symSize: 0xBC }
+  - { offset: 0x163E41, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation39VideoPlayerPluginMessagesPigeonInternalO10deepEqualsySbypSg_AEtFZ', symObjAddr: 0x488, symBinAddr: 0x11838, symSize: 0xB0C }
+  - { offset: 0x16434C, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation39VideoPlayerPluginMessagesPigeonInternalO8deepHash5value6hasheryypSg_s6HasherVztFZ', symObjAddr: 0x11A8, symBinAddr: 0x12558, symSize: 0x584 }
+  - { offset: 0x1647E5, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsV11descriptionSSvg', symObjAddr: 0x172C, symBinAddr: 0x12ADC, symSize: 0xA0 }
+  - { offset: 0x1648E9, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVSHAASH9hashValueSivgTW', symObjAddr: 0x17CC, symBinAddr: 0x12B7C, symSize: 0x8C }
+  - { offset: 0x1649AE, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVSHAASH4hash4intoys6HasherVz_tFTW', symObjAddr: 0x1858, symBinAddr: 0x12C08, symSize: 0x78 }
+  - { offset: 0x164A21, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVs23CustomStringConvertibleAAsADP11descriptionSSvgTW', symObjAddr: 0x1958, symBinAddr: 0x12D08, symSize: 0x8 }
+  - { offset: 0x164A48, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31PlatformVideoViewCreationParamsVSQAASQ2eeoiySbx_xtFZTW', symObjAddr: 0x1960, symBinAddr: 0x12D10, symSize: 0x88 }
+  - { offset: 0x164A72, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsV4hash4intoys6HasherVz_tF', symObjAddr: 0x19E8, symBinAddr: 0x12D98, symSize: 0xE0 }
+  - { offset: 0x164AD4, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsV11descriptionSSvg', symObjAddr: 0x1AC8, symBinAddr: 0x12E78, symSize: 0xE8 }
+  - { offset: 0x164C5A, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVSHAASH9hashValueSivgTW', symObjAddr: 0x1BB0, symBinAddr: 0x12F60, symSize: 0x58 }
+  - { offset: 0x164CE1, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVSHAASH4hash4intoys6HasherVz_tFTW', symObjAddr: 0x1C08, symBinAddr: 0x12FB8, symSize: 0xC }
+  - { offset: 0x164CF5, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVs23CustomStringConvertibleAAsADP11descriptionSSvgTW', symObjAddr: 0x1C68, symBinAddr: 0x13018, symSize: 0xC }
+  - { offset: 0x164D1C, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsVSQAASQ2eeoiySbx_xtFZTW', symObjAddr: 0x1C74, symBinAddr: 0x13024, symSize: 0x1C }
+  - { offset: 0x164D46, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsV4hash4intoys6HasherVz_tF', symObjAddr: 0x1C90, symBinAddr: 0x13040, symSize: 0xB8 }
+  - { offset: 0x164DB0, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsV11descriptionSSvg', symObjAddr: 0x1D48, symBinAddr: 0x130F8, symSize: 0x10C }
+  - { offset: 0x164F47, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsV9hashValueSivg', symObjAddr: 0x1E54, symBinAddr: 0x13204, symSize: 0xC4 }
+  - { offset: 0x165008, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVSHAASH9hashValueSivgTW', symObjAddr: 0x1F18, symBinAddr: 0x132C8, symSize: 0x8 }
+  - { offset: 0x16501C, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVSHAASH4hash4intoys6HasherVz_tFTW', symObjAddr: 0x1F20, symBinAddr: 0x132D0, symSize: 0x8 }
+  - { offset: 0x165030, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVs23CustomStringConvertibleAAsADP11descriptionSSvgTW', symObjAddr: 0x1FE4, symBinAddr: 0x13394, symSize: 0x8 }
+  - { offset: 0x165057, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsVSQAASQ2eeoiySbx_xtFZTW', symObjAddr: 0x1FEC, symBinAddr: 0x1339C, symSize: 0x14 }
+  - { offset: 0x1650B3, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecReader33_5A920D605B7F7B4A094161A1ED2EBCA9LLC9readValue6ofTypeypSgs5UInt8V_tF', symObjAddr: 0x2000, symBinAddr: 0x133B0, symSize: 0x300 }
+  - { offset: 0x1651B8, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecReader33_5A920D605B7F7B4A094161A1ED2EBCA9LLC9readValue6ofTypeypSgs5UInt8V_tFTo', symObjAddr: 0x2300, symBinAddr: 0x136B0, symSize: 0xE0 }
+  - { offset: 0x165235, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecReader33_5A920D605B7F7B4A094161A1ED2EBCA9LLC4dataAD10Foundation4DataV_tcfcTo', symObjAddr: 0x23E0, symBinAddr: 0x13790, symSize: 0xA0 }
+  - { offset: 0x165288, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecWriter33_5A920D605B7F7B4A094161A1ED2EBCA9LLC10writeValueyyypF', symObjAddr: 0x24C0, symBinAddr: 0x13870, symSize: 0x32C }
+  - { offset: 0x165407, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecWriter33_5A920D605B7F7B4A094161A1ED2EBCA9LLC10writeValueyyypFTo', symObjAddr: 0x27EC, symBinAddr: 0x13B9C, symSize: 0x68 }
+  - { offset: 0x165444, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation42VideoPlayerPluginMessagesPigeonCodecWriter33_5A920D605B7F7B4A094161A1ED2EBCA9LLC4dataADSo13NSMutableDataC_tcfcTo', symObjAddr: 0x2854, symBinAddr: 0x13C04, symSize: 0x48 }
+  - { offset: 0x165574, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation48VideoPlayerPluginMessagesPigeonCodecReaderWriter33_5A920D605B7F7B4A094161A1ED2EBCA9LLC6reader4withSo015FlutterStandardJ0C10Foundation4DataV_tFTo', symObjAddr: 0x28DC, symBinAddr: 0x13C8C, symSize: 0x98 }
+  - { offset: 0x1655E2, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation48VideoPlayerPluginMessagesPigeonCodecReaderWriter33_5A920D605B7F7B4A094161A1ED2EBCA9LLC6writer4withSo015FlutterStandardK0CSo13NSMutableDataC_tFTo', symObjAddr: 0x2974, symBinAddr: 0x13D24, symSize: 0x38 }
+  - { offset: 0x165660, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU_', symObjAddr: 0x2B08, symBinAddr: 0x13EB8, symSize: 0x148 }
+  - { offset: 0x1657F2, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU0_', symObjAddr: 0x2E1C, symBinAddr: 0x141CC, symSize: 0x288 }
+  - { offset: 0x1659F4, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU1_', symObjAddr: 0x30A4, symBinAddr: 0x14454, symSize: 0x22C }
+  - { offset: 0x165BA2, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU2_', symObjAddr: 0x32D0, symBinAddr: 0x14680, symSize: 0x1F0 }
+  - { offset: 0x165D00, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZyypSg_yAKctcfU3_', symObjAddr: 0x34C0, symBinAddr: 0x14870, symSize: 0x294 }
+  - { offset: 0x165EFF, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation31AVFoundationVideoPlayerApiSetupC5setUp15binaryMessenger3api20messageChannelSuffixySo013FlutterBinaryL0_p_AA0defG0_pSgSStFZTf4nnnd_n', symObjAddr: 0x3854, symBinAddr: 0x14BA0, symSize: 0x9F4 }
+  - { offset: 0x1664AF, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation39VideoPlayerPluginMessagesPigeonInternalO10doubleHashyySd_s6HasherVztFZTf4nnd_n', symObjAddr: 0x4248, symBinAddr: 0x15594, symSize: 0x68 }
+  - { offset: 0x16653D, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsV8fromListyACSgSayypSgGFZTf4nd_n', symObjAddr: 0x42B0, symBinAddr: 0x155FC, symSize: 0x10C }
+  - { offset: 0x166644, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation15CreationOptionsV2eeoiySbAC_ACtFZTf4nnd_n', symObjAddr: 0x43BC, symBinAddr: 0x15708, symSize: 0x124 }
+  - { offset: 0x166679, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsV8fromListyACSgSayypSgGFZTf4nd_n', symObjAddr: 0x44E0, symBinAddr: 0x1582C, symSize: 0xFC }
+  - { offset: 0x166785, size: 0x8, addend: 0x0, symName: '_$s25video_player_avfoundation16TexturePlayerIdsV2eeoiySbAC_ACtFZTf4nnd_n', symObjAddr: 0x4B40, symBinAddr: 0x15E28, symSize: 0xE8 }
+...

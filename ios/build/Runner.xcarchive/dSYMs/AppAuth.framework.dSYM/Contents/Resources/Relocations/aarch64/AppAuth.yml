@@ -1,0 +1,549 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/imac/Library/Developer/Xcode/DerivedData/Runner-bhqwctegrggyxogjkjbxtxrjmrpg/Build/Intermediates.noindex/ArchiveIntermediates/Runner/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/AppAuth.framework/AppAuth'
+relocations:
+  - { offset: 0x3B1F4, size: 0x8, addend: 0x0, symName: _AppAuthVersionString, symObjAddr: 0x0, symBinAddr: 0x164E0, symSize: 0x0 }
+  - { offset: 0x3B229, size: 0x8, addend: 0x0, symName: _AppAuthVersionNumber, symObjAddr: 0x28, symBinAddr: 0x16508, symSize: 0x0 }
+  - { offset: 0x3B266, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest init]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0xA4 }
+  - { offset: 0x3B2AD, size: 0x8, addend: 0x0, symName: _OIDOAuthorizationRequestCodeChallengeMethodS256, symObjAddr: 0x1450, symBinAddr: 0x201B8, symSize: 0x0 }
+  - { offset: 0x3B49D, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest init]', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0xA4 }
+  - { offset: 0x3B52F, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationRequest isSupportedResponseType:]', symObjAddr: 0xA4, symBinAddr: 0x40A4, symSize: 0x160 }
+  - { offset: 0x3B592, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest initWithConfiguration:clientId:clientSecret:scope:redirectURL:responseType:state:nonce:codeVerifier:codeChallenge:codeChallengeMethod:additionalParameters:]', symObjAddr: 0x204, symBinAddr: 0x4204, symSize: 0x2E8 }
+  - { offset: 0x3B683, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest initWithConfiguration:clientId:clientSecret:scopes:redirectURL:responseType:additionalParameters:]', symObjAddr: 0x4EC, symBinAddr: 0x44EC, symSize: 0x1E0 }
+  - { offset: 0x3B74A, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest initWithConfiguration:clientId:scopes:redirectURL:responseType:additionalParameters:]', symObjAddr: 0x6CC, symBinAddr: 0x46CC, symSize: 0x34 }
+  - { offset: 0x3B7E1, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest initWithConfiguration:clientId:scopes:redirectURL:responseType:nonce:additionalParameters:]', symObjAddr: 0x700, symBinAddr: 0x4700, symSize: 0x1C8 }
+  - { offset: 0x3B8A8, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest copyWithZone:]', symObjAddr: 0x8C8, symBinAddr: 0x48C8, symSize: 0x4 }
+  - { offset: 0x3B8E9, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationRequest supportsSecureCoding]', symObjAddr: 0x8CC, symBinAddr: 0x48CC, symSize: 0x8 }
+  - { offset: 0x3B91C, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest initWithCoder:]', symObjAddr: 0x8D4, symBinAddr: 0x48D4, symSize: 0x378 }
+  - { offset: 0x3BA3A, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest encodeWithCoder:]', symObjAddr: 0xC4C, symBinAddr: 0x4C4C, symSize: 0x124 }
+  - { offset: 0x3BA7F, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest description]', symObjAddr: 0xD70, symBinAddr: 0x4D70, symSize: 0x94 }
+  - { offset: 0x3BAEB, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationRequest generateCodeVerifier]', symObjAddr: 0xE04, symBinAddr: 0x4E04, symSize: 0x10 }
+  - { offset: 0x3BB1F, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationRequest generateState]', symObjAddr: 0xE14, symBinAddr: 0x4E14, symSize: 0x10 }
+  - { offset: 0x3BB53, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationRequest codeChallengeS256ForVerifier:]', symObjAddr: 0xE24, symBinAddr: 0x4E24, symSize: 0x60 }
+  - { offset: 0x3BBA9, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest authorizationRequestURL]', symObjAddr: 0xE84, symBinAddr: 0x4E84, symSize: 0x154 }
+  - { offset: 0x3BBF2, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest externalUserAgentRequestURL]', symObjAddr: 0xFD8, symBinAddr: 0x4FD8, symSize: 0x4 }
+  - { offset: 0x3BC28, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest redirectScheme]', symObjAddr: 0xFDC, symBinAddr: 0x4FDC, symSize: 0x44 }
+  - { offset: 0x3BC60, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest configuration]', symObjAddr: 0x1020, symBinAddr: 0x5020, symSize: 0x8 }
+  - { offset: 0x3BC97, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest responseType]', symObjAddr: 0x1028, symBinAddr: 0x5028, symSize: 0x8 }
+  - { offset: 0x3BCCE, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest clientID]', symObjAddr: 0x1030, symBinAddr: 0x5030, symSize: 0x8 }
+  - { offset: 0x3BD05, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest clientSecret]', symObjAddr: 0x1038, symBinAddr: 0x5038, symSize: 0x8 }
+  - { offset: 0x3BD3C, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest scope]', symObjAddr: 0x1040, symBinAddr: 0x5040, symSize: 0x8 }
+  - { offset: 0x3BD73, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest redirectURL]', symObjAddr: 0x1048, symBinAddr: 0x5048, symSize: 0x8 }
+  - { offset: 0x3BDAA, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest state]', symObjAddr: 0x1050, symBinAddr: 0x5050, symSize: 0x8 }
+  - { offset: 0x3BDE1, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest nonce]', symObjAddr: 0x1058, symBinAddr: 0x5058, symSize: 0x8 }
+  - { offset: 0x3BE18, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest codeVerifier]', symObjAddr: 0x1060, symBinAddr: 0x5060, symSize: 0x8 }
+  - { offset: 0x3BE4F, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest codeChallenge]', symObjAddr: 0x1068, symBinAddr: 0x5068, symSize: 0x8 }
+  - { offset: 0x3BE86, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest codeChallengeMethod]', symObjAddr: 0x1070, symBinAddr: 0x5070, symSize: 0x8 }
+  - { offset: 0x3BEBD, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest additionalParameters]', symObjAddr: 0x1078, symBinAddr: 0x5078, symSize: 0x8 }
+  - { offset: 0x3BEF4, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationRequest .cxx_destruct]', symObjAddr: 0x1080, symBinAddr: 0x5080, symSize: 0xA8 }
+  - { offset: 0x3BFE5, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationResponse fieldMap]', symObjAddr: 0x0, symBinAddr: 0x5128, symSize: 0x30 }
+  - { offset: 0x3C01B, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationResponse fieldMap]', symObjAddr: 0x0, symBinAddr: 0x5128, symSize: 0x30 }
+  - { offset: 0x3C045, size: 0x8, addend: 0x0, symName: _fieldMap.fieldMap, symObjAddr: 0x5738, symBinAddr: 0x29308, symSize: 0x0 }
+  - { offset: 0x3C05B, size: 0x8, addend: 0x0, symName: _fieldMap.onceToken, symObjAddr: 0x5740, symBinAddr: 0x29310, symSize: 0x0 }
+  - { offset: 0x3C2A0, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationResponse fieldMap].cold.1', symObjAddr: 0x998, symBinAddr: 0x13FCC, symSize: 0x14 }
+  - { offset: 0x3C2BC, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationResponse fieldMap].cold.1', symObjAddr: 0x998, symBinAddr: 0x13FCC, symSize: 0x14 }
+  - { offset: 0x3C2CE, size: 0x8, addend: 0x0, symName: '___36+[OIDAuthorizationResponse fieldMap]_block_invoke', symObjAddr: 0x30, symBinAddr: 0x5158, symSize: 0x250 }
+  - { offset: 0x3C2F5, size: 0x8, addend: 0x0, symName: '___36+[OIDAuthorizationResponse fieldMap]_block_invoke_2', symObjAddr: 0x280, symBinAddr: 0x53A8, symSize: 0x80 }
+  - { offset: 0x3C34B, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse init]', symObjAddr: 0x300, symBinAddr: 0x5428, symSize: 0xA4 }
+  - { offset: 0x3C3DD, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse initWithRequest:parameters:]', symObjAddr: 0x3A4, symBinAddr: 0x54CC, symSize: 0xF4 }
+  - { offset: 0x3C453, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse copyWithZone:]', symObjAddr: 0x498, symBinAddr: 0x55C0, symSize: 0x4 }
+  - { offset: 0x3C494, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationResponse supportsSecureCoding]', symObjAddr: 0x49C, symBinAddr: 0x55C4, symSize: 0x8 }
+  - { offset: 0x3C4C7, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse initWithCoder:]', symObjAddr: 0x4A4, symBinAddr: 0x55CC, symSize: 0x11C }
+  - { offset: 0x3C51E, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse encodeWithCoder:]', symObjAddr: 0x5C0, symBinAddr: 0x56E8, symSize: 0x98 }
+  - { offset: 0x3C561, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse description]', symObjAddr: 0x658, symBinAddr: 0x5780, symSize: 0xF4 }
+  - { offset: 0x3C5CC, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse tokenExchangeRequest]', symObjAddr: 0x74C, symBinAddr: 0x5874, symSize: 0xC }
+  - { offset: 0x3C601, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse tokenExchangeRequestWithAdditionalParameters:]', symObjAddr: 0x758, symBinAddr: 0x5880, symSize: 0x8 }
+  - { offset: 0x3C644, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse tokenExchangeRequestWithAdditionalParameters:additionalHeaders:]', symObjAddr: 0x760, symBinAddr: 0x5888, symSize: 0x16C }
+  - { offset: 0x3C69B, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse request]', symObjAddr: 0x8CC, symBinAddr: 0x59F4, symSize: 0x8 }
+  - { offset: 0x3C6D2, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse authorizationCode]', symObjAddr: 0x8D4, symBinAddr: 0x59FC, symSize: 0x8 }
+  - { offset: 0x3C709, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse state]', symObjAddr: 0x8DC, symBinAddr: 0x5A04, symSize: 0x8 }
+  - { offset: 0x3C740, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse accessToken]', symObjAddr: 0x8E4, symBinAddr: 0x5A0C, symSize: 0x8 }
+  - { offset: 0x3C777, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse accessTokenExpirationDate]', symObjAddr: 0x8EC, symBinAddr: 0x5A14, symSize: 0x8 }
+  - { offset: 0x3C7AE, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse tokenType]', symObjAddr: 0x8F4, symBinAddr: 0x5A1C, symSize: 0x8 }
+  - { offset: 0x3C7E5, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse idToken]', symObjAddr: 0x8FC, symBinAddr: 0x5A24, symSize: 0x8 }
+  - { offset: 0x3C81C, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse scope]', symObjAddr: 0x904, symBinAddr: 0x5A2C, symSize: 0x8 }
+  - { offset: 0x3C853, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse additionalParameters]', symObjAddr: 0x90C, symBinAddr: 0x5A34, symSize: 0x8 }
+  - { offset: 0x3C88A, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationResponse .cxx_destruct]', symObjAddr: 0x914, symBinAddr: 0x5A3C, symSize: 0x84 }
+  - { offset: 0x3CABC, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession initWithRequest:]', symObjAddr: 0x0, symBinAddr: 0x5AC0, symSize: 0x78 }
+  - { offset: 0x3D107, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession initWithRequest:]', symObjAddr: 0x0, symBinAddr: 0x5AC0, symSize: 0x78 }
+  - { offset: 0x3D14E, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession presentAuthorizationWithExternalUserAgent:callback:]', symObjAddr: 0x78, symBinAddr: 0x5B38, symSize: 0xC0 }
+  - { offset: 0x3D1D0, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession cancel]', symObjAddr: 0x138, symBinAddr: 0x5BF8, symSize: 0x8 }
+  - { offset: 0x3D201, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession cancelWithCompletion:]', symObjAddr: 0x140, symBinAddr: 0x5C00, symSize: 0x88 }
+  - { offset: 0x3D244, size: 0x8, addend: 0x0, symName: '___48-[OIDAuthorizationSession cancelWithCompletion:]_block_invoke', symObjAddr: 0x1C8, symBinAddr: 0x5C88, symSize: 0x68 }
+  - { offset: 0x3D2BE, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40b, symObjAddr: 0x230, symBinAddr: 0x5CF0, symSize: 0x34 }
+  - { offset: 0x3D2E7, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s, symObjAddr: 0x264, symBinAddr: 0x5D24, symSize: 0x28 }
+  - { offset: 0x3D306, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationSession URL:matchesRedirectionURL:]', symObjAddr: 0x28C, symBinAddr: 0x5D4C, symSize: 0x43C }
+  - { offset: 0x3D379, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession shouldHandleURL:]', symObjAddr: 0x6C8, symBinAddr: 0x6188, symSize: 0x78 }
+  - { offset: 0x3D3C0, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession resumeExternalUserAgentFlowWithURL:]', symObjAddr: 0x740, symBinAddr: 0x6200, symSize: 0x8 }
+  - { offset: 0x3D403, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession resumeExternalUserAgentFlowWithURL:error:]', symObjAddr: 0x748, symBinAddr: 0x6208, symSize: 0x3E0 }
+  - { offset: 0x3D4A9, size: 0x8, addend: 0x0, symName: '___68-[OIDAuthorizationSession resumeExternalUserAgentFlowWithURL:error:]_block_invoke', symObjAddr: 0xB28, symBinAddr: 0x65E8, symSize: 0x10 }
+  - { offset: 0x3D508, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s, symObjAddr: 0xB38, symBinAddr: 0x65F8, symSize: 0x30 }
+  - { offset: 0x3D531, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s, symObjAddr: 0xB68, symBinAddr: 0x6628, symSize: 0x30 }
+  - { offset: 0x3D550, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession failExternalUserAgentFlowWithError:]', symObjAddr: 0xB98, symBinAddr: 0x6658, symSize: 0xC }
+  - { offset: 0x3D591, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession didFinishWithResponse:error:]', symObjAddr: 0xBA4, symBinAddr: 0x6664, symSize: 0x90 }
+  - { offset: 0x3D616, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationSession .cxx_destruct]', symObjAddr: 0xC34, symBinAddr: 0x66F4, symSize: 0x3C }
+  - { offset: 0x3D649, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation initWithRequest:]', symObjAddr: 0xC70, symBinAddr: 0x6730, symSize: 0x78 }
+  - { offset: 0x3D690, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation presentAuthorizationWithExternalUserAgent:callback:]', symObjAddr: 0xCE8, symBinAddr: 0x67A8, symSize: 0xC0 }
+  - { offset: 0x3D712, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation cancel]', symObjAddr: 0xDA8, symBinAddr: 0x6868, symSize: 0x8 }
+  - { offset: 0x3D743, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation cancelWithCompletion:]', symObjAddr: 0xDB0, symBinAddr: 0x6870, symSize: 0x88 }
+  - { offset: 0x3D786, size: 0x8, addend: 0x0, symName: '___52-[OIDEndSessionImplementation cancelWithCompletion:]_block_invoke', symObjAddr: 0xE38, symBinAddr: 0x68F8, symSize: 0x64 }
+  - { offset: 0x3D802, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation shouldHandleURL:]', symObjAddr: 0xE9C, symBinAddr: 0x695C, symSize: 0x80 }
+  - { offset: 0x3D84B, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation resumeExternalUserAgentFlowWithURL:]', symObjAddr: 0xF1C, symBinAddr: 0x69DC, symSize: 0x8 }
+  - { offset: 0x3D890, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation resumeExternalUserAgentFlowWithURL:error:]', symObjAddr: 0xF24, symBinAddr: 0x69E4, symSize: 0x348 }
+  - { offset: 0x3D93D, size: 0x8, addend: 0x0, symName: '___72-[OIDEndSessionImplementation resumeExternalUserAgentFlowWithURL:error:]_block_invoke', symObjAddr: 0x126C, symBinAddr: 0x6D2C, symSize: 0x10 }
+  - { offset: 0x3D9A1, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation failExternalUserAgentFlowWithError:]', symObjAddr: 0x127C, symBinAddr: 0x6D3C, symSize: 0xC }
+  - { offset: 0x3D9E4, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation didFinishWithResponse:error:]', symObjAddr: 0x1288, symBinAddr: 0x6D48, symSize: 0x90 }
+  - { offset: 0x3DA6D, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionImplementation .cxx_destruct]', symObjAddr: 0x1318, symBinAddr: 0x6DD8, symSize: 0x3C }
+  - { offset: 0x3DAA0, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService discoverServiceConfigurationForIssuer:completion:]', symObjAddr: 0x1354, symBinAddr: 0x6E14, symSize: 0x70 }
+  - { offset: 0x3DB07, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService discoverServiceConfigurationForDiscoveryURL:completion:]', symObjAddr: 0x13C4, symBinAddr: 0x6E84, symSize: 0xF4 }
+  - { offset: 0x3DB7B, size: 0x8, addend: 0x0, symName: '___82+[OIDAuthorizationService discoverServiceConfigurationForDiscoveryURL:completion:]_block_invoke', symObjAddr: 0x14B8, symBinAddr: 0x6F78, symSize: 0x3CC }
+  - { offset: 0x3DD2D, size: 0x8, addend: 0x0, symName: '___82+[OIDAuthorizationService discoverServiceConfigurationForDiscoveryURL:completion:]_block_invoke_2', symObjAddr: 0x1884, symBinAddr: 0x7344, symSize: 0x14 }
+  - { offset: 0x3DD8F, size: 0x8, addend: 0x0, symName: '___82+[OIDAuthorizationService discoverServiceConfigurationForDiscoveryURL:completion:]_block_invoke_3', symObjAddr: 0x1898, symBinAddr: 0x7358, symSize: 0x14 }
+  - { offset: 0x3DDF1, size: 0x8, addend: 0x0, symName: '___82+[OIDAuthorizationService discoverServiceConfigurationForDiscoveryURL:completion:]_block_invoke_4', symObjAddr: 0x18AC, symBinAddr: 0x736C, symSize: 0x14 }
+  - { offset: 0x3DE53, size: 0x8, addend: 0x0, symName: '___82+[OIDAuthorizationService discoverServiceConfigurationForDiscoveryURL:completion:]_block_invoke_5', symObjAddr: 0x18C0, symBinAddr: 0x7380, symSize: 0x14 }
+  - { offset: 0x3DEB5, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService presentAuthorizationRequest:externalUserAgent:callback:]', symObjAddr: 0x18D4, symBinAddr: 0x7394, symSize: 0x94 }
+  - { offset: 0x3DF2D, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService presentEndSessionRequest:externalUserAgent:callback:]', symObjAddr: 0x1968, symBinAddr: 0x7428, symSize: 0x94 }
+  - { offset: 0x3DFA5, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService performTokenRequest:callback:]', symObjAddr: 0x19FC, symBinAddr: 0x74BC, symSize: 0x64 }
+  - { offset: 0x3DFFB, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]', symObjAddr: 0x1A60, symBinAddr: 0x7520, symSize: 0x15C }
+  - { offset: 0x3E080, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke', symObjAddr: 0x1BBC, symBinAddr: 0x767C, symSize: 0xC10 }
+  - { offset: 0x3E4E1, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_2', symObjAddr: 0x27CC, symBinAddr: 0x828C, symSize: 0x14 }
+  - { offset: 0x3E543, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_3', symObjAddr: 0x27E0, symBinAddr: 0x82A0, symSize: 0x14 }
+  - { offset: 0x3E5A5, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_4', symObjAddr: 0x27F4, symBinAddr: 0x82B4, symSize: 0x14 }
+  - { offset: 0x3E607, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_5', symObjAddr: 0x2808, symBinAddr: 0x82C8, symSize: 0x14 }
+  - { offset: 0x3E669, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_6', symObjAddr: 0x281C, symBinAddr: 0x82DC, symSize: 0x14 }
+  - { offset: 0x3E6CB, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_7', symObjAddr: 0x2830, symBinAddr: 0x82F0, symSize: 0x14 }
+  - { offset: 0x3E72D, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_8', symObjAddr: 0x2844, symBinAddr: 0x8304, symSize: 0x14 }
+  - { offset: 0x3E78F, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_9', symObjAddr: 0x2858, symBinAddr: 0x8318, symSize: 0x14 }
+  - { offset: 0x3E7F1, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_10', symObjAddr: 0x286C, symBinAddr: 0x832C, symSize: 0x14 }
+  - { offset: 0x3E853, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_11', symObjAddr: 0x2880, symBinAddr: 0x8340, symSize: 0x14 }
+  - { offset: 0x3E8B5, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_12', symObjAddr: 0x2894, symBinAddr: 0x8354, symSize: 0x14 }
+  - { offset: 0x3E917, size: 0x8, addend: 0x0, symName: '___86+[OIDAuthorizationService performTokenRequest:originalAuthorizationResponse:callback:]_block_invoke_13', symObjAddr: 0x28A8, symBinAddr: 0x8368, symSize: 0x14 }
+  - { offset: 0x3E979, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48s56b, symObjAddr: 0x28BC, symBinAddr: 0x837C, symSize: 0x44 }
+  - { offset: 0x3E9A2, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s40s48s56s, symObjAddr: 0x2900, symBinAddr: 0x83C0, symSize: 0x38 }
+  - { offset: 0x3E9C1, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService performRegistrationRequest:completion:]', symObjAddr: 0x2938, symBinAddr: 0x83F8, symSize: 0x1D0 }
+  - { offset: 0x3EA6C, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke', symObjAddr: 0x2B08, symBinAddr: 0x85C8, symSize: 0x14 }
+  - { offset: 0x3EACE, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke_2', symObjAddr: 0x2B1C, symBinAddr: 0x85DC, symSize: 0x5D8 }
+  - { offset: 0x3ED3E, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke_3', symObjAddr: 0x30F4, symBinAddr: 0x8BB4, symSize: 0x14 }
+  - { offset: 0x3EDA0, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke_4', symObjAddr: 0x3108, symBinAddr: 0x8BC8, symSize: 0x14 }
+  - { offset: 0x3EE02, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke_5', symObjAddr: 0x311C, symBinAddr: 0x8BDC, symSize: 0x14 }
+  - { offset: 0x3EE64, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke_6', symObjAddr: 0x3130, symBinAddr: 0x8BF0, symSize: 0x14 }
+  - { offset: 0x3EEC6, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke_7', symObjAddr: 0x3144, symBinAddr: 0x8C04, symSize: 0x14 }
+  - { offset: 0x3EF28, size: 0x8, addend: 0x0, symName: '___65+[OIDAuthorizationService performRegistrationRequest:completion:]_block_invoke_8', symObjAddr: 0x3158, symBinAddr: 0x8C18, symSize: 0x14 }
+  - { offset: 0x3EF8A, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s48b, symObjAddr: 0x316C, symBinAddr: 0x8C2C, symSize: 0x3C }
+  - { offset: 0x3EFB3, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationService configuration]', symObjAddr: 0x31A8, symBinAddr: 0x8C68, symSize: 0x8 }
+  - { offset: 0x3EFEA, size: 0x8, addend: 0x0, symName: '-[OIDAuthorizationService .cxx_destruct]', symObjAddr: 0x31B0, symBinAddr: 0x8C70, symSize: 0xC }
+  - { offset: 0x4032A, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService(IOS) presentAuthorizationRequest:presentingViewController:callback:]', symObjAddr: 0x0, symBinAddr: 0x8C7C, symSize: 0xB8 }
+  - { offset: 0x40338, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService(IOS) presentAuthorizationRequest:presentingViewController:callback:]', symObjAddr: 0x0, symBinAddr: 0x8C7C, symSize: 0xB8 }
+  - { offset: 0x403AF, size: 0x8, addend: 0x0, symName: '+[OIDAuthorizationService(IOS) presentAuthorizationRequest:presentingViewController:prefersEphemeralSession:callback:]', symObjAddr: 0xB8, symBinAddr: 0x8D34, symSize: 0xC0 }
+  - { offset: 0x405A7, size: 0x8, addend: 0x0, symName: '-[OIDAuthStatePendingAction initWithAction:andDispatchQueue:]', symObjAddr: 0x0, symBinAddr: 0x8DF4, symSize: 0xA4 }
+  - { offset: 0x40B3A, size: 0x8, addend: 0x0, symName: '-[OIDAuthStatePendingAction initWithAction:andDispatchQueue:]', symObjAddr: 0x0, symBinAddr: 0x8DF4, symSize: 0xA4 }
+  - { offset: 0x40B91, size: 0x8, addend: 0x0, symName: '-[OIDAuthStatePendingAction action]', symObjAddr: 0xA4, symBinAddr: 0x8E98, symSize: 0x8 }
+  - { offset: 0x40BC8, size: 0x8, addend: 0x0, symName: '-[OIDAuthStatePendingAction dispatchQueue]', symObjAddr: 0xAC, symBinAddr: 0x8EA0, symSize: 0x8 }
+  - { offset: 0x40BFF, size: 0x8, addend: 0x0, symName: '-[OIDAuthStatePendingAction .cxx_destruct]', symObjAddr: 0xB4, symBinAddr: 0x8EA8, symSize: 0x30 }
+  - { offset: 0x40C32, size: 0x8, addend: 0x0, symName: '+[OIDAuthState authStateByPresentingAuthorizationRequest:externalUserAgent:callback:]', symObjAddr: 0xE4, symBinAddr: 0x8ED8, symSize: 0xD4 }
+  - { offset: 0x40CA5, size: 0x8, addend: 0x0, symName: '___85+[OIDAuthState authStateByPresentingAuthorizationRequest:externalUserAgent:callback:]_block_invoke', symObjAddr: 0x1B8, symBinAddr: 0x8FAC, symSize: 0x170 }
+  - { offset: 0x40D83, size: 0x8, addend: 0x0, symName: '___85+[OIDAuthState authStateByPresentingAuthorizationRequest:externalUserAgent:callback:]_block_invoke_2', symObjAddr: 0x328, symBinAddr: 0x911C, symSize: 0x94 }
+  - { offset: 0x40E28, size: 0x8, addend: 0x0, symName: '-[OIDAuthState init]', symObjAddr: 0x418, symBinAddr: 0x91B0, symSize: 0xA4 }
+  - { offset: 0x40EBA, size: 0x8, addend: 0x0, symName: '-[OIDAuthState initWithAuthorizationResponse:]', symObjAddr: 0x4BC, symBinAddr: 0x9254, symSize: 0x8 }
+  - { offset: 0x40EFD, size: 0x8, addend: 0x0, symName: '-[OIDAuthState initWithAuthorizationResponse:tokenResponse:]', symObjAddr: 0x4C4, symBinAddr: 0x925C, symSize: 0x8 }
+  - { offset: 0x40F4E, size: 0x8, addend: 0x0, symName: '-[OIDAuthState initWithRegistrationResponse:]', symObjAddr: 0x4CC, symBinAddr: 0x9264, symSize: 0x10 }
+  - { offset: 0x40F95, size: 0x8, addend: 0x0, symName: '-[OIDAuthState initWithAuthorizationResponse:tokenResponse:registrationResponse:]', symObjAddr: 0x4DC, symBinAddr: 0x9274, symSize: 0xF0 }
+  - { offset: 0x40FFC, size: 0x8, addend: 0x0, symName: '-[OIDAuthState description]', symObjAddr: 0x5CC, symBinAddr: 0x9364, symSize: 0x190 }
+  - { offset: 0x4105D, size: 0x8, addend: 0x0, symName: '+[OIDAuthState supportsSecureCoding]', symObjAddr: 0x75C, symBinAddr: 0x94F4, symSize: 0x8 }
+  - { offset: 0x41090, size: 0x8, addend: 0x0, symName: '-[OIDAuthState initWithCoder:]', symObjAddr: 0x764, symBinAddr: 0x94FC, symSize: 0x178 }
+  - { offset: 0x410D9, size: 0x8, addend: 0x0, symName: '-[OIDAuthState encodeWithCoder:]', symObjAddr: 0x8DC, symBinAddr: 0x9674, symSize: 0x100 }
+  - { offset: 0x4113E, size: 0x8, addend: 0x0, symName: '-[OIDAuthState accessToken]', symObjAddr: 0x9DC, symBinAddr: 0x9774, symSize: 0x40 }
+  - { offset: 0x41176, size: 0x8, addend: 0x0, symName: '-[OIDAuthState tokenType]', symObjAddr: 0xA1C, symBinAddr: 0x97B4, symSize: 0x40 }
+  - { offset: 0x411AE, size: 0x8, addend: 0x0, symName: '-[OIDAuthState accessTokenExpirationDate]', symObjAddr: 0xA5C, symBinAddr: 0x97F4, symSize: 0x40 }
+  - { offset: 0x411E6, size: 0x8, addend: 0x0, symName: '-[OIDAuthState idToken]', symObjAddr: 0xA9C, symBinAddr: 0x9834, symSize: 0x40 }
+  - { offset: 0x4121E, size: 0x8, addend: 0x0, symName: '-[OIDAuthState isAuthorized]', symObjAddr: 0xADC, symBinAddr: 0x9874, symSize: 0xB8 }
+  - { offset: 0x41256, size: 0x8, addend: 0x0, symName: '-[OIDAuthState updateWithRegistrationResponse:]', symObjAddr: 0xB94, symBinAddr: 0x992C, symSize: 0x80 }
+  - { offset: 0x4129B, size: 0x8, addend: 0x0, symName: '-[OIDAuthState updateWithAuthorizationResponse:error:]', symObjAddr: 0xC14, symBinAddr: 0x99AC, symSize: 0x140 }
+  - { offset: 0x412F1, size: 0x8, addend: 0x0, symName: '-[OIDAuthState updateWithTokenResponse:error:]', symObjAddr: 0xD54, symBinAddr: 0x9AEC, symSize: 0x150 }
+  - { offset: 0x41366, size: 0x8, addend: 0x0, symName: '-[OIDAuthState updateWithAuthorizationError:]', symObjAddr: 0xEA4, symBinAddr: 0x9C3C, symSize: 0x6C }
+  - { offset: 0x413AB, size: 0x8, addend: 0x0, symName: '-[OIDAuthState tokenRefreshRequest]', symObjAddr: 0xF10, symBinAddr: 0x9CA8, symSize: 0x8 }
+  - { offset: 0x413E1, size: 0x8, addend: 0x0, symName: '-[OIDAuthState tokenRefreshRequestWithAdditionalParameters:]', symObjAddr: 0xF18, symBinAddr: 0x9CB0, symSize: 0x164 }
+  - { offset: 0x4142A, size: 0x8, addend: 0x0, symName: '-[OIDAuthState tokenRefreshRequestWithAdditionalParameters:additionalHeaders:]', symObjAddr: 0x107C, symBinAddr: 0x9E14, symSize: 0x17C }
+  - { offset: 0x41484, size: 0x8, addend: 0x0, symName: '-[OIDAuthState tokenRefreshRequestWithAdditionalHeaders:]', symObjAddr: 0x11F8, symBinAddr: 0x9F90, symSize: 0x164 }
+  - { offset: 0x414CD, size: 0x8, addend: 0x0, symName: '-[OIDAuthState didChangeState]', symObjAddr: 0x135C, symBinAddr: 0xA0F4, symSize: 0x34 }
+  - { offset: 0x41501, size: 0x8, addend: 0x0, symName: '-[OIDAuthState setNeedsTokenRefresh]', symObjAddr: 0x1390, symBinAddr: 0xA128, symSize: 0xC }
+  - { offset: 0x41533, size: 0x8, addend: 0x0, symName: '-[OIDAuthState performActionWithFreshTokens:]', symObjAddr: 0x139C, symBinAddr: 0xA134, symSize: 0x8 }
+  - { offset: 0x41574, size: 0x8, addend: 0x0, symName: '-[OIDAuthState performActionWithFreshTokens:additionalRefreshParameters:]', symObjAddr: 0x13A4, symBinAddr: 0xA13C, symSize: 0xC }
+  - { offset: 0x415C4, size: 0x8, addend: 0x0, symName: '-[OIDAuthState performActionWithFreshTokens:additionalRefreshParameters:dispatchQueue:]', symObjAddr: 0x13B0, symBinAddr: 0xA148, symSize: 0x264 }
+  - { offset: 0x416C1, size: 0x8, addend: 0x0, symName: '___87-[OIDAuthState performActionWithFreshTokens:additionalRefreshParameters:dispatchQueue:]_block_invoke', symObjAddr: 0x1614, symBinAddr: 0xA3AC, symSize: 0x70 }
+  - { offset: 0x4173C, size: 0x8, addend: 0x0, symName: '___87-[OIDAuthState performActionWithFreshTokens:additionalRefreshParameters:dispatchQueue:]_block_invoke.58', symObjAddr: 0x1684, symBinAddr: 0xA41C, symSize: 0x18 }
+  - { offset: 0x417A4, size: 0x8, addend: 0x0, symName: '___87-[OIDAuthState performActionWithFreshTokens:additionalRefreshParameters:dispatchQueue:]_block_invoke_2', symObjAddr: 0x169C, symBinAddr: 0xA434, symSize: 0x2B0 }
+  - { offset: 0x4185D, size: 0x8, addend: 0x0, symName: '___87-[OIDAuthState performActionWithFreshTokens:additionalRefreshParameters:dispatchQueue:]_block_invoke_3', symObjAddr: 0x194C, symBinAddr: 0xA6E4, symSize: 0x8C }
+  - { offset: 0x418E3, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s, symObjAddr: 0x1A38, symBinAddr: 0xA770, symSize: 0x8 }
+  - { offset: 0x4190A, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32s, symObjAddr: 0x1A40, symBinAddr: 0xA778, symSize: 0x8 }
+  - { offset: 0x41929, size: 0x8, addend: 0x0, symName: '-[OIDAuthState isTokenFresh]', symObjAddr: 0x1A48, symBinAddr: 0xA780, symSize: 0x94 }
+  - { offset: 0x41972, size: 0x8, addend: 0x0, symName: '-[OIDAuthState refreshToken]', symObjAddr: 0x1ADC, symBinAddr: 0xA814, symSize: 0x8 }
+  - { offset: 0x419A9, size: 0x8, addend: 0x0, symName: '-[OIDAuthState scope]', symObjAddr: 0x1AE4, symBinAddr: 0xA81C, symSize: 0x8 }
+  - { offset: 0x419E0, size: 0x8, addend: 0x0, symName: '-[OIDAuthState lastAuthorizationResponse]', symObjAddr: 0x1AEC, symBinAddr: 0xA824, symSize: 0x8 }
+  - { offset: 0x41A17, size: 0x8, addend: 0x0, symName: '-[OIDAuthState lastTokenResponse]', symObjAddr: 0x1AF4, symBinAddr: 0xA82C, symSize: 0x8 }
+  - { offset: 0x41A4E, size: 0x8, addend: 0x0, symName: '-[OIDAuthState lastRegistrationResponse]', symObjAddr: 0x1AFC, symBinAddr: 0xA834, symSize: 0x8 }
+  - { offset: 0x41A85, size: 0x8, addend: 0x0, symName: '-[OIDAuthState authorizationError]', symObjAddr: 0x1B04, symBinAddr: 0xA83C, symSize: 0x8 }
+  - { offset: 0x41ABC, size: 0x8, addend: 0x0, symName: '-[OIDAuthState stateChangeDelegate]', symObjAddr: 0x1B0C, symBinAddr: 0xA844, symSize: 0x18 }
+  - { offset: 0x41AF3, size: 0x8, addend: 0x0, symName: '-[OIDAuthState setStateChangeDelegate:]', symObjAddr: 0x1B24, symBinAddr: 0xA85C, symSize: 0xC }
+  - { offset: 0x41B34, size: 0x8, addend: 0x0, symName: '-[OIDAuthState errorDelegate]', symObjAddr: 0x1B30, symBinAddr: 0xA868, symSize: 0x18 }
+  - { offset: 0x41B6B, size: 0x8, addend: 0x0, symName: '-[OIDAuthState setErrorDelegate:]', symObjAddr: 0x1B48, symBinAddr: 0xA880, symSize: 0xC }
+  - { offset: 0x41BAC, size: 0x8, addend: 0x0, symName: '-[OIDAuthState .cxx_destruct]', symObjAddr: 0x1B54, symBinAddr: 0xA88C, symSize: 0x88 }
+  - { offset: 0x41FB1, size: 0x8, addend: 0x0, symName: '+[OIDAuthState(IOS) authStateByPresentingAuthorizationRequest:presentingViewController:callback:]', symObjAddr: 0x0, symBinAddr: 0xA914, symSize: 0xB8 }
+  - { offset: 0x41FC4, size: 0x8, addend: 0x0, symName: '+[OIDAuthState(IOS) authStateByPresentingAuthorizationRequest:presentingViewController:callback:]', symObjAddr: 0x0, symBinAddr: 0xA914, symSize: 0xB8 }
+  - { offset: 0x4203B, size: 0x8, addend: 0x0, symName: '+[OIDAuthState(IOS) authStateByPresentingAuthorizationRequest:presentingViewController:prefersEphemeralSession:callback:]', symObjAddr: 0xB8, symBinAddr: 0xA9CC, symSize: 0xC0 }
+  - { offset: 0x420C2, size: 0x8, addend: 0x0, symName: '+[OIDAuthState(IOS) authStateByPresentingAuthorizationRequest:callback:]', symObjAddr: 0x178, symBinAddr: 0xAA8C, symSize: 0x94 }
+  - { offset: 0x42343, size: 0x8, addend: 0x0, symName: _OIDTokenEndpointAuthenticationMethodParam, symObjAddr: 0x150, symBinAddr: 0x203C0, symSize: 0x0 }
+  - { offset: 0x42363, size: 0x8, addend: 0x0, symName: _OIDApplicationTypeParam, symObjAddr: 0x158, symBinAddr: 0x203C8, symSize: 0x0 }
+  - { offset: 0x42379, size: 0x8, addend: 0x0, symName: _OIDRedirectURIsParam, symObjAddr: 0x160, symBinAddr: 0x203D0, symSize: 0x0 }
+  - { offset: 0x4238F, size: 0x8, addend: 0x0, symName: _OIDResponseTypesParam, symObjAddr: 0x168, symBinAddr: 0x203D8, symSize: 0x0 }
+  - { offset: 0x423A5, size: 0x8, addend: 0x0, symName: _OIDGrantTypesParam, symObjAddr: 0x170, symBinAddr: 0x203E0, symSize: 0x0 }
+  - { offset: 0x423BB, size: 0x8, addend: 0x0, symName: _OIDSubjectTypeParam, symObjAddr: 0x178, symBinAddr: 0x203E8, symSize: 0x0 }
+  - { offset: 0x423D1, size: 0x8, addend: 0x0, symName: _OIDApplicationTypeNative, symObjAddr: 0x180, symBinAddr: 0x203F0, symSize: 0x0 }
+  - { offset: 0x42410, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest init]', symObjAddr: 0x0, symBinAddr: 0xAB20, symSize: 0xA4 }
+  - { offset: 0x4276B, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest init]', symObjAddr: 0x0, symBinAddr: 0xAB20, symSize: 0xA4 }
+  - { offset: 0x427FD, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest initWithConfiguration:idTokenHint:postLogoutRedirectURL:state:additionalParameters:]', symObjAddr: 0xA4, symBinAddr: 0xABC4, symSize: 0x160 }
+  - { offset: 0x42884, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest initWithConfiguration:idTokenHint:postLogoutRedirectURL:additionalParameters:]', symObjAddr: 0x204, symBinAddr: 0xAD24, symSize: 0xCC }
+  - { offset: 0x428FB, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest copyWithZone:]', symObjAddr: 0x2D0, symBinAddr: 0xADF0, symSize: 0x4 }
+  - { offset: 0x4293C, size: 0x8, addend: 0x0, symName: '+[OIDEndSessionRequest supportsSecureCoding]', symObjAddr: 0x2D4, symBinAddr: 0xADF4, symSize: 0x8 }
+  - { offset: 0x4296F, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest initWithCoder:]', symObjAddr: 0x2DC, symBinAddr: 0xADFC, symSize: 0x204 }
+  - { offset: 0x42A16, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest encodeWithCoder:]', symObjAddr: 0x4E0, symBinAddr: 0xB000, symSize: 0x98 }
+  - { offset: 0x42A59, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest description]', symObjAddr: 0x578, symBinAddr: 0xB098, symSize: 0x94 }
+  - { offset: 0x42AC4, size: 0x8, addend: 0x0, symName: '+[OIDEndSessionRequest generateState]', symObjAddr: 0x60C, symBinAddr: 0xB12C, symSize: 0x10 }
+  - { offset: 0x42AF7, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest externalUserAgentRequestURL]', symObjAddr: 0x61C, symBinAddr: 0xB13C, symSize: 0x4 }
+  - { offset: 0x42B2C, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest redirectScheme]', symObjAddr: 0x620, symBinAddr: 0xB140, symSize: 0x8 }
+  - { offset: 0x42B63, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest endSessionRequestURL]', symObjAddr: 0x628, symBinAddr: 0xB148, symSize: 0xE4 }
+  - { offset: 0x42BAA, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest configuration]', symObjAddr: 0x70C, symBinAddr: 0xB22C, symSize: 0x8 }
+  - { offset: 0x42BE1, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest postLogoutRedirectURL]', symObjAddr: 0x714, symBinAddr: 0xB234, symSize: 0x8 }
+  - { offset: 0x42C18, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest idTokenHint]', symObjAddr: 0x71C, symBinAddr: 0xB23C, symSize: 0x8 }
+  - { offset: 0x42C4F, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest state]', symObjAddr: 0x724, symBinAddr: 0xB244, symSize: 0x8 }
+  - { offset: 0x42C86, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest additionalParameters]', symObjAddr: 0x72C, symBinAddr: 0xB24C, symSize: 0x8 }
+  - { offset: 0x42CBD, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionRequest .cxx_destruct]', symObjAddr: 0x734, symBinAddr: 0xB254, symSize: 0x54 }
+  - { offset: 0x42D9D, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse init]', symObjAddr: 0x0, symBinAddr: 0xB2A8, symSize: 0xA4 }
+  - { offset: 0x42DD3, size: 0x8, addend: 0x0, symName: '+[OIDEndSessionResponse fieldMap]', symObjAddr: 0x198, symBinAddr: 0xB440, symSize: 0x30 }
+  - { offset: 0x42DFD, size: 0x8, addend: 0x0, symName: _fieldMap.fieldMap, symObjAddr: 0x3A08, symBinAddr: 0x29318, symSize: 0x0 }
+  - { offset: 0x42E13, size: 0x8, addend: 0x0, symName: _fieldMap.onceToken, symObjAddr: 0x3A10, symBinAddr: 0x29320, symSize: 0x0 }
+  - { offset: 0x42F23, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse init]', symObjAddr: 0x0, symBinAddr: 0xB2A8, symSize: 0xA4 }
+  - { offset: 0x42FB5, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse initWithRequest:parameters:]', symObjAddr: 0xA4, symBinAddr: 0xB34C, symSize: 0xF4 }
+  - { offset: 0x43066, size: 0x8, addend: 0x0, symName: '+[OIDEndSessionResponse fieldMap].cold.1', symObjAddr: 0x4EC, symBinAddr: 0x13FE0, symSize: 0x14 }
+  - { offset: 0x43082, size: 0x8, addend: 0x0, symName: '+[OIDEndSessionResponse fieldMap].cold.1', symObjAddr: 0x4EC, symBinAddr: 0x13FE0, symSize: 0x14 }
+  - { offset: 0x43094, size: 0x8, addend: 0x0, symName: '___33+[OIDEndSessionResponse fieldMap]_block_invoke', symObjAddr: 0x1C8, symBinAddr: 0xB470, symSize: 0x8C }
+  - { offset: 0x430BB, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse copyWithZone:]', symObjAddr: 0x254, symBinAddr: 0xB4FC, symSize: 0x4 }
+  - { offset: 0x430FC, size: 0x8, addend: 0x0, symName: '+[OIDEndSessionResponse supportsSecureCoding]', symObjAddr: 0x258, symBinAddr: 0xB500, symSize: 0x8 }
+  - { offset: 0x4312F, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse initWithCoder:]', symObjAddr: 0x260, symBinAddr: 0xB508, symSize: 0x11C }
+  - { offset: 0x43186, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse encodeWithCoder:]', symObjAddr: 0x37C, symBinAddr: 0xB624, symSize: 0x98 }
+  - { offset: 0x431C9, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse description]', symObjAddr: 0x414, symBinAddr: 0xB6BC, symSize: 0x84 }
+  - { offset: 0x43234, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse request]', symObjAddr: 0x498, symBinAddr: 0xB740, symSize: 0x8 }
+  - { offset: 0x4326B, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse state]', symObjAddr: 0x4A0, symBinAddr: 0xB748, symSize: 0x8 }
+  - { offset: 0x432A2, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse additionalParameters]', symObjAddr: 0x4A8, symBinAddr: 0xB750, symSize: 0x8 }
+  - { offset: 0x432D9, size: 0x8, addend: 0x0, symName: '-[OIDEndSessionResponse .cxx_destruct]', symObjAddr: 0x4B0, symBinAddr: 0xB758, symSize: 0x3C }
+  - { offset: 0x4340F, size: 0x8, addend: 0x0, symName: _OIDGeneralErrorDomain, symObjAddr: 0x350, symBinAddr: 0x20418, symSize: 0x0 }
+  - { offset: 0x4342F, size: 0x8, addend: 0x0, symName: _OIDOAuthTokenErrorDomain, symObjAddr: 0x358, symBinAddr: 0x20420, symSize: 0x0 }
+  - { offset: 0x43445, size: 0x8, addend: 0x0, symName: _OIDOAuthAuthorizationErrorDomain, symObjAddr: 0x360, symBinAddr: 0x20428, symSize: 0x0 }
+  - { offset: 0x4345B, size: 0x8, addend: 0x0, symName: _OIDOAuthRegistrationErrorDomain, symObjAddr: 0x368, symBinAddr: 0x20430, symSize: 0x0 }
+  - { offset: 0x43471, size: 0x8, addend: 0x0, symName: _OIDResourceServerAuthorizationErrorDomain, symObjAddr: 0x370, symBinAddr: 0x20438, symSize: 0x0 }
+  - { offset: 0x43487, size: 0x8, addend: 0x0, symName: _OIDHTTPErrorDomain, symObjAddr: 0x378, symBinAddr: 0x20440, symSize: 0x0 }
+  - { offset: 0x4349D, size: 0x8, addend: 0x0, symName: _OIDOAuthExceptionInvalidAuthorizationFlow, symObjAddr: 0x380, symBinAddr: 0x20448, symSize: 0x0 }
+  - { offset: 0x434B3, size: 0x8, addend: 0x0, symName: _OIDOAuthExceptionInvalidTokenRequestNullRedirectURL, symObjAddr: 0x388, symBinAddr: 0x20450, symSize: 0x0 }
+  - { offset: 0x434C9, size: 0x8, addend: 0x0, symName: _OIDOAuthErrorResponseErrorKey, symObjAddr: 0x390, symBinAddr: 0x20458, symSize: 0x0 }
+  - { offset: 0x434DF, size: 0x8, addend: 0x0, symName: _OIDOAuthErrorFieldError, symObjAddr: 0x398, symBinAddr: 0x20460, symSize: 0x0 }
+  - { offset: 0x434F5, size: 0x8, addend: 0x0, symName: _OIDOAuthErrorFieldErrorDescription, symObjAddr: 0x3A0, symBinAddr: 0x20468, symSize: 0x0 }
+  - { offset: 0x4350B, size: 0x8, addend: 0x0, symName: _OIDOAuthErrorFieldErrorURI, symObjAddr: 0x3A8, symBinAddr: 0x20470, symSize: 0x0 }
+  - { offset: 0x4354A, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities errorWithCode:underlyingError:description:]', symObjAddr: 0x0, symBinAddr: 0xB794, symSize: 0xD8 }
+  - { offset: 0x43633, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities errorWithCode:underlyingError:description:]', symObjAddr: 0x0, symBinAddr: 0xB794, symSize: 0xD8 }
+  - { offset: 0x436B6, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities isOAuthErrorDomain:]', symObjAddr: 0xD8, symBinAddr: 0xB86C, symSize: 0x44 }
+  - { offset: 0x436F7, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities resourceServerAuthorizationErrorWithCode:errorResponse:underlyingError:]', symObjAddr: 0x11C, symBinAddr: 0xB8B0, symSize: 0xD8 }
+  - { offset: 0x4377A, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities OAuthErrorWithDomain:OAuthResponse:underlyingError:]', symObjAddr: 0x1F4, symBinAddr: 0xB988, symSize: 0x3B4 }
+  - { offset: 0x43851, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities HTTPErrorWithHTTPResponse:data:]', symObjAddr: 0x5A8, symBinAddr: 0xBD3C, symSize: 0xF8 }
+  - { offset: 0x438E3, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities OAuthErrorCodeFromString:]', symObjAddr: 0x6A0, symBinAddr: 0xBE34, symSize: 0x2D4 }
+  - { offset: 0x43946, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities raiseException:]', symObjAddr: 0x974, symBinAddr: 0xC108, symSize: 0x40 }
+  - { offset: 0x43989, size: 0x8, addend: 0x0, symName: '+[OIDErrorUtilities raiseException:message:]', symObjAddr: 0x9B4, symBinAddr: 0xC148, symSize: 0x30 }
+  - { offset: 0x43A9B, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS init]', symObjAddr: 0x0, symBinAddr: 0xC178, symSize: 0x8 }
+  - { offset: 0x43B50, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS init]', symObjAddr: 0x0, symBinAddr: 0xC178, symSize: 0x8 }
+  - { offset: 0x43B85, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS initWithPresentingViewController:]', symObjAddr: 0x8, symBinAddr: 0xC180, symSize: 0x78 }
+  - { offset: 0x43BCC, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS initWithPresentingViewController:prefersEphemeralSession:]', symObjAddr: 0x80, symBinAddr: 0xC1F8, symSize: 0x28 }
+  - { offset: 0x43C21, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS presentExternalUserAgentRequest:session:]', symObjAddr: 0xA8, symBinAddr: 0xC220, symSize: 0x1E4 }
+  - { offset: 0x43CEA, size: 0x8, addend: 0x0, symName: '___67-[OIDExternalUserAgentIOS presentExternalUserAgentRequest:session:]_block_invoke', symObjAddr: 0x28C, symBinAddr: 0xC404, symSize: 0xE0 }
+  - { offset: 0x43D83, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32w, symObjAddr: 0x36C, symBinAddr: 0xC4E4, symSize: 0xC }
+  - { offset: 0x43DAC, size: 0x8, addend: 0x0, symName: ___destroy_helper_block_e8_32w, symObjAddr: 0x378, symBinAddr: 0xC4F0, symSize: 0x8 }
+  - { offset: 0x43DCB, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS dismissExternalUserAgentAnimated:completion:]', symObjAddr: 0x380, symBinAddr: 0xC4F8, symSize: 0xB4 }
+  - { offset: 0x43E5E, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS cleanUp]', symObjAddr: 0x434, symBinAddr: 0xC5AC, symSize: 0x44 }
+  - { offset: 0x43E91, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS safariViewControllerDidFinish:]', symObjAddr: 0x478, symBinAddr: 0xC5F0, symSize: 0xC4 }
+  - { offset: 0x43EF4, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS presentationAnchorForWebAuthenticationSession:]', symObjAddr: 0x53C, symBinAddr: 0xC6B4, symSize: 0x48 }
+  - { offset: 0x43F37, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOS .cxx_destruct]', symObjAddr: 0x584, symBinAddr: 0xC6FC, symSize: 0x40 }
+  - { offset: 0x44154, size: 0x8, addend: 0x0, symName: '+[OIDExternalUserAgentIOSCustomBrowser CustomBrowserChrome]', symObjAddr: 0x0, symBinAddr: 0xC73C, symSize: 0xA0 }
+  - { offset: 0x4427E, size: 0x8, addend: 0x0, symName: '+[OIDExternalUserAgentIOSCustomBrowser CustomBrowserChrome]', symObjAddr: 0x0, symBinAddr: 0xC73C, symSize: 0xA0 }
+  - { offset: 0x442D5, size: 0x8, addend: 0x0, symName: '+[OIDExternalUserAgentIOSCustomBrowser CustomBrowserFirefox]', symObjAddr: 0xA0, symBinAddr: 0xC7DC, symSize: 0x98 }
+  - { offset: 0x4432C, size: 0x8, addend: 0x0, symName: '+[OIDExternalUserAgentIOSCustomBrowser CustomBrowserOpera]', symObjAddr: 0x138, symBinAddr: 0xC874, symSize: 0xA0 }
+  - { offset: 0x44383, size: 0x8, addend: 0x0, symName: '+[OIDExternalUserAgentIOSCustomBrowser CustomBrowserSafari]', symObjAddr: 0x1D8, symBinAddr: 0xC914, symSize: 0x24 }
+  - { offset: 0x443DA, size: 0x8, addend: 0x0, symName: '___59+[OIDExternalUserAgentIOSCustomBrowser CustomBrowserSafari]_block_invoke', symObjAddr: 0x1FC, symBinAddr: 0xC938, symSize: 0x8 }
+  - { offset: 0x443F8, size: 0x8, addend: 0x0, symName: '+[OIDExternalUserAgentIOSCustomBrowser URLTransformationSchemeSubstitutionHTTPS:HTTP:]', symObjAddr: 0x204, symBinAddr: 0xC940, symSize: 0xC4 }
+  - { offset: 0x4445B, size: 0x8, addend: 0x0, symName: '___86+[OIDExternalUserAgentIOSCustomBrowser URLTransformationSchemeSubstitutionHTTPS:HTTP:]_block_invoke', symObjAddr: 0x2C8, symBinAddr: 0xCA04, symSize: 0x10C }
+  - { offset: 0x444E9, size: 0x8, addend: 0x0, symName: ___copy_helper_block_e8_32s40s, symObjAddr: 0x3D4, symBinAddr: 0xCB10, symSize: 0x28 }
+  - { offset: 0x44512, size: 0x8, addend: 0x0, symName: '+[OIDExternalUserAgentIOSCustomBrowser URLTransformationSchemeConcatPrefix:]', symObjAddr: 0x424, symBinAddr: 0xCB38, symSize: 0x98 }
+  - { offset: 0x44565, size: 0x8, addend: 0x0, symName: '___76+[OIDExternalUserAgentIOSCustomBrowser URLTransformationSchemeConcatPrefix:]_block_invoke', symObjAddr: 0x4BC, symBinAddr: 0xCBD0, symSize: 0xE0 }
+  - { offset: 0x44603, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser initWithURLTransformation:]', symObjAddr: 0x5AC, symBinAddr: 0xCCB0, symSize: 0xC }
+  - { offset: 0x44646, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser initWithURLTransformation:canOpenURLScheme:appStoreURL:]', symObjAddr: 0x5B8, symBinAddr: 0xCCBC, symSize: 0xD0 }
+  - { offset: 0x446AD, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser presentExternalUserAgentRequest:session:]', symObjAddr: 0x688, symBinAddr: 0xCD8C, symSize: 0x228 }
+  - { offset: 0x4476B, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser dismissExternalUserAgentAnimated:completion:]', symObjAddr: 0x8B0, symBinAddr: 0xCFB4, symSize: 0xC }
+  - { offset: 0x447CB, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser URLTransformation]', symObjAddr: 0x8BC, symBinAddr: 0xCFC0, symSize: 0x8 }
+  - { offset: 0x44802, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser canOpenURLScheme]', symObjAddr: 0x8C4, symBinAddr: 0xCFC8, symSize: 0x8 }
+  - { offset: 0x44839, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser appStoreURL]', symObjAddr: 0x8CC, symBinAddr: 0xCFD0, symSize: 0x8 }
+  - { offset: 0x44870, size: 0x8, addend: 0x0, symName: '-[OIDExternalUserAgentIOSCustomBrowser .cxx_destruct]', symObjAddr: 0x8D4, symBinAddr: 0xCFD8, symSize: 0x3C }
+  - { offset: 0x44B0C, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping init]', symObjAddr: 0x0, symBinAddr: 0xD014, symSize: 0xA4 }
+  - { offset: 0x44C3A, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping init]', symObjAddr: 0x0, symBinAddr: 0xD014, symSize: 0xA4 }
+  - { offset: 0x44CCC, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping initWithName:type:]', symObjAddr: 0xA4, symBinAddr: 0xD0B8, symSize: 0x8 }
+  - { offset: 0x44D1D, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping initWithName:type:conversion:]', symObjAddr: 0xAC, symBinAddr: 0xD0C0, symSize: 0xC0 }
+  - { offset: 0x44D84, size: 0x8, addend: 0x0, symName: '+[OIDFieldMapping remainingParametersWithMap:parameters:instance:]', symObjAddr: 0x16C, symBinAddr: 0xD180, symSize: 0x260 }
+  - { offset: 0x44E51, size: 0x8, addend: 0x0, symName: '+[OIDFieldMapping encodeWithCoder:map:instance:]', symObjAddr: 0x3CC, symBinAddr: 0xD3E0, symSize: 0x194 }
+  - { offset: 0x44EE4, size: 0x8, addend: 0x0, symName: '+[OIDFieldMapping decodeWithCoder:map:instance:]', symObjAddr: 0x560, symBinAddr: 0xD574, symSize: 0x1A0 }
+  - { offset: 0x44F89, size: 0x8, addend: 0x0, symName: '+[OIDFieldMapping JSONTypes]', symObjAddr: 0x700, symBinAddr: 0xD714, symSize: 0xD4 }
+  - { offset: 0x44FBC, size: 0x8, addend: 0x0, symName: '+[OIDFieldMapping URLConversion]', symObjAddr: 0x7D4, symBinAddr: 0xD7E8, symSize: 0xC }
+  - { offset: 0x44FEF, size: 0x8, addend: 0x0, symName: '___32+[OIDFieldMapping URLConversion]_block_invoke', symObjAddr: 0x7E0, symBinAddr: 0xD7F4, symSize: 0x74 }
+  - { offset: 0x4502A, size: 0x8, addend: 0x0, symName: '+[OIDFieldMapping dateSinceNowConversion]', symObjAddr: 0x854, symBinAddr: 0xD868, symSize: 0xC }
+  - { offset: 0x4505D, size: 0x8, addend: 0x0, symName: '___41+[OIDFieldMapping dateSinceNowConversion]_block_invoke', symObjAddr: 0x860, symBinAddr: 0xD874, symSize: 0x80 }
+  - { offset: 0x450B3, size: 0x8, addend: 0x0, symName: '+[OIDFieldMapping dateEpochConversion]', symObjAddr: 0x8E0, symBinAddr: 0xD8F4, symSize: 0xC }
+  - { offset: 0x450E6, size: 0x8, addend: 0x0, symName: '___38+[OIDFieldMapping dateEpochConversion]_block_invoke', symObjAddr: 0x8EC, symBinAddr: 0xD900, symSize: 0x80 }
+  - { offset: 0x4513C, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping name]', symObjAddr: 0x96C, symBinAddr: 0xD980, symSize: 0x8 }
+  - { offset: 0x45173, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping expectedType]', symObjAddr: 0x974, symBinAddr: 0xD988, symSize: 0x8 }
+  - { offset: 0x451AA, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping conversion]', symObjAddr: 0x97C, symBinAddr: 0xD990, symSize: 0x8 }
+  - { offset: 0x451E1, size: 0x8, addend: 0x0, symName: '-[OIDFieldMapping .cxx_destruct]', symObjAddr: 0x984, symBinAddr: 0xD998, symSize: 0x3C }
+  - { offset: 0x4539E, size: 0x8, addend: 0x0, symName: _OIDGrantTypeAuthorizationCode, symObjAddr: 0xC0, symBinAddr: 0x205A8, symSize: 0x0 }
+  - { offset: 0x453BE, size: 0x8, addend: 0x0, symName: _OIDGrantTypeRefreshToken, symObjAddr: 0xC8, symBinAddr: 0x205B0, symSize: 0x0 }
+  - { offset: 0x453D4, size: 0x8, addend: 0x0, symName: _OIDGrantTypePassword, symObjAddr: 0xD0, symBinAddr: 0x205B8, symSize: 0x0 }
+  - { offset: 0x453EA, size: 0x8, addend: 0x0, symName: _OIDGrantTypeClientCredentials, symObjAddr: 0xD8, symBinAddr: 0x205C0, symSize: 0x0 }
+  - { offset: 0x45429, size: 0x8, addend: 0x0, symName: '-[OIDIDToken initWithIDTokenString:]', symObjAddr: 0x0, symBinAddr: 0xD9D4, symSize: 0x1D0 }
+  - { offset: 0x4545A, size: 0x8, addend: 0x0, symName: '+[OIDIDToken fieldMap]', symObjAddr: 0x1D0, symBinAddr: 0xDBA4, symSize: 0x30 }
+  - { offset: 0x45484, size: 0x8, addend: 0x0, symName: _fieldMap.fieldMap, symObjAddr: 0x4330, symBinAddr: 0x29328, symSize: 0x0 }
+  - { offset: 0x4549A, size: 0x8, addend: 0x0, symName: _fieldMap.onceToken, symObjAddr: 0x4338, symBinAddr: 0x29330, symSize: 0x0 }
+  - { offset: 0x455D5, size: 0x8, addend: 0x0, symName: '-[OIDIDToken initWithIDTokenString:]', symObjAddr: 0x0, symBinAddr: 0xD9D4, symSize: 0x1D0 }
+  - { offset: 0x45668, size: 0x8, addend: 0x0, symName: '+[OIDIDToken fieldMap].cold.1', symObjAddr: 0x8B8, symBinAddr: 0x13FF4, symSize: 0x14 }
+  - { offset: 0x45684, size: 0x8, addend: 0x0, symName: '+[OIDIDToken fieldMap].cold.1', symObjAddr: 0x8B8, symBinAddr: 0x13FF4, symSize: 0x14 }
+  - { offset: 0x45696, size: 0x8, addend: 0x0, symName: '___22+[OIDIDToken fieldMap]_block_invoke', symObjAddr: 0x200, symBinAddr: 0xDBD4, symSize: 0x24C }
+  - { offset: 0x456BD, size: 0x8, addend: 0x0, symName: '___22+[OIDIDToken fieldMap]_block_invoke_2', symObjAddr: 0x44C, symBinAddr: 0xDE20, symSize: 0xD0 }
+  - { offset: 0x456F8, size: 0x8, addend: 0x0, symName: '___22+[OIDIDToken fieldMap]_block_invoke_3', symObjAddr: 0x51C, symBinAddr: 0xDEF0, symSize: 0x80 }
+  - { offset: 0x4574E, size: 0x8, addend: 0x0, symName: '___22+[OIDIDToken fieldMap]_block_invoke_4', symObjAddr: 0x59C, symBinAddr: 0xDF70, symSize: 0x80 }
+  - { offset: 0x457A4, size: 0x8, addend: 0x0, symName: '+[OIDIDToken parseJWTSection:]', symObjAddr: 0x61C, symBinAddr: 0xDFF0, symSize: 0xF8 }
+  - { offset: 0x4583A, size: 0x8, addend: 0x0, symName: '+[OIDIDToken base64urlNoPaddingDecode:]', symObjAddr: 0x714, symBinAddr: 0xE0E8, symSize: 0xEC }
+  - { offset: 0x458A9, size: 0x8, addend: 0x0, symName: '-[OIDIDToken header]', symObjAddr: 0x800, symBinAddr: 0xE1D4, symSize: 0x8 }
+  - { offset: 0x458E0, size: 0x8, addend: 0x0, symName: '-[OIDIDToken claims]', symObjAddr: 0x808, symBinAddr: 0xE1DC, symSize: 0x8 }
+  - { offset: 0x45917, size: 0x8, addend: 0x0, symName: '-[OIDIDToken issuer]', symObjAddr: 0x810, symBinAddr: 0xE1E4, symSize: 0x8 }
+  - { offset: 0x4594E, size: 0x8, addend: 0x0, symName: '-[OIDIDToken subject]', symObjAddr: 0x818, symBinAddr: 0xE1EC, symSize: 0x8 }
+  - { offset: 0x45985, size: 0x8, addend: 0x0, symName: '-[OIDIDToken audience]', symObjAddr: 0x820, symBinAddr: 0xE1F4, symSize: 0x8 }
+  - { offset: 0x459BC, size: 0x8, addend: 0x0, symName: '-[OIDIDToken expiresAt]', symObjAddr: 0x828, symBinAddr: 0xE1FC, symSize: 0x8 }
+  - { offset: 0x459F3, size: 0x8, addend: 0x0, symName: '-[OIDIDToken issuedAt]', symObjAddr: 0x830, symBinAddr: 0xE204, symSize: 0x8 }
+  - { offset: 0x45A2A, size: 0x8, addend: 0x0, symName: '-[OIDIDToken nonce]', symObjAddr: 0x838, symBinAddr: 0xE20C, symSize: 0x8 }
+  - { offset: 0x45A61, size: 0x8, addend: 0x0, symName: '-[OIDIDToken .cxx_destruct]', symObjAddr: 0x840, symBinAddr: 0xE214, symSize: 0x78 }
+  - { offset: 0x45CAF, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest init]', symObjAddr: 0x0, symBinAddr: 0xE28C, symSize: 0xA4 }
+  - { offset: 0x45D0A, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest URLRequest]', symObjAddr: 0x860, symBinAddr: 0xEAEC, symSize: 0x128 }
+  - { offset: 0x45F42, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest init]', symObjAddr: 0x0, symBinAddr: 0xE28C, symSize: 0xA4 }
+  - { offset: 0x45FD4, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest initWithConfiguration:redirectURIs:responseTypes:grantTypes:subjectType:tokenEndpointAuthMethod:additionalParameters:]', symObjAddr: 0xA4, symBinAddr: 0xE330, symSize: 0x24 }
+  - { offset: 0x4607A, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest initWithConfiguration:redirectURIs:responseTypes:grantTypes:subjectType:tokenEndpointAuthMethod:initialAccessToken:additionalParameters:]', symObjAddr: 0xC8, symBinAddr: 0xE354, symSize: 0x208 }
+  - { offset: 0x4612F, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest copyWithZone:]', symObjAddr: 0x2D0, symBinAddr: 0xE55C, symSize: 0x4 }
+  - { offset: 0x46170, size: 0x8, addend: 0x0, symName: '+[OIDRegistrationRequest supportsSecureCoding]', symObjAddr: 0x2D4, symBinAddr: 0xE560, symSize: 0x8 }
+  - { offset: 0x461A3, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest initWithCoder:]', symObjAddr: 0x2DC, symBinAddr: 0xE568, symSize: 0x3B0 }
+  - { offset: 0x4627A, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest encodeWithCoder:]', symObjAddr: 0x68C, symBinAddr: 0xE918, symSize: 0xD8 }
+  - { offset: 0x462BD, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest description]', symObjAddr: 0x764, symBinAddr: 0xE9F0, symSize: 0xFC }
+  - { offset: 0x46348, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest JSONString]', symObjAddr: 0x988, symBinAddr: 0xEC14, symSize: 0x26C }
+  - { offset: 0x463DE, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest configuration]', symObjAddr: 0xBF4, symBinAddr: 0xEE80, symSize: 0x8 }
+  - { offset: 0x46415, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest initialAccessToken]', symObjAddr: 0xBFC, symBinAddr: 0xEE88, symSize: 0x8 }
+  - { offset: 0x4644C, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest applicationType]', symObjAddr: 0xC04, symBinAddr: 0xEE90, symSize: 0x8 }
+  - { offset: 0x46483, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest redirectURIs]', symObjAddr: 0xC0C, symBinAddr: 0xEE98, symSize: 0x8 }
+  - { offset: 0x464BA, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest responseTypes]', symObjAddr: 0xC14, symBinAddr: 0xEEA0, symSize: 0x8 }
+  - { offset: 0x464F1, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest grantTypes]', symObjAddr: 0xC1C, symBinAddr: 0xEEA8, symSize: 0x8 }
+  - { offset: 0x46528, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest subjectType]', symObjAddr: 0xC24, symBinAddr: 0xEEB0, symSize: 0x8 }
+  - { offset: 0x4655F, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest tokenEndpointAuthenticationMethod]', symObjAddr: 0xC2C, symBinAddr: 0xEEB8, symSize: 0x8 }
+  - { offset: 0x46596, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest additionalParameters]', symObjAddr: 0xC34, symBinAddr: 0xEEC0, symSize: 0x8 }
+  - { offset: 0x465CD, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationRequest .cxx_destruct]', symObjAddr: 0xC3C, symBinAddr: 0xEEC8, symSize: 0x84 }
+  - { offset: 0x466AA, size: 0x8, addend: 0x0, symName: '+[OIDRegistrationResponse fieldMap]', symObjAddr: 0x0, symBinAddr: 0xEF4C, symSize: 0x30 }
+  - { offset: 0x466C4, size: 0x8, addend: 0x0, symName: _OIDClientIDParam, symObjAddr: 0xCE8, symBinAddr: 0x20648, symSize: 0x0 }
+  - { offset: 0x46707, size: 0x8, addend: 0x0, symName: _OIDClientIDIssuedAtParam, symObjAddr: 0xCF0, symBinAddr: 0x20650, symSize: 0x0 }
+  - { offset: 0x4671D, size: 0x8, addend: 0x0, symName: _OIDClientSecretParam, symObjAddr: 0xCF8, symBinAddr: 0x20658, symSize: 0x0 }
+  - { offset: 0x46733, size: 0x8, addend: 0x0, symName: _OIDClientSecretExpirestAtParam, symObjAddr: 0xD00, symBinAddr: 0x20660, symSize: 0x0 }
+  - { offset: 0x46749, size: 0x8, addend: 0x0, symName: _OIDRegistrationAccessTokenParam, symObjAddr: 0xD08, symBinAddr: 0x20668, symSize: 0x0 }
+  - { offset: 0x4675F, size: 0x8, addend: 0x0, symName: _OIDRegistrationClientURIParam, symObjAddr: 0xD10, symBinAddr: 0x20670, symSize: 0x0 }
+  - { offset: 0x46769, size: 0x8, addend: 0x0, symName: '+[OIDRegistrationResponse fieldMap]', symObjAddr: 0x0, symBinAddr: 0xEF4C, symSize: 0x30 }
+  - { offset: 0x46793, size: 0x8, addend: 0x0, symName: _fieldMap.fieldMap, symObjAddr: 0x4F98, symBinAddr: 0x29338, symSize: 0x0 }
+  - { offset: 0x467A9, size: 0x8, addend: 0x0, symName: _fieldMap.onceToken, symObjAddr: 0x4FA0, symBinAddr: 0x29340, symSize: 0x0 }
+  - { offset: 0x469CB, size: 0x8, addend: 0x0, symName: '+[OIDRegistrationResponse fieldMap].cold.1', symObjAddr: 0x850, symBinAddr: 0x14008, symSize: 0x14 }
+  - { offset: 0x469E7, size: 0x8, addend: 0x0, symName: '+[OIDRegistrationResponse fieldMap].cold.1', symObjAddr: 0x850, symBinAddr: 0x14008, symSize: 0x14 }
+  - { offset: 0x469F9, size: 0x8, addend: 0x0, symName: '___35+[OIDRegistrationResponse fieldMap]_block_invoke', symObjAddr: 0x30, symBinAddr: 0xEF7C, symSize: 0x2CC }
+  - { offset: 0x46A20, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse init]', symObjAddr: 0x2FC, symBinAddr: 0xF248, symSize: 0xA4 }
+  - { offset: 0x46AB2, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse initWithRequest:parameters:]', symObjAddr: 0x3A0, symBinAddr: 0xF2EC, symSize: 0x13C }
+  - { offset: 0x46B28, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse copyWithZone:]', symObjAddr: 0x4DC, symBinAddr: 0xF428, symSize: 0x4 }
+  - { offset: 0x46B69, size: 0x8, addend: 0x0, symName: '+[OIDRegistrationResponse supportsSecureCoding]', symObjAddr: 0x4E0, symBinAddr: 0xF42C, symSize: 0x8 }
+  - { offset: 0x46B9C, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse initWithCoder:]', symObjAddr: 0x4E8, symBinAddr: 0xF434, symSize: 0x11C }
+  - { offset: 0x46BF3, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse encodeWithCoder:]', symObjAddr: 0x604, symBinAddr: 0xF550, symSize: 0x98 }
+  - { offset: 0x46C36, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse description]', symObjAddr: 0x69C, symBinAddr: 0xF5E8, symSize: 0xE8 }
+  - { offset: 0x46CA1, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse request]', symObjAddr: 0x784, symBinAddr: 0xF6D0, symSize: 0x8 }
+  - { offset: 0x46CD8, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse clientID]', symObjAddr: 0x78C, symBinAddr: 0xF6D8, symSize: 0x8 }
+  - { offset: 0x46D0F, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse clientIDIssuedAt]', symObjAddr: 0x794, symBinAddr: 0xF6E0, symSize: 0x8 }
+  - { offset: 0x46D46, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse clientSecret]', symObjAddr: 0x79C, symBinAddr: 0xF6E8, symSize: 0x8 }
+  - { offset: 0x46D7D, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse clientSecretExpiresAt]', symObjAddr: 0x7A4, symBinAddr: 0xF6F0, symSize: 0x8 }
+  - { offset: 0x46DB4, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse registrationAccessToken]', symObjAddr: 0x7AC, symBinAddr: 0xF6F8, symSize: 0x8 }
+  - { offset: 0x46DEB, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse registrationClientURI]', symObjAddr: 0x7B4, symBinAddr: 0xF700, symSize: 0x8 }
+  - { offset: 0x46E22, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse tokenEndpointAuthenticationMethod]', symObjAddr: 0x7BC, symBinAddr: 0xF708, symSize: 0x8 }
+  - { offset: 0x46E59, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse additionalParameters]', symObjAddr: 0x7C4, symBinAddr: 0xF710, symSize: 0x8 }
+  - { offset: 0x46E90, size: 0x8, addend: 0x0, symName: '-[OIDRegistrationResponse .cxx_destruct]', symObjAddr: 0x7CC, symBinAddr: 0xF718, symSize: 0x84 }
+  - { offset: 0x46FC6, size: 0x8, addend: 0x0, symName: _OIDResponseTypeCode, symObjAddr: 0x78, symBinAddr: 0x20698, symSize: 0x0 }
+  - { offset: 0x46FE6, size: 0x8, addend: 0x0, symName: _OIDResponseTypeToken, symObjAddr: 0x80, symBinAddr: 0x206A0, symSize: 0x0 }
+  - { offset: 0x46FFC, size: 0x8, addend: 0x0, symName: _OIDResponseTypeIDToken, symObjAddr: 0x88, symBinAddr: 0x206A8, symSize: 0x0 }
+  - { offset: 0x47049, size: 0x8, addend: 0x0, symName: _OIDScopeOpenID, symObjAddr: 0xC8, symBinAddr: 0x206B0, symSize: 0x0 }
+  - { offset: 0x47069, size: 0x8, addend: 0x0, symName: _OIDScopeProfile, symObjAddr: 0xD0, symBinAddr: 0x206B8, symSize: 0x0 }
+  - { offset: 0x4707F, size: 0x8, addend: 0x0, symName: _OIDScopeEmail, symObjAddr: 0xD8, symBinAddr: 0x206C0, symSize: 0x0 }
+  - { offset: 0x47095, size: 0x8, addend: 0x0, symName: _OIDScopeAddress, symObjAddr: 0xE0, symBinAddr: 0x206C8, symSize: 0x0 }
+  - { offset: 0x470AB, size: 0x8, addend: 0x0, symName: _OIDScopePhone, symObjAddr: 0xE8, symBinAddr: 0x206D0, symSize: 0x0 }
+  - { offset: 0x470EA, size: 0x8, addend: 0x0, symName: '+[OIDScopeUtilities disallowedScopeCharacters]', symObjAddr: 0x0, symBinAddr: 0xF79C, symSize: 0x30 }
+  - { offset: 0x470F8, size: 0x8, addend: 0x0, symName: '+[OIDScopeUtilities disallowedScopeCharacters]', symObjAddr: 0x0, symBinAddr: 0xF79C, symSize: 0x30 }
+  - { offset: 0x47122, size: 0x8, addend: 0x0, symName: _disallowedScopeCharacters.disallowedCharacters, symObjAddr: 0x1D88, symBinAddr: 0x29348, symSize: 0x0 }
+  - { offset: 0x47138, size: 0x8, addend: 0x0, symName: _disallowedScopeCharacters.onceToken, symObjAddr: 0x1D90, symBinAddr: 0x29350, symSize: 0x0 }
+  - { offset: 0x471DE, size: 0x8, addend: 0x0, symName: '+[OIDScopeUtilities disallowedScopeCharacters].cold.1', symObjAddr: 0xCC, symBinAddr: 0x1401C, symSize: 0x14 }
+  - { offset: 0x471FA, size: 0x8, addend: 0x0, symName: '+[OIDScopeUtilities disallowedScopeCharacters].cold.1', symObjAddr: 0xCC, symBinAddr: 0x1401C, symSize: 0x14 }
+  - { offset: 0x4720C, size: 0x8, addend: 0x0, symName: '___46+[OIDScopeUtilities disallowedScopeCharacters]_block_invoke', symObjAddr: 0x30, symBinAddr: 0xF7CC, symSize: 0x7C }
+  - { offset: 0x47252, size: 0x8, addend: 0x0, symName: '+[OIDScopeUtilities scopesWithArray:]', symObjAddr: 0xAC, symBinAddr: 0xF848, symSize: 0x10 }
+  - { offset: 0x472A1, size: 0x8, addend: 0x0, symName: '+[OIDScopeUtilities scopesArrayWithString:]', symObjAddr: 0xBC, symBinAddr: 0xF858, symSize: 0x10 }
+  - { offset: 0x473C6, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration init]', symObjAddr: 0x0, symBinAddr: 0xF868, symSize: 0xA4 }
+  - { offset: 0x476C0, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration init]', symObjAddr: 0x0, symBinAddr: 0xF868, symSize: 0xA4 }
+  - { offset: 0x47752, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithAuthorizationEndpoint:tokenEndpoint:issuer:registrationEndpoint:endSessionEndpoint:discoveryDocument:]', symObjAddr: 0xA4, symBinAddr: 0xF90C, symSize: 0x180 }
+  - { offset: 0x477E9, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithAuthorizationEndpoint:tokenEndpoint:]', symObjAddr: 0x224, symBinAddr: 0xFA8C, symSize: 0x14 }
+  - { offset: 0x4783A, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithAuthorizationEndpoint:tokenEndpoint:registrationEndpoint:]', symObjAddr: 0x238, symBinAddr: 0xFAA0, symSize: 0x14 }
+  - { offset: 0x4789D, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithAuthorizationEndpoint:tokenEndpoint:issuer:]', symObjAddr: 0x24C, symBinAddr: 0xFAB4, symSize: 0x10 }
+  - { offset: 0x478FC, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithAuthorizationEndpoint:tokenEndpoint:issuer:registrationEndpoint:]', symObjAddr: 0x25C, symBinAddr: 0xFAC4, symSize: 0xC }
+  - { offset: 0x47969, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithAuthorizationEndpoint:tokenEndpoint:issuer:registrationEndpoint:endSessionEndpoint:]', symObjAddr: 0x268, symBinAddr: 0xFAD0, symSize: 0x8 }
+  - { offset: 0x479E4, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithDiscoveryDocument:]', symObjAddr: 0x270, symBinAddr: 0xFAD8, symSize: 0xF8 }
+  - { offset: 0x47A2B, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration copyWithZone:]', symObjAddr: 0x368, symBinAddr: 0xFBD0, symSize: 0x4 }
+  - { offset: 0x47A6C, size: 0x8, addend: 0x0, symName: '+[OIDServiceConfiguration supportsSecureCoding]', symObjAddr: 0x36C, symBinAddr: 0xFBD4, symSize: 0x8 }
+  - { offset: 0x47A9F, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration initWithCoder:]', symObjAddr: 0x374, symBinAddr: 0xFBDC, symSize: 0x294 }
+  - { offset: 0x47B56, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration encodeWithCoder:]', symObjAddr: 0x608, symBinAddr: 0xFE70, symSize: 0xAC }
+  - { offset: 0x47B99, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration description]', symObjAddr: 0x6B4, symBinAddr: 0xFF1C, symSize: 0x44 }
+  - { offset: 0x47BD0, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration authorizationEndpoint]', symObjAddr: 0x6F8, symBinAddr: 0xFF60, symSize: 0x8 }
+  - { offset: 0x47C07, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration tokenEndpoint]', symObjAddr: 0x700, symBinAddr: 0xFF68, symSize: 0x8 }
+  - { offset: 0x47C3E, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration issuer]', symObjAddr: 0x708, symBinAddr: 0xFF70, symSize: 0x8 }
+  - { offset: 0x47C75, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration registrationEndpoint]', symObjAddr: 0x710, symBinAddr: 0xFF78, symSize: 0x8 }
+  - { offset: 0x47CAC, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration endSessionEndpoint]', symObjAddr: 0x718, symBinAddr: 0xFF80, symSize: 0x8 }
+  - { offset: 0x47CE3, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration discoveryDocument]', symObjAddr: 0x720, symBinAddr: 0xFF88, symSize: 0x8 }
+  - { offset: 0x47D1A, size: 0x8, addend: 0x0, symName: '-[OIDServiceConfiguration .cxx_destruct]', symObjAddr: 0x728, symBinAddr: 0xFF90, symSize: 0x60 }
+  - { offset: 0x47DE0, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery init]', symObjAddr: 0x0, symBinAddr: 0xFFF0, symSize: 0xA4 }
+  - { offset: 0x47E1B, size: 0x8, addend: 0x0, symName: '+[OIDServiceDiscovery dictionaryHasRequiredFields:error:]', symObjAddr: 0x310, symBinAddr: 0x10300, symSize: 0x37C }
+  - { offset: 0x48139, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery init]', symObjAddr: 0x0, symBinAddr: 0xFFF0, symSize: 0xA4 }
+  - { offset: 0x481CB, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery initWithJSON:error:]', symObjAddr: 0xA4, symBinAddr: 0x10094, symSize: 0x60 }
+  - { offset: 0x48232, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery initWithJSONData:error:]', symObjAddr: 0x104, symBinAddr: 0x100F4, symSize: 0x150 }
+  - { offset: 0x482A9, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery initWithDictionary:error:]', symObjAddr: 0x254, symBinAddr: 0x10244, symSize: 0xBC }
+  - { offset: 0x48300, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery copyWithZone:]', symObjAddr: 0x68C, symBinAddr: 0x1067C, symSize: 0x4 }
+  - { offset: 0x48341, size: 0x8, addend: 0x0, symName: '+[OIDServiceDiscovery supportsSecureCoding]', symObjAddr: 0x690, symBinAddr: 0x10680, symSize: 0x8 }
+  - { offset: 0x48374, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery initWithCoder:]', symObjAddr: 0x698, symBinAddr: 0x10688, symSize: 0x1A4 }
+  - { offset: 0x483FA, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery encodeWithCoder:]', symObjAddr: 0x83C, symBinAddr: 0x1082C, symSize: 0x54 }
+  - { offset: 0x4843D, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery discoveryDictionary]', symObjAddr: 0x890, symBinAddr: 0x10880, symSize: 0x8 }
+  - { offset: 0x48474, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery issuer]', symObjAddr: 0x898, symBinAddr: 0x10888, symSize: 0x60 }
+  - { offset: 0x484AB, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery authorizationEndpoint]', symObjAddr: 0x8F8, symBinAddr: 0x108E8, symSize: 0x60 }
+  - { offset: 0x484E2, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery deviceAuthorizationEndpoint]', symObjAddr: 0x958, symBinAddr: 0x10948, symSize: 0x60 }
+  - { offset: 0x48519, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery tokenEndpoint]', symObjAddr: 0x9B8, symBinAddr: 0x109A8, symSize: 0x60 }
+  - { offset: 0x48550, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery userinfoEndpoint]', symObjAddr: 0xA18, symBinAddr: 0x10A08, symSize: 0x60 }
+  - { offset: 0x48587, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery jwksURL]', symObjAddr: 0xA78, symBinAddr: 0x10A68, symSize: 0x60 }
+  - { offset: 0x485BF, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery registrationEndpoint]', symObjAddr: 0xAD8, symBinAddr: 0x10AC8, symSize: 0x60 }
+  - { offset: 0x485F7, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery endSessionEndpoint]', symObjAddr: 0xB38, symBinAddr: 0x10B28, symSize: 0x60 }
+  - { offset: 0x4862F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery scopesSupported]', symObjAddr: 0xB98, symBinAddr: 0x10B88, symSize: 0x10 }
+  - { offset: 0x48667, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery responseTypesSupported]', symObjAddr: 0xBA8, symBinAddr: 0x10B98, symSize: 0x10 }
+  - { offset: 0x4869F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery responseModesSupported]', symObjAddr: 0xBB8, symBinAddr: 0x10BA8, symSize: 0x10 }
+  - { offset: 0x486D7, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery grantTypesSupported]', symObjAddr: 0xBC8, symBinAddr: 0x10BB8, symSize: 0x10 }
+  - { offset: 0x4870F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery acrValuesSupported]', symObjAddr: 0xBD8, symBinAddr: 0x10BC8, symSize: 0x10 }
+  - { offset: 0x48747, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery subjectTypesSupported]', symObjAddr: 0xBE8, symBinAddr: 0x10BD8, symSize: 0x10 }
+  - { offset: 0x4877F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery IDTokenSigningAlgorithmValuesSupported]', symObjAddr: 0xBF8, symBinAddr: 0x10BE8, symSize: 0x10 }
+  - { offset: 0x487B7, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery IDTokenEncryptionAlgorithmValuesSupported]', symObjAddr: 0xC08, symBinAddr: 0x10BF8, symSize: 0x10 }
+  - { offset: 0x487EF, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery IDTokenEncryptionEncodingValuesSupported]', symObjAddr: 0xC18, symBinAddr: 0x10C08, symSize: 0x10 }
+  - { offset: 0x48827, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery userinfoSigningAlgorithmValuesSupported]', symObjAddr: 0xC28, symBinAddr: 0x10C18, symSize: 0x10 }
+  - { offset: 0x4885F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery userinfoEncryptionAlgorithmValuesSupported]', symObjAddr: 0xC38, symBinAddr: 0x10C28, symSize: 0x10 }
+  - { offset: 0x48897, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery userinfoEncryptionEncodingValuesSupported]', symObjAddr: 0xC48, symBinAddr: 0x10C38, symSize: 0x10 }
+  - { offset: 0x488CF, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery requestObjectSigningAlgorithmValuesSupported]', symObjAddr: 0xC58, symBinAddr: 0x10C48, symSize: 0x10 }
+  - { offset: 0x48907, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery requestObjectEncryptionAlgorithmValuesSupported]', symObjAddr: 0xC68, symBinAddr: 0x10C58, symSize: 0x10 }
+  - { offset: 0x4893F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery requestObjectEncryptionEncodingValuesSupported]', symObjAddr: 0xC78, symBinAddr: 0x10C68, symSize: 0x10 }
+  - { offset: 0x48977, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery tokenEndpointAuthMethodsSupported]', symObjAddr: 0xC88, symBinAddr: 0x10C78, symSize: 0x10 }
+  - { offset: 0x489AF, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery tokenEndpointAuthSigningAlgorithmValuesSupported]', symObjAddr: 0xC98, symBinAddr: 0x10C88, symSize: 0x10 }
+  - { offset: 0x489E7, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery displayValuesSupported]', symObjAddr: 0xCA8, symBinAddr: 0x10C98, symSize: 0x10 }
+  - { offset: 0x48A1F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery claimTypesSupported]', symObjAddr: 0xCB8, symBinAddr: 0x10CA8, symSize: 0x10 }
+  - { offset: 0x48A57, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery claimsSupported]', symObjAddr: 0xCC8, symBinAddr: 0x10CB8, symSize: 0x10 }
+  - { offset: 0x48A8F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery serviceDocumentation]', symObjAddr: 0xCD8, symBinAddr: 0x10CC8, symSize: 0x60 }
+  - { offset: 0x48AC7, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery claimsLocalesSupported]', symObjAddr: 0xD38, symBinAddr: 0x10D28, symSize: 0x10 }
+  - { offset: 0x48AFF, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery UILocalesSupported]', symObjAddr: 0xD48, symBinAddr: 0x10D38, symSize: 0x10 }
+  - { offset: 0x48B37, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery claimsParameterSupported]', symObjAddr: 0xD58, symBinAddr: 0x10D48, symSize: 0x48 }
+  - { offset: 0x48B6F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery requestParameterSupported]', symObjAddr: 0xDA0, symBinAddr: 0x10D90, symSize: 0x48 }
+  - { offset: 0x48BA7, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery requestURIParameterSupported]', symObjAddr: 0xDE8, symBinAddr: 0x10DD8, symSize: 0x78 }
+  - { offset: 0x48BDF, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery requireRequestURIRegistration]', symObjAddr: 0xE60, symBinAddr: 0x10E50, symSize: 0x48 }
+  - { offset: 0x48C17, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery OPPolicyURI]', symObjAddr: 0xEA8, symBinAddr: 0x10E98, symSize: 0x60 }
+  - { offset: 0x48C4F, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery OPTosURI]', symObjAddr: 0xF08, symBinAddr: 0x10EF8, symSize: 0x60 }
+  - { offset: 0x48C87, size: 0x8, addend: 0x0, symName: '-[OIDServiceDiscovery .cxx_destruct]', symObjAddr: 0xF68, symBinAddr: 0x10F58, symSize: 0xC }
+  - { offset: 0x48D5C, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest init]', symObjAddr: 0x0, symBinAddr: 0x10F64, symSize: 0xA4 }
+  - { offset: 0x48DA7, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest URLRequest]', symObjAddr: 0xD54, symBinAddr: 0x11CB8, symSize: 0x3DC }
+  - { offset: 0x490BE, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest init]', symObjAddr: 0x0, symBinAddr: 0x10F64, symSize: 0xA4 }
+  - { offset: 0x49150, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest initWithConfiguration:grantType:authorizationCode:redirectURL:clientID:clientSecret:scopes:refreshToken:codeVerifier:additionalParameters:]', symObjAddr: 0xA4, symBinAddr: 0x11008, symSize: 0x34 }
+  - { offset: 0x49223, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest initWithConfiguration:grantType:authorizationCode:redirectURL:clientID:clientSecret:scope:refreshToken:codeVerifier:additionalParameters:]', symObjAddr: 0xD8, symBinAddr: 0x1103C, symSize: 0x34 }
+  - { offset: 0x492F6, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest initWithConfiguration:grantType:authorizationCode:redirectURL:clientID:clientSecret:scopes:refreshToken:codeVerifier:additionalParameters:additionalHeaders:]', symObjAddr: 0x10C, symBinAddr: 0x11070, symSize: 0x1A8 }
+  - { offset: 0x493DD, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest initWithConfiguration:grantType:authorizationCode:redirectURL:clientID:clientSecret:scope:refreshToken:codeVerifier:additionalParameters:additionalHeaders:]', symObjAddr: 0x2B4, symBinAddr: 0x11218, symSize: 0x2D8 }
+  - { offset: 0x494BF, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest copyWithZone:]', symObjAddr: 0x58C, symBinAddr: 0x114F0, symSize: 0x4 }
+  - { offset: 0x49500, size: 0x8, addend: 0x0, symName: '+[OIDTokenRequest supportsSecureCoding]', symObjAddr: 0x590, symBinAddr: 0x114F4, symSize: 0x8 }
+  - { offset: 0x49533, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest initWithCoder:]', symObjAddr: 0x598, symBinAddr: 0x114FC, symSize: 0x4B4 }
+  - { offset: 0x4964A, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest encodeWithCoder:]', symObjAddr: 0xA4C, symBinAddr: 0x119B0, symSize: 0x110 }
+  - { offset: 0x4968F, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest description]', symObjAddr: 0xB5C, symBinAddr: 0x11AC0, symSize: 0xFC }
+  - { offset: 0x4971D, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest tokenRequestURL]', symObjAddr: 0xC58, symBinAddr: 0x11BBC, symSize: 0x8 }
+  - { offset: 0x49755, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest tokenRequestBody]', symObjAddr: 0xC60, symBinAddr: 0x11BC4, symSize: 0xF4 }
+  - { offset: 0x4979E, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest configuration]', symObjAddr: 0x1130, symBinAddr: 0x12094, symSize: 0x8 }
+  - { offset: 0x497D5, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest grantType]', symObjAddr: 0x1138, symBinAddr: 0x1209C, symSize: 0x8 }
+  - { offset: 0x4980C, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest authorizationCode]', symObjAddr: 0x1140, symBinAddr: 0x120A4, symSize: 0x8 }
+  - { offset: 0x49843, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest redirectURL]', symObjAddr: 0x1148, symBinAddr: 0x120AC, symSize: 0x8 }
+  - { offset: 0x4987A, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest clientID]', symObjAddr: 0x1150, symBinAddr: 0x120B4, symSize: 0x8 }
+  - { offset: 0x498B1, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest clientSecret]', symObjAddr: 0x1158, symBinAddr: 0x120BC, symSize: 0x8 }
+  - { offset: 0x498E8, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest scope]', symObjAddr: 0x1160, symBinAddr: 0x120C4, symSize: 0x8 }
+  - { offset: 0x4991F, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest refreshToken]', symObjAddr: 0x1168, symBinAddr: 0x120CC, symSize: 0x8 }
+  - { offset: 0x49956, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest codeVerifier]', symObjAddr: 0x1170, symBinAddr: 0x120D4, symSize: 0x8 }
+  - { offset: 0x4998D, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest additionalParameters]', symObjAddr: 0x1178, symBinAddr: 0x120DC, symSize: 0x8 }
+  - { offset: 0x499C4, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest additionalHeaders]', symObjAddr: 0x1180, symBinAddr: 0x120E4, symSize: 0x8 }
+  - { offset: 0x499FB, size: 0x8, addend: 0x0, symName: '-[OIDTokenRequest .cxx_destruct]', symObjAddr: 0x1188, symBinAddr: 0x120EC, symSize: 0x9C }
+  - { offset: 0x49B00, size: 0x8, addend: 0x0, symName: '+[OIDTokenResponse fieldMap]', symObjAddr: 0x0, symBinAddr: 0x12188, symSize: 0x30 }
+  - { offset: 0x49B36, size: 0x8, addend: 0x0, symName: '+[OIDTokenResponse fieldMap]', symObjAddr: 0x0, symBinAddr: 0x12188, symSize: 0x30 }
+  - { offset: 0x49B60, size: 0x8, addend: 0x0, symName: _fieldMap.fieldMap, symObjAddr: 0x4880, symBinAddr: 0x29358, symSize: 0x0 }
+  - { offset: 0x49B76, size: 0x8, addend: 0x0, symName: _fieldMap.onceToken, symObjAddr: 0x4888, symBinAddr: 0x29360, symSize: 0x0 }
+  - { offset: 0x49D94, size: 0x8, addend: 0x0, symName: '+[OIDTokenResponse fieldMap].cold.1', symObjAddr: 0x774, symBinAddr: 0x14030, symSize: 0x14 }
+  - { offset: 0x49DB0, size: 0x8, addend: 0x0, symName: '+[OIDTokenResponse fieldMap].cold.1', symObjAddr: 0x774, symBinAddr: 0x14030, symSize: 0x14 }
+  - { offset: 0x49DC2, size: 0x8, addend: 0x0, symName: '___28+[OIDTokenResponse fieldMap]_block_invoke', symObjAddr: 0x30, symBinAddr: 0x121B8, symSize: 0x22C }
+  - { offset: 0x49DE9, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse init]', symObjAddr: 0x25C, symBinAddr: 0x123E4, symSize: 0xA4 }
+  - { offset: 0x49E7B, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse initWithRequest:parameters:]', symObjAddr: 0x300, symBinAddr: 0x12488, symSize: 0xF4 }
+  - { offset: 0x49EF1, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse copyWithZone:]', symObjAddr: 0x3F4, symBinAddr: 0x1257C, symSize: 0x4 }
+  - { offset: 0x49F32, size: 0x8, addend: 0x0, symName: '+[OIDTokenResponse supportsSecureCoding]', symObjAddr: 0x3F8, symBinAddr: 0x12580, symSize: 0x8 }
+  - { offset: 0x49F65, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse initWithCoder:]', symObjAddr: 0x400, symBinAddr: 0x12588, symSize: 0x11C }
+  - { offset: 0x49FBC, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse encodeWithCoder:]', symObjAddr: 0x51C, symBinAddr: 0x126A4, symSize: 0x98 }
+  - { offset: 0x49FFF, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse description]', symObjAddr: 0x5B4, symBinAddr: 0x1273C, symSize: 0x108 }
+  - { offset: 0x4A06A, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse request]', symObjAddr: 0x6BC, symBinAddr: 0x12844, symSize: 0x8 }
+  - { offset: 0x4A0A1, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse accessToken]', symObjAddr: 0x6C4, symBinAddr: 0x1284C, symSize: 0x8 }
+  - { offset: 0x4A0D8, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse accessTokenExpirationDate]', symObjAddr: 0x6CC, symBinAddr: 0x12854, symSize: 0x8 }
+  - { offset: 0x4A10F, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse tokenType]', symObjAddr: 0x6D4, symBinAddr: 0x1285C, symSize: 0x8 }
+  - { offset: 0x4A146, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse idToken]', symObjAddr: 0x6DC, symBinAddr: 0x12864, symSize: 0x8 }
+  - { offset: 0x4A17D, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse refreshToken]', symObjAddr: 0x6E4, symBinAddr: 0x1286C, symSize: 0x8 }
+  - { offset: 0x4A1B4, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse scope]', symObjAddr: 0x6EC, symBinAddr: 0x12874, symSize: 0x8 }
+  - { offset: 0x4A1EB, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse additionalParameters]', symObjAddr: 0x6F4, symBinAddr: 0x1287C, symSize: 0x8 }
+  - { offset: 0x4A222, size: 0x8, addend: 0x0, symName: '-[OIDTokenResponse .cxx_destruct]', symObjAddr: 0x6FC, symBinAddr: 0x12884, symSize: 0x78 }
+  - { offset: 0x4A34A, size: 0x8, addend: 0x0, symName: '+[OIDTokenUtilities encodeBase64urlNoPadding:]', symObjAddr: 0x0, symBinAddr: 0x128FC, symSize: 0xB4 }
+  - { offset: 0x4A393, size: 0x8, addend: 0x0, symName: '+[OIDTokenUtilities encodeBase64urlNoPadding:]', symObjAddr: 0x0, symBinAddr: 0x128FC, symSize: 0xB4 }
+  - { offset: 0x4A3E6, size: 0x8, addend: 0x0, symName: '+[OIDTokenUtilities randomURLSafeStringWithSize:]', symObjAddr: 0xB4, symBinAddr: 0x129B0, symSize: 0xA0 }
+  - { offset: 0x4A494, size: 0x8, addend: 0x0, symName: '+[OIDTokenUtilities sha256:]', symObjAddr: 0x154, symBinAddr: 0x12A50, symSize: 0x98 }
+  - { offset: 0x4A542, size: 0x8, addend: 0x0, symName: '+[OIDTokenUtilities redact:]', symObjAddr: 0x1EC, symBinAddr: 0x12AE8, symSize: 0x9C }
+  - { offset: 0x4A585, size: 0x8, addend: 0x0, symName: '+[OIDTokenUtilities formUrlEncode:]', symObjAddr: 0x288, symBinAddr: 0x12B84, symSize: 0xB8 }
+  - { offset: 0x4A65E, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent init]', symObjAddr: 0x0, symBinAddr: 0x12C3C, symSize: 0x6C }
+  - { offset: 0x4A678, size: 0x8, addend: 0x0, symName: _gOIDURLQueryComponentForceIOS7Handling, symObjAddr: 0x4600, symBinAddr: 0x29398, symSize: 0x0 }
+  - { offset: 0x4A749, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent init]', symObjAddr: 0x0, symBinAddr: 0x12C3C, symSize: 0x6C }
+  - { offset: 0x4A780, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent initWithURL:]', symObjAddr: 0x6C, symBinAddr: 0x12CA8, symSize: 0x3B4 }
+  - { offset: 0x4A89A, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent parameters]', symObjAddr: 0x420, symBinAddr: 0x1305C, symSize: 0x8 }
+  - { offset: 0x4A8D1, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent dictionaryValue]', symObjAddr: 0x428, symBinAddr: 0x13064, symSize: 0x1A8 }
+  - { offset: 0x4A946, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent valuesForParameter:]', symObjAddr: 0x5D0, symBinAddr: 0x1320C, symSize: 0x8 }
+  - { offset: 0x4A98B, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent addParameter:value:]', symObjAddr: 0x5D8, symBinAddr: 0x13214, symSize: 0xA4 }
+  - { offset: 0x4A9EE, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent addParameters:]', symObjAddr: 0x67C, symBinAddr: 0x132B8, symSize: 0x144 }
+  - { offset: 0x4AA48, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent queryItems]', symObjAddr: 0x7C0, symBinAddr: 0x133FC, symSize: 0x1F8 }
+  - { offset: 0x4AAF3, size: 0x8, addend: 0x0, symName: '+[OIDURLQueryComponent URLParamValueAllowedCharacters]', symObjAddr: 0x9B8, symBinAddr: 0x135F4, symSize: 0x54 }
+  - { offset: 0x4AB36, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent percentEncodedQueryString]', symObjAddr: 0xA0C, symBinAddr: 0x13648, symSize: 0x28C }
+  - { offset: 0x4AC21, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent URLEncodedParameters]', symObjAddr: 0xC98, symBinAddr: 0x138D4, symSize: 0xCC }
+  - { offset: 0x4AC87, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent URLByReplacingQueryInURL:]', symObjAddr: 0xD64, symBinAddr: 0x139A0, symSize: 0x88 }
+  - { offset: 0x4ACFE, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent description]', symObjAddr: 0xDEC, symBinAddr: 0x13A28, symSize: 0x7C }
+  - { offset: 0x4AD69, size: 0x8, addend: 0x0, symName: '-[OIDURLQueryComponent .cxx_destruct]', symObjAddr: 0xE68, symBinAddr: 0x13AA4, symSize: 0xC }
+  - { offset: 0x4AE39, size: 0x8, addend: 0x0, symName: '+[OIDURLSessionProvider session]', symObjAddr: 0x0, symBinAddr: 0x13AB0, symSize: 0x4C }
+  - { offset: 0x4AE53, size: 0x8, addend: 0x0, symName: _gURLSession, symObjAddr: 0xE50, symBinAddr: 0x29368, symSize: 0x0 }
+  - { offset: 0x4AE80, size: 0x8, addend: 0x0, symName: '+[OIDURLSessionProvider session]', symObjAddr: 0x0, symBinAddr: 0x13AB0, symSize: 0x4C }
+  - { offset: 0x4AEB3, size: 0x8, addend: 0x0, symName: '+[OIDURLSessionProvider setSession:]', symObjAddr: 0x4C, symBinAddr: 0x13AFC, symSize: 0x10 }
+...

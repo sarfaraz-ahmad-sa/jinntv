@@ -1,0 +1,39 @@
+
+name: Build iOS App
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: 3.19.0
+        
+    - name: Install CocoaPods
+      run: |
+        cd ios
+        pod install
+        
+    - name: Build iOS App
+      run: |
+        flutter build ios --release --no-codesign
+        
+    - name: Archive and Export
+      run: |
+        cd ios
+        xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -archivePath build/Runner.xcarchive archive
+        xcodebuild -exportArchive -archivePath build/Runner.xcarchive -exportPath build/ -exportOptionsPlist ExportOptions.plist
+        
+    - name: Upload IPA
+      uses: actions/upload-artifact@v4
+      with:
+        name: JinnTV-iOS
+        path: ios/build/*.ipa
+
