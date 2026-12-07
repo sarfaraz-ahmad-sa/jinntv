@@ -1,0 +1,12 @@
+
+{
+  "name": "JinnTV iOS Build",
+  "platform": "ios",
+  "framework": "flutter",
+  "sdk_version": "27.0",
+  "build_command": "flutter build ios --release",
+  "export_method": "app-store",
+  "team_id": "4R3C6M9W56",
+  "bundle_id": "com.cartzlinkv2.jinntv"
+}
+
