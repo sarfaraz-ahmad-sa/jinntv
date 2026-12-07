@@ -1,33 +1,44 @@
-workflows:
-  ios-release:
-    name: iOS Release
-    max_build_duration: 120
-    instance_type: mac_mini_m2
-    integrations:
-      app_store_connect: Codemagic
-    environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.cartzlinkv2.jinntv
-      flutter: 3.41.8
-      xcode: 26
-      cocoapods: default
-    scripts:
-      - name: Get Flutter packages
-        script: flutter packages pub get
-      - name: Install pods
-        script: find . -name "Podfile" -execdir pod install \;
-      - name: Set up code signing
-        script: |
-          xcode-project use-profiles
-      - name: Build iOS
-        script: |
-          flutter build ipa --release \
-            --export-options-plist=/Users/builder/export_options.plist
-    artifacts:
-      - build/ios/ipa/*.ipa
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true
+
+workflow:
+  name: JinnTV iOS Build
+  environment:
+    name: macos
+    xcode: 27.2
+    cocoapods: default
+  scripts:
+    - name: Install Flutter
+      script: |
+        curl -L https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_3.19.0-stable.zip | tar xz
+        export PATH="$PATH:`pwd`/flutter/bin"
+        flutter doctor
+        
+    - name: Get Flutter dependencies
+      script: |
+        export PATH="$PATH:`pwd`/flutter/bin"
+        flutter pub get
+        
+    - name: Install CocoaPods
+      script: |
+        cd ios
+        pod install
+        
+    - name: Build iOS App
+      script: |
+        export PATH="$PATH:`pwd`/flutter/bin"
+        flutter build ios --release
+        
+    - name: Archive and Export
+      script: |
+        cd ios
+        xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -archivePath build/Runner.xcarchive archive
+        xcodebuild -exportArchive -archivePath build/Runner.xcarchive -exportPath build/ -exportOptionsPlist ExportOptions.plist
+        
+  artifacts:
+    - ios/build/*.ipa
+    - ios/build/*.dSYM.zip
+    
+  publishing:
+    app_store_connect:
+      auth: integration
+      submit_to_testflight: true
 
